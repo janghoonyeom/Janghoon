@@ -1709,33 +1709,49 @@ function idbLoad(key, cb) {
 }
 let PHOTO_CACHE = { rev: 0, girls: {}, sections: {} };
 let THUMB_CACHE = {};
-let THUMB_BUSY = {};
+let THUMB_QUEUE = [];
+let THUMB_RUNNING = false;
+function pumpThumbQueue() {
+  if (THUMB_RUNNING || !THUMB_QUEUE.length) return;
+  THUMB_RUNNING = true;
+  const job = THUMB_QUEUE.shift();
+  const gid = job.gid, src = job.src;
+  if (THUMB_CACHE[gid] && THUMB_CACHE[gid].src === src) {
+    THUMB_RUNNING = false;
+    setTimeout(pumpThumbQueue, 0);
+    return;
+  }
+  const im = new Image();
+  im.onload = function () {
+    try {
+      const max = 300;
+      const sc = Math.min(1, max / Math.max(im.width, im.height));
+      const w = Math.max(1, Math.round(im.width * sc));
+      const h = Math.max(1, Math.round(im.height * sc));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(im, 0, 0, w, h);
+      const th = cv.toDataURL('image/jpeg', 0.7);
+      THUMB_CACHE[gid] = { src: src, thumb: th };
+      const domImg = document.querySelector('.girl-card[data-girl="' + gid + '"] img');
+      if (domImg && domImg.src !== th) domImg.src = th;
+    } catch (e) {}
+    THUMB_RUNNING = false;
+    setTimeout(pumpThumbQueue, 35);
+  };
+  im.onerror = function () { THUMB_RUNNING = false; setTimeout(pumpThumbQueue, 35); };
+  im.src = src;
+}
 function ensureThumb(gid, src) {
   if (!gid || !src || src.length < 40000) return src;
   if (THUMB_CACHE[gid] && THUMB_CACHE[gid].src === src) return THUMB_CACHE[gid].thumb;
-  if (!THUMB_BUSY[gid]) {
-    THUMB_BUSY[gid] = true;
-    setTimeout(function () {
-      const im = new Image();
-      im.onload = function () {
-        try {
-          const max = 340;
-          const sc = Math.min(1, max / Math.max(im.width, im.height));
-          const w = Math.max(1, Math.round(im.width * sc));
-          const h = Math.max(1, Math.round(im.height * sc));
-          const cv = document.createElement('canvas');
-          cv.width = w; cv.height = h;
-          cv.getContext('2d').drawImage(im, 0, 0, w, h);
-          const th = cv.toDataURL('image/jpeg', 0.72);
-          THUMB_CACHE[gid] = { src: src, thumb: th };
-          const domImg = document.querySelector('.girl-card[data-girl="' + gid + '"] img');
-          if (domImg && domImg.src !== th) domImg.src = th;
-        } catch (e) {}
-        delete THUMB_BUSY[gid];
-      };
-      im.onerror = function () { delete THUMB_BUSY[gid]; };
-      im.src = src;
-    }, 16);
+  let queued = false;
+  for (let i = 0; i < THUMB_QUEUE.length; i++) {
+    if (THUMB_QUEUE[i].gid === gid) { queued = true; break; }
+  }
+  if (!queued) {
+    THUMB_QUEUE.push({ gid: gid, src: src });
+    setTimeout(pumpThumbQueue, 20);
   }
   return src;
 }
@@ -3017,7 +3033,7 @@ function girlCardHTML(g) {
   const stCls = busy ? 'state-busy' : (away ? 'state-away' : 'state-free');
   const stTxt = busy ? (t('girls.busy') + ' · ' + fmtDur(girlBusyUntil(g.id) - Date.now())) : (away ? girlAwayLabel(away) : t('girls.free'));
   return '<button class="girl-card' + (picked ? ' selected' : '') + (dim ? ' dimmed' : '') + (other >= 0 ? ' assigned-other' : '') + (away ? ' away-out' : '') + '" data-girl="' + g.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">'
-    + '<div class="girl-photo"><img src="' + girlPhoto(g) + '" alt="' + esc(g.name) + '" loading="lazy">'
+    + '<div class="girl-photo"><img src="' + girlPhoto(g) + '" alt="' + esc(g.name) + '" decoding="async">'
     + '<span class="girl-num">#' + pad2(turn) + '</span>'
     + (other >= 0 ? '<span class="girl-tag">' + esc(t('girls.assignedTag').replace('{n}', String(other + 1))) + '</span>' : '')
     + '<span class="girl-pick">✓</span></div>'
