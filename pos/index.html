@@ -155,7 +155,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   border:0;background:linear-gradient(160deg,var(--gold2),#c69f58);color:#1c1607;
   box-shadow:0 8px 22px rgba(220,185,121,.2);
 }
-.btn-primary:hover{filter:brightness(1.05)}
+.btn-primary:hover{background:linear-gradient(160deg,var(--gold2),#c69f58);filter:brightness(1.05)}
 .btn-ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .btn-ghost:hover{background:rgba(255,255,255,.05);color:var(--txt)}
 .btn-danger{background:var(--red-soft);border-color:rgba(240,124,124,.4);color:#ffb4b4}
@@ -716,7 +716,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   .modal-title{font-size:18px}
   .cart-bar{padding:8px 13px calc(8px + var(--safe-b))}
   .cart-inner{gap:9px}
-  .cart-kicker{display:none}
+  .cart-bar .cart-kicker{display:none}
   .cart-main{font-size:12.5px}
   .cart-total .v{font-size:18px}
   .cart-total .k{display:none}
@@ -826,6 +826,129 @@ body.girl-lb-open{overflow:hidden}
   .admin-head{gap:7px}
   .admin-head .modal-title{font-size:15.5px;white-space:nowrap;text-overflow:ellipsis}
   .admin-head .modal-title .sub{display:none}
+}
+
+/* ------------------------------------------- multi-course slots (cart) */
+/* Step 1 side panel: every course of the group as its own numbered slot.  */
+.slot-list{padding:6px 8px 4px;display:flex;flex-direction:column;gap:6px}
+.slot-sum{
+  border:1px solid var(--line);border-radius:12px;padding:8px 9px;cursor:pointer;
+  background:rgba(255,255,255,.015);transition:border-color .14s,background .14s;
+}
+.slot-sum:hover{border-color:var(--line2)}
+.slot-sum.active{border-color:var(--gold-line);background:rgba(220,185,121,.07);box-shadow:inset 0 0 0 1px rgba(220,185,121,.14)}
+.slot-sum-top{display:flex;align-items:center;gap:7px;min-width:0}
+.slot-num{
+  width:19px;height:19px;flex:0 0 19px;border-radius:50%;display:grid;place-items:center;
+  font-size:10.5px;font-weight:800;background:rgba(255,255,255,.07);color:var(--muted);
+}
+.slot-sum.active .slot-num{background:var(--gold);color:#1b1505}
+.slot-name{
+  flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:700;line-height:1.25;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.slot-btn{
+  flex:0 0 auto;min-width:26px;height:24px;padding:0 6px;border-radius:7px;
+  border:1px solid var(--line2);background:var(--card2);color:var(--gold2);
+  font-size:11.5px;font-weight:800;display:grid;place-items:center;
+}
+.slot-btn:hover{border-color:var(--gold-line);background:rgba(220,185,121,.14)}
+.slot-btn.del{color:var(--muted);font-size:14px;font-weight:700}
+.slot-btn.del:hover{border-color:rgba(240,124,124,.45);background:var(--red-soft);color:#ffb4b4}
+.slot-sum-line{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:3px;padding-left:26px}
+.slot-dur{font-size:11.5px;color:var(--muted)}
+.slot-price{font-size:12.5px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.slot-opt{display:flex;justify-content:space-between;gap:8px;padding-left:26px;font-size:11px;color:var(--muted2)}
+.slot-opt span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sum-hint{font-size:10.5px;color:var(--muted2);padding:0 14px 8px;line-height:1.35}
+.p-opt-head{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap}
+.p-opt-tag{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--gold2);
+  padding:3px 9px;border-radius:999px;background:var(--gold-soft);border:1px solid var(--gold-line);
+}
+
+/* Step 2: the course slots bar (which course is being assigned right now) */
+.slot-bar{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:9px 11px}
+.slot-bar-head{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted2);margin-bottom:7px;font-weight:700}
+.slot-bar-row{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.slot-bar-row::-webkit-scrollbar{display:none}
+.slot-pill{
+  flex:0 0 auto;min-width:136px;max-width:210px;display:flex;flex-direction:column;gap:1px;
+  padding:7px 10px;border-radius:11px;border:1px solid var(--line);background:var(--card2);text-align:left;
+  transition:border-color .14s,background .14s;
+}
+.slot-pill:hover{border-color:var(--line2)}
+.slot-pill.active{border-color:var(--gold);background:rgba(220,185,121,.10);box-shadow:0 0 0 1px var(--gold)}
+.slot-pill.done{background:rgba(111,211,156,.07);border-color:rgba(111,211,156,.32)}
+.slot-pill.active.done{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.sp-n{font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--gold2);text-transform:uppercase}
+.sp-c{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sp-g{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.slot-pill.done .sp-g{color:var(--green)}
+
+/* a girl already serving another course of the same group */
+.girl-card.assigned-other{border-color:rgba(220,185,121,.4)}
+.girl-card.assigned-other .girl-photo img{opacity:.72}
+.girl-tag{
+  position:absolute;left:8px;bottom:8px;z-index:2;padding:3px 7px;border-radius:6px;
+  font-size:10px;font-weight:800;letter-spacing:.03em;
+  background:rgba(10,11,14,.82);color:var(--gold2);border:1px solid var(--gold-line);
+  backdrop-filter:blur(4px);max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* Step 3: one block per course slot */
+.pay-slots{padding:8px 10px 4px;display:flex;flex-direction:column;gap:7px}
+.pay-slot{border:1px solid var(--line);border-radius:11px;padding:8px 10px;background:rgba(255,255,255,.015)}
+.ps-top{display:flex;align-items:center;gap:7px;min-width:0}
+.ps-name{flex:1 1 auto;min-width:0;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-amt{font-size:13.5px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ps-sub{font-size:11.5px;color:var(--muted);margin-top:2px;padding-left:26px;line-height:1.35}
+.ps-opts{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:4px;padding-left:26px}
+.ps-opt{font-size:10.5px;color:var(--muted2);font-variant-numeric:tabular-nums}
+
+/* done screen: combined total under several tickets */
+.done-sum{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:-4px 0 16px;
+  padding:11px 16px;border-radius:12px;border:1px solid var(--gold-line);background:var(--gold-soft);
+}
+.done-sum span{font-size:12.5px;color:var(--gold2);font-weight:700;letter-spacing:.3px}
+.done-sum b{font-size:19px;color:var(--gold2);font-variant-numeric:tabular-nums}
+
+/* --------------------------------------------------- orders: names + money */
+.order-row{grid-template-columns:96px minmax(0,1fr) auto}
+.order-time{display:flex;flex-direction:column;gap:1px}
+.order-time .ot-names{
+  font-size:12.5px;font-weight:800;color:var(--gold2);line-height:1.25;letter-spacing:.1px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;
+}
+.order-time .ot-clock{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.2}
+.order-time .no{display:block;font-size:10px;color:var(--muted2);letter-spacing:.4px;line-height:1.2}
+
+.pay-break{border:1px solid var(--line);border-radius:13px;background:var(--card);padding:9px 11px;margin-bottom:13px}
+.pb-head{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted2);font-weight:700;margin-bottom:7px}
+.pb-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.pb-cell{
+  display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:9px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);min-width:0;
+}
+.pb-cell.pb-coupon{background:rgba(220,185,121,.07);border-color:var(--gold-line)}
+.pb-k{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.pb-v{font-size:14px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+/* a coupon is a discount: it takes the whole width under the four methods */
+.pay-method.pay-coupon{grid-column:1/-1}
+.pay-method.pay-coupon .pay-icon{background:var(--gold-soft);border-color:var(--gold-line)}
+@media(max-width:860px){
+  .order-row{grid-template-columns:84px minmax(0,1fr) auto}
+  .pb-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pb-v{font-size:13.5px}
+}
+@media(max-width:520px){
+  .order-row{grid-template-columns:76px minmax(0,1fr) auto}
+  .order-time .ot-names{font-size:11.5px}
+  .slot-pill{min-width:104px;max-width:132px;padding:6px 8px}
+  .sp-c,.sp-g{font-size:10px}
+  .pb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 </style>
@@ -952,6 +1075,11 @@ const T = {
     'menu.needs2': '여자 2명 필요', 'menu.noOptions': '옵션이 없습니다.',
     'menu.empty': '등록된 코스가 없습니다.',
     'menu.course': '코스', 'menu.addon': '추가',
+    'cart.courses': '코스 {n}개', 'cart.slot': '코스 {n}/{t}',
+    'cart.applyTo': '코스 {n}에 적용', 'cart.assigned': '{a}/{b} 코스 배정 완료',
+    'cart.dupTitle': '같은 코스 하나 더', 'cart.delTitle': '이 코스 삭제',
+    'cart.tap': '코스를 누르면 옵션이 그 코스에 적용됩니다.',
+    'cart.totalN': '총 {n}건',
     'unit.min': '{n}분', 'unit.thb': '฿',
     'girls.title': '아가씨 선택', 'girls.desc': '함께할 아가씨를 선택해 주세요.',
     'girls.free': '대기 중', 'girls.busy': '이용 중', 'girls.remaining': '남은 시간',
@@ -963,12 +1091,15 @@ const T = {
     'girls.selected': '선택한 아가씨', 'girls.none': '아직 선택하지 않았습니다',
     'girls.pick1': '1명을 선택해 주세요', 'girls.pick2': '2명을 선택해 주세요 (2:1 코스)',
     'girls.full': '2명 모두 선택되었습니다',
+    'girls.full1': '선택 완료', 'girls.noneShort': '미선택',
+    'girls.assignedTag': '코스 {n}', 'girls.assignedOther': '코스 {n}에 배정된 아가씨입니다',
     'girls.doneN': '이번 출근 완료 작업 {n}건', 'girls.doneAll': '완료 작업 누적 {n}건',
     'lb.deselect': '선택 취소', 'lb.release': '선택 해제', 'lb.confirm': '확인', 'lb.close': '닫기',
     'lb.photo': '사진 크게 보기', 'nav.admin': '관리자 설정',
     'pay.title': '결제 방법 선택', 'pay.desc': '결제 수단과 금액을 입력해 주세요. (기록용)',
     'pay.recordOnly': '실제 결제는 카운터에서 진행되며, 여기에는 기록만 남깁니다.',
     'pay.cash': '현금', 'pay.card': '카드', 'pay.wechat': '위챗페이', 'pay.alipay': '알리페이',
+    'pay.coupon': '쿠폰',
     'pay.remaining': '남은 금액', 'pay.full': '전액', 'pay.paid': '완납',
     'pay.change': '거스름돈', 'pay.confirm': '주문 확정', 'pay.summary': '주문 내역',
     'pay.needFull': '남은 금액이 있습니다. 결제 금액을 확인해 주세요.',
@@ -977,6 +1108,7 @@ const T = {
     'done.new': '새 주문', 'done.orders': '주문 목록', 'done.remaining': '남은 시간',
     'done.hint': '주문 목록에서 시간 연장 · 아가씨 변경 · 조기 종료를 할 수 있습니다.',
     'orders.revenue': '오늘 마감 매출',
+    'orders.byMethod': '결제수단별', 'orders.noGirl': '아가씨 없음',
     'orders.title': '주문 목록 · 현황', 'orders.all': '전체', 'orders.active': '진행 중',
     'orders.closed': '완료', 'orders.empty': '주문이 없습니다.',
     'orders.edit': '수정', 'orders.early': '조기 종료', 'orders.complete': '마감 완료',
@@ -999,6 +1131,8 @@ const T = {
     'toast.quota': '저장 공간이 부족합니다. 사진 수를 줄이거나 백업 후 정리해 주세요.',
     'toast.photoAdded': '사진이 등록되었습니다.', 'toast.saved': '저장되었습니다.',
     'toast.selectCourse': '코스를 먼저 선택해 주세요.',
+    'toast.slotDeleted': '코스를 삭제했습니다.',
+    'toast.girlsMissing': '모든 코스에 아가씨를 배정해 주세요.',
     'sync.ok': '동기화됨', 'sync.saving': '저장 중', 'sync.offline': '오프라인',
     'sync.connecting': '연결 중', 'sync.local': '로컬 전용', 'sync.done': '동기화했습니다.',
     'sync.last': '마지막 동기화', 'sync.hint': '눌러서 지금 동기화',
@@ -1015,6 +1149,11 @@ const T = {
     'menu.needs2': 'Requires 2 girls', 'menu.noOptions': 'No options available.',
     'menu.empty': 'No courses registered.',
     'menu.course': 'Course', 'menu.addon': 'Add-on',
+    'cart.courses': '{n} courses', 'cart.slot': 'Course {n}/{t}',
+    'cart.applyTo': 'Applies to course {n}', 'cart.assigned': '{a}/{b} courses assigned',
+    'cart.dupTitle': 'Add one more of this course', 'cart.delTitle': 'Remove this course',
+    'cart.tap': 'Tap a course to apply the options to it.',
+    'cart.totalN': '{n} items',
     'unit.min': '{n} min', 'unit.thb': '฿',
     'girls.title': 'Choose Your Girl', 'girls.desc': 'Select who will join you.',
     'girls.free': 'Available', 'girls.busy': 'Busy', 'girls.remaining': 'Remaining',
@@ -1026,12 +1165,15 @@ const T = {
     'girls.selected': 'Selected', 'girls.none': 'No girl selected yet',
     'girls.pick1': 'Please select 1 girl', 'girls.pick2': 'Please select 2 girls (2:1 course)',
     'girls.full': 'Both girls selected',
+    'girls.full1': 'Selected', 'girls.noneShort': 'Not selected',
+    'girls.assignedTag': 'Course {n}', 'girls.assignedOther': 'She is assigned to course {n}',
     'girls.doneN': '{n} jobs finished this shift', 'girls.doneAll': '{n} jobs finished in total',
     'lb.deselect': 'Deselect', 'lb.release': 'Deselect', 'lb.confirm': 'Confirm', 'lb.close': 'Close',
     'lb.photo': 'View photo', 'nav.admin': 'Admin Settings',
     'pay.title': 'Payment Method', 'pay.desc': 'Enter the payment methods and amounts.',
     'pay.recordOnly': 'Actual payment is taken at the counter; this is only a record.',
     'pay.cash': 'Cash', 'pay.card': 'Card', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
+    'pay.coupon': 'Coupon',
     'pay.remaining': 'Remaining', 'pay.full': 'Full', 'pay.paid': 'Paid in full',
     'pay.change': 'Change', 'pay.confirm': 'Confirm Order', 'pay.summary': 'Order Summary',
     'pay.needFull': 'There is an outstanding balance. Please check the amounts.',
@@ -1040,6 +1182,7 @@ const T = {
     'done.new': 'New Order', 'done.orders': 'Orders', 'done.remaining': 'Remaining',
     'done.hint': 'Extend time, change the girl, or end early from Orders.',
     'orders.revenue': 'Closed today',
+    'orders.byMethod': 'By payment method', 'orders.noGirl': 'No girl',
     'orders.title': 'Orders · Status', 'orders.all': 'All', 'orders.active': 'Active',
     'orders.closed': 'Completed', 'orders.empty': 'No orders yet.',
     'orders.edit': 'Edit', 'orders.early': 'End Early', 'orders.complete': 'Complete',
@@ -1062,6 +1205,8 @@ const T = {
     'toast.quota': 'Storage is full. Reduce photos or back up and clean up.',
     'toast.photoAdded': 'Photo added.', 'toast.saved': 'Saved.',
     'toast.selectCourse': 'Please choose a course first.',
+    'toast.slotDeleted': 'Course removed.',
+    'toast.girlsMissing': 'Please assign a girl to every course.',
     'sync.ok': 'Synced', 'sync.saving': 'Saving', 'sync.offline': 'Offline',
     'sync.connecting': 'Connecting', 'sync.local': 'This device', 'sync.done': 'Synced.',
     'sync.last': 'Last sync', 'sync.hint': 'Tap to sync now',
@@ -1078,6 +1223,11 @@ const T = {
     'menu.needs2': '女の子2人が必要', 'menu.noOptions': 'オプションはありません。',
     'menu.empty': 'コースが登録されていません。',
     'menu.course': 'コース', 'menu.addon': '追加',
+    'cart.courses': 'コース{n}件', 'cart.slot': 'コース {n}/{t}',
+    'cart.applyTo': 'コース{n}に適用', 'cart.assigned': '{a}/{b} コース割当済み',
+    'cart.dupTitle': '同じコースをもう1つ', 'cart.delTitle': 'このコースを削除',
+    'cart.tap': 'コースを押すと、そのコースにオプションが適用されます。',
+    'cart.totalN': '全{n}件',
     'unit.min': '{n}分', 'unit.thb': '฿',
     'girls.title': '女の子選択', 'girls.desc': 'ご一緒する女の子をお選びください。',
     'girls.free': '待機中', 'girls.busy': '接客中', 'girls.remaining': '残り時間',
@@ -1089,12 +1239,15 @@ const T = {
     'girls.selected': '選択中の女の子', 'girls.none': 'まだ選択されていません',
     'girls.pick1': '1人をお選びください', 'girls.pick2': '2人をお選びください（2:1コース）',
     'girls.full': '2人とも選択済みです',
+    'girls.full1': '選択済み', 'girls.noneShort': '未選択',
+    'girls.assignedTag': 'コース{n}', 'girls.assignedOther': 'コース{n}に割当済みです',
     'girls.doneN': '今回の出勤で完了 {n}件', 'girls.doneAll': '完了 累計 {n}件',
     'lb.deselect': '選択解除', 'lb.release': '選択解除', 'lb.confirm': '確認', 'lb.close': '閉じる',
     'lb.photo': '写真を大きく見る', 'nav.admin': '管理者設定',
     'pay.title': 'お支払い方法', 'pay.desc': 'お支払い方法と金額をご入力ください。',
     'pay.recordOnly': '実際のお支払いはカウンターで行います。ここには記録のみ残します。',
     'pay.cash': '現金', 'pay.card': 'カード', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
+    'pay.coupon': 'クーポン',
     'pay.remaining': '残額', 'pay.full': '全額', 'pay.paid': '完納',
     'pay.change': 'おつり', 'pay.confirm': '注文確定', 'pay.summary': 'ご注文内容',
     'pay.needFull': '残額があります。金額をご確認ください。',
@@ -1103,6 +1256,7 @@ const T = {
     'done.new': '新しい注文', 'done.orders': '注文一覧', 'done.remaining': '残り時間',
     'done.hint': '注文一覧から時間延長・女の子変更・早期終了ができます。',
     'orders.revenue': '本日締め売上',
+    'orders.byMethod': '支払い方法別', 'orders.noGirl': '女の子なし',
     'orders.title': '注文一覧・状況', 'orders.all': 'すべて', 'orders.active': '進行中',
     'orders.closed': '完了', 'orders.empty': '注文はありません。',
     'orders.edit': '編集', 'orders.early': '早期終了', 'orders.complete': '完了',
@@ -1125,6 +1279,8 @@ const T = {
     'toast.quota': '保存容量が不足しています。写真を減らすかバックアップしてください。',
     'toast.photoAdded': '写真を登録しました。', 'toast.saved': '保存しました。',
     'toast.selectCourse': '先にコースをお選びください。',
+    'toast.slotDeleted': 'コースを削除しました。',
+    'toast.girlsMissing': 'すべてのコースに女の子を割り当ててください。',
     'sync.ok': '同期済み', 'sync.saving': '保存中', 'sync.offline': 'オフライン',
     'sync.connecting': '接続中', 'sync.local': 'この端末のみ', 'sync.done': '同期しました。',
     'sync.last': '最終同期', 'sync.hint': 'タップで今すぐ同期',
@@ -1141,6 +1297,11 @@ const T = {
     'menu.needs2': '需要2位女孩', 'menu.noOptions': '暂无选项。',
     'menu.empty': '暂无套餐。',
     'menu.course': '套餐', 'menu.addon': '加购',
+    'cart.courses': '{n}个套餐', 'cart.slot': '套餐 {n}/{t}',
+    'cart.applyTo': '应用到套餐 {n}', 'cart.assigned': '已分配 {a}/{b} 个套餐',
+    'cart.dupTitle': '再加一个相同套餐', 'cart.delTitle': '删除此套餐',
+    'cart.tap': '点击套餐即可将选项应用到该套餐。',
+    'cart.totalN': '共 {n} 项',
     'unit.min': '{n}分钟', 'unit.thb': '฿',
     'girls.title': '选择女孩', 'girls.desc': '请选择为您服务的女孩。',
     'girls.free': '空闲', 'girls.busy': '服务中', 'girls.remaining': '剩余时间',
@@ -1152,12 +1313,15 @@ const T = {
     'girls.selected': '已选择的女孩', 'girls.none': '尚未选择',
     'girls.pick1': '请选择1位女孩', 'girls.pick2': '请选择2位女孩（2:1套餐）',
     'girls.full': '2位女孩已选好',
+    'girls.full1': '已选择', 'girls.noneShort': '未选择',
+    'girls.assignedTag': '套餐 {n}', 'girls.assignedOther': '该女孩已分配到套餐 {n}',
     'girls.doneN': '本次上班已完成 {n}单', 'girls.doneAll': '累计完成 {n}单',
     'lb.deselect': '取消选择', 'lb.release': '取消选择', 'lb.confirm': '确定', 'lb.close': '关闭',
     'lb.photo': '查看照片', 'nav.admin': '管理设置',
     'pay.title': '选择支付方式', 'pay.desc': '请输入支付方式和金额。',
     'pay.recordOnly': '实际付款在前台完成，此处仅作记录。',
     'pay.cash': '现金', 'pay.card': '银行卡', 'pay.wechat': '微信支付', 'pay.alipay': '支付宝',
+    'pay.coupon': '优惠券',
     'pay.remaining': '剩余金额', 'pay.full': '全额', 'pay.paid': '已付清',
     'pay.change': '找零', 'pay.confirm': '确认订单', 'pay.summary': '订单内容',
     'pay.needFull': '还有未付金额，请检查支付金额。',
@@ -1166,6 +1330,7 @@ const T = {
     'done.new': '新订单', 'done.orders': '订单列表', 'done.remaining': '剩余时间',
     'done.hint': '可在订单列表中延长时间、更换女孩或提前结束。',
     'orders.revenue': '今日已完成金额',
+    'orders.byMethod': '按支付方式', 'orders.noGirl': '无女孩',
     'orders.title': '订单列表 · 状态', 'orders.all': '全部', 'orders.active': '进行中',
     'orders.closed': '已完成', 'orders.empty': '暂无订单。',
     'orders.edit': '修改', 'orders.early': '提前结束', 'orders.complete': '完成',
@@ -1188,6 +1353,8 @@ const T = {
     'toast.quota': '存储空间不足，请减少照片或先备份。',
     'toast.photoAdded': '照片已添加。', 'toast.saved': '已保存。',
     'toast.selectCourse': '请先选择套餐。',
+    'toast.slotDeleted': '已删除套餐。',
+    'toast.girlsMissing': '请为每个套餐分配女孩。',
     'sync.ok': '已同步', 'sync.saving': '保存中', 'sync.offline': '离线',
     'sync.connecting': '连接中', 'sync.local': '仅本机', 'sync.done': '已同步。',
     'sync.last': '上次同步', 'sync.hint': '点击立即同步',
@@ -1348,10 +1515,13 @@ function durLabel(min) {
    Core: state, storage, formatting, timers, modal & confirm helpers
    ========================================================================== */
 const STORE_KEY = 'spa_order_pos_v1';
+/* how a bill can be settled: a coupon is a discount recorded like a method */
+const PAY_METHODS = ['cash', 'card', 'wechat', 'alipay', 'coupon'];
 let S = null;
 let D = null;               /* draft order in progress */
 let VIEW = 'menu';          /* menu | girls | pay | done */
 let LAST_ORDER_ID = '';
+let LAST_ORDER_IDS = [];    /* every order created by the last checkout */
 let ORDERS_FILTER = 'active';
 let ADMIN_TAB = 'menu';
 let ADMIN_LANG = 'ko';       /* language of the admin screens only (ko|en) */
@@ -1408,6 +1578,19 @@ function migrateShiftFields() {
 }
 
 let saveTimer = null;
+/* The 5MB localStorage budget can fill up (many photos). When the cloud row is
+   the source of truth the change must never be thrown away: push it to the
+   cloud and keep only a photo-less cache on this device. A device without sync
+   has nowhere else to put it, so there the save fails and says so. */
+function slimLocalCache() {
+  try {
+    const slim = JSON.parse(JSON.stringify(S));
+    (slim.girls || []).forEach(function (g) { if (g.photo) g.photo = null; });
+    (slim.sections || []).forEach(function (s) { if (s.photo) s.photo = null; });
+    localStorage.setItem(STORE_KEY, JSON.stringify(slim));
+    return true;
+  } catch (e) { return false; }
+}
 function save(silent) {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   try {
@@ -1415,6 +1598,11 @@ function save(silent) {
     if (typeof syncAfterSave === 'function') syncAfterSave(silent === true);
     return true;
   } catch (e) {
+    if (typeof SYNC_ON !== 'undefined' && SYNC_ON) {
+      slimLocalCache();
+      if (typeof syncAfterSave === 'function') syncAfterSave(silent === true);
+      return true;
+    }
     toast(t('toast.quota'), 'err');
     return false;
   }
@@ -1583,8 +1771,10 @@ function nextCheckSeq() {
 
 /* keep only girls who are still on duty when an order is placed */
 function sanitizeDraftGirls() {
-  if (!D) return;
-  D.girlIds = D.girlIds.filter(function (id) { return girlIsIn(getGirl(id)); });
+  if (!D || !D.cart) return;
+  D.cart.forEach(function (s) {
+    s.girlIds = (s.girlIds || []).filter(function (id) { return girlIsIn(getGirl(id)); });
+  });
 }
 
 /* ------------------------------------------------------- girl availability */
@@ -1651,38 +1841,183 @@ function orderTotal(o) {
 }
 
 /* ------------------------------------------------------------------ draft */
+/* One checkout can hold several course slots (draft.cart). A group of 3
+   guests may take the same course three times or three different courses, and
+   every slot gets its own girl(s) before one combined payment. `active` is the
+   slot the poster board / option list / step 2 are working on. The old
+   single-course fields (D.itemId, D.rowIdx, D.optIds, D.addon, D.girlIds) stay
+   as views onto the active slot so the rest of the code keeps working. */
+function newSlot() {
+  return { itemId: '', rowIdx: 0, optIds: [], addon: false, girlIds: [] };
+}
 function newDraft() {
-  return {
-    itemId: '', rowIdx: 0, optIds: [], addon: false,
-    girlIds: [], payments: { cash: '', card: '', wechat: '', alipay: '' }
+  const d = {
+    cart: [], active: 0,
+    payments: { cash: '', card: '', wechat: '', alipay: '', coupon: '' }
   };
+  function ensure() {
+    if (!d.cart.length) d.cart.push(newSlot());
+    if (d.active < 0 || d.active >= d.cart.length) d.active = d.cart.length - 1;
+    return d.cart[d.active];
+  }
+  const defaults = { itemId: '', rowIdx: 0, optIds: [], addon: false, girlIds: [] };
+  ['itemId', 'rowIdx', 'optIds', 'addon', 'girlIds'].forEach(function (k) {
+    Object.defineProperty(d, k, {
+      enumerable: true, configurable: true,
+      get: function () {
+        const s = d.cart[d.active];
+        if (!s) return (k === 'optIds' || k === 'girlIds') ? [] : defaults[k];
+        return s[k];
+      },
+      set: function (v) { ensure()[k] = v; }
+    });
+  });
+  return d;
 }
-function draftItem() { return D ? getItem(D.itemId) : null; }
-function draftRow() {
-  const it = draftItem();
+
+/* the slot the board and step 2 are editing (created on demand) */
+function activeSlot() {
+  if (!D) return null;
+  if (!D.cart) D.cart = [];
+  if (!D.cart.length) D.cart.push(newSlot());
+  if (D.active < 0 || D.active >= D.cart.length) D.active = D.cart.length - 1;
+  return D.cart[D.active];
+}
+function setActiveSlot(i) {
+  if (!D || !D.cart || !D.cart.length) return;
+  const n = Math.max(0, Math.min(numOr(i, 0), D.cart.length - 1));
+  if (D.active === n) return;
+  D.active = n;
+  renderView();
+}
+function slotItem(s) { return s && s.itemId ? getItem(s.itemId) : null; }
+function slotRow(s) {
+  const it = slotItem(s);
   if (!it || !it.rows.length) return null;
-  return it.rows[Math.min(D.rowIdx, it.rows.length - 1)];
+  return it.rows[Math.min(Math.max(0, numOr(s.rowIdx, 0)), it.rows.length - 1)];
 }
+function slotOptionsTotal(s) {
+  if (!s) return 0;
+  let sum = 0;
+  (s.optIds || []).forEach(function (id) { const o = getOption(id); if (o) sum += numOr(o.price); });
+  if (s.addon) {
+    const it = slotItem(s);
+    if (it && it.addonId) { const a = getOption(it.addonId); if (a) sum += numOr(a.price); }
+  }
+  return sum;
+}
+function slotTotal(s) {
+  const r = slotRow(s);
+  return r ? numOr(r.price) + slotOptionsTotal(s) : 0;
+}
+function slotNeed(s) {
+  const it = slotItem(s);
+  return it && it.requires2 ? 2 : 1;
+}
+function slotComplete(s) { return !!slotItem(s) && (s.girlIds || []).length >= slotNeed(s); }
+function slotGirlNames(s) {
+  return (s.girlIds || []).map(function (gid) { const g = getGirl(gid); return g ? g.name : ''; }).filter(Boolean);
+}
+/* slots that hold a real course (a fresh draft may still hold an empty one) */
+function cartSlots() {
+  if (!D || !D.cart) return [];
+  return D.cart.filter(function (s) { return !!slotItem(s); });
+}
+function firstIncompleteSlot() {
+  if (!D || !D.cart) return -1;
+  for (let i = 0; i < D.cart.length; i++) {
+    if (!slotItem(D.cart[i])) continue;
+    if (!slotComplete(D.cart[i])) return i;
+  }
+  return -1;
+}
+function nextIncompleteSlot(from) {
+  if (!D || !D.cart || !D.cart.length) return -1;
+  const n = D.cart.length;
+  for (let k = 1; k <= n; k++) {
+    const i = ((from < 0 ? 0 : from) + k) % n;
+    if (!slotItem(D.cart[i])) continue;
+    if (!slotComplete(D.cart[i])) return i;
+  }
+  return -1;
+}
+function cartComplete() {
+  const slots = cartSlots();
+  if (!slots.length) return false;
+  for (let i = 0; i < slots.length; i++) if (!slotComplete(slots[i])) return false;
+  return true;
+}
+function cartAssignedCount() {
+  let n = 0;
+  cartSlots().forEach(function (s) { if (slotComplete(s)) n++; });
+  return n;
+}
+/* which slot already holds this girl (-1 when none) — one girl cannot serve
+   two slots of the same group at the same time */
+function girlSlotIndex(gid) {
+  if (!D || !D.cart) return -1;
+  for (let i = 0; i < D.cart.length; i++) {
+    if ((D.cart[i].girlIds || []).indexOf(gid) >= 0) return i;
+  }
+  return -1;
+}
+
+function draftItem() { return slotItem(activeSlot()); }
+function draftRow() { return slotRow(activeSlot()); }
 function draftBase() {
   const r = draftRow();
   return r ? numOr(r.price) : 0;
 }
-function draftOptionsTotal() {
+function draftOptionsTotal() { return slotOptionsTotal(activeSlot()); }
+function draftTotal() {
   let sum = 0;
-  D.optIds.forEach(function (id) { const o = getOption(id); if (o) sum += numOr(o.price); });
-  if (D.addon && draftItem() && draftItem().addonId) {
-    const a = getOption(draftItem().addonId);
-    if (a) sum += numOr(a.price);
-  }
+  cartSlots().forEach(function (s) { sum += slotTotal(s); });
   return sum;
 }
-function draftTotal() { return draftBase() + draftOptionsTotal(); }
 function draftMinutes() { const r = draftRow(); return r ? numOr(r.min, 60) : 60; }
 function draftPaid() {
   const p = D.payments;
-  return numOr(p.cash) + numOr(p.card) + numOr(p.wechat) + numOr(p.alipay);
+  let sum = 0;
+  PAY_METHODS.forEach(function (m) { sum += numOr(p[m]); });
+  return sum;
 }
 function draftRemain() { return draftTotal() - draftPaid(); }
+
+/* split what was entered per payment method across the slots so each order
+   carries its own amount: the orders are filled in course order, taking from
+   the first method with money left, so every order's payments make up its own
+   total and the per-method totals add up to exactly what the counter took.
+   Anything over the grand total (change handed back) stays on the last order,
+   the same way a single order records the amount received. */
+function allocatePayments(entered, weights) {
+  const out = weights.map(function () { return []; });
+  const pool = entered.map(function (p) { return { method: p.method, left: numOr(p.amount) }; })
+    .filter(function (p) { return p.left > 0; });
+  function addTo(i, method, amount) {
+    if (!out[i] || amount <= 0) return;
+    for (let k = 0; k < out[i].length; k++) {
+      if (out[i][k].method === method) { out[i][k].amount += amount; return; }
+    }
+    out[i].push({ method: method, amount: amount });
+  }
+  let pi = 0;
+  weights.forEach(function (w, i) {
+    let need = numOr(w);
+    while (need > 0 && pi < pool.length) {
+      const take = Math.min(need, pool[pi].left);
+      addTo(i, pool[pi].method, take);
+      pool[pi].left -= take;
+      need -= take;
+      if (pool[pi].left <= 0) pi++;
+      else if (take <= 0) break;
+    }
+  });
+  while (pi < pool.length) {
+    addTo(out.length - 1, pool[pi].method, pool[pi].left);
+    pi++;
+  }
+  return out;
+}
 
 /* --------------------------------------------------------------- graphics */
 function icon(name, size) {
@@ -1930,33 +2265,54 @@ function stepperHTML(step) {
   return '<div class="stepper">' + out + '</div>';
 }
 
+/* the payment line of the cart bar, refreshed as the amounts are typed so the
+   coupon / split shows up without re-rendering (which would drop the caret) */
+function payMainHTML() {
+  const parts = [];
+  PAY_METHODS.forEach(function (m) {
+    if (numOr(D.payments[m])) parts.push(t('pay.' + m) + ' ' + money(D.payments[m]));
+  });
+  return parts.length ? esc(parts.join(' · ')) : '<span style="color:var(--muted)">' + esc(t('pay.desc')) + '</span>';
+}
+function updatePayMain() {
+  if (VIEW !== 'pay') return;
+  const el = document.querySelector('#cartBar .cart-main');
+  if (el) el.innerHTML = payMainHTML();
+}
+
 function cartHTML(step) {
-  const it = draftItem();
-  const row = draftRow();
+  const slots = cartSlots();
+  const n = slots.length;
   let kicker = t('step.' + (step === 'menu' ? 1 : step === 'girls' ? 2 : 3));
   let main = '';
   if (step === 'menu') {
-    main = it ? esc(tr(it.name)) + (row ? '<span class="sep">·</span>' + esc(durLabel(row.min)) + (row.shots ? ' · ' + row.shots + 'S' : '') : '')
-      : '<span style="color:var(--muted)">' + esc(t('menu.desc')) + '</span>';
+    if (!n) {
+      main = '<span style="color:var(--muted)">' + esc(t('menu.desc')) + '</span>';
+    } else if (n === 1) {
+      const it = slotItem(slots[0]);
+      const row = slotRow(slots[0]);
+      main = esc(tr(it.name)) + (row ? '<span class="sep">·</span>' + esc(durLabel(row.min)) + (row.shots ? ' · ' + row.shots + 'S' : '') : '');
+    } else {
+      main = esc(t('cart.courses').replace('{n}', String(n)));
+    }
   } else if (step === 'girls') {
-    const names = D.girlIds.map(function (id) { const g = getGirl(id); return g ? g.name : ''; }).filter(Boolean);
-    main = names.length ? esc(names.join(' · ')) : '<span style="color:var(--muted)">' + esc(t('girls.none')) + '</span>';
+    if (n > 1) {
+      main = esc(t('cart.assigned').replace('{a}', String(cartAssignedCount())).replace('{b}', String(n)));
+    } else {
+      const names = slots.length ? slotGirlNames(slots[0]) : [];
+      main = names.length ? esc(names.join(' · ')) : '<span style="color:var(--muted)">' + esc(t('girls.none')) + '</span>';
+    }
   } else {
-    const parts = [];
-    if (numOr(D.payments.cash)) parts.push(t('pay.cash') + ' ' + money(D.payments.cash));
-    if (numOr(D.payments.card)) parts.push(t('pay.card') + ' ' + money(D.payments.card));
-    if (numOr(D.payments.wechat)) parts.push(t('pay.wechat') + ' ' + money(D.payments.wechat));
-    if (numOr(D.payments.alipay)) parts.push(t('pay.alipay') + ' ' + money(D.payments.alipay));
-    main = parts.length ? esc(parts.join(' · ')) : '<span style="color:var(--muted)">' + esc(t('pay.desc')) + '</span>';
+    main = payMainHTML();
   }
   const total = draftTotal();
   let actions = '';
   if (step === 'menu') {
     actions = '<button class="btn btn-sm" data-action="reset-draft">' + esc(t('menu.reset')) + '</button>'
-      + '<button class="btn btn-primary" data-action="next" ' + (it ? '' : 'disabled') + '>' + esc(t('menu.next')) + ' →</button>';
+      + '<button class="btn btn-primary" data-action="next" ' + (n ? '' : 'disabled') + '>' + esc(t('menu.next')) + ' →</button>';
   } else if (step === 'girls') {
     actions = '<button class="btn" data-action="back-step">← ' + esc(t('menu.back')) + '</button>'
-      + '<button class="btn btn-primary" data-action="to-pay">' + esc(t('step.3')) + ' →</button>';
+      + '<button class="btn btn-primary" data-action="to-pay" ' + (cartComplete() ? '' : 'disabled') + '>' + esc(t('step.3')) + ' →</button>';
   } else {
     actions = '<button class="btn" data-action="back-step">← ' + esc(t('menu.back')) + '</button>'
       + '<button class="btn btn-primary" data-action="confirm-order" id="cartConfirm">' + esc(t('pay.confirm')) + '</button>';
@@ -1992,8 +2348,19 @@ function priceGroups(it) {
   return groups;
 }
 
+function cartHasRow(itemId, rowIdx) {
+  let hit = 0;
+  cartSlots().forEach(function (s) {
+    if (s.itemId !== itemId) return;
+    const it = getItem(itemId);
+    const max = it && it.rows.length ? it.rows.length - 1 : 0;
+    if (Math.min(Math.max(0, numOr(s.rowIdx, 0)), max) === rowIdx) hit++;
+  });
+  return hit;
+}
+
 function pChipHTML(it, idx, r, cls) {
-  const on = D.itemId === it.id && D.rowIdx === idx;
+  const on = cartHasRow(it.id, idx) > 0;
   let label = durLabel(r.min);
   if (r.shots === 1) label += ' ' + t('unit.one');
   else if (r.shots === 2) label += ' ' + t('unit.two');
@@ -2005,7 +2372,7 @@ function pChipHTML(it, idx, r, cls) {
 
 function pLineHTML(it) {
   const r = it.rows[0];
-  const on = D.itemId === it.id && D.rowIdx === 0;
+  const on = cartHasRow(it.id, 0) > 0;
   return '<button class="p-line' + (on ? ' on' : '') + '" data-item-row="' + it.id + ':0"'
     + ' aria-pressed="' + (on ? 'true' : 'false') + '">'
     + '<span class="p-name">' + esc(tr(it.name)) + '</span>'
@@ -2015,7 +2382,8 @@ function pLineHTML(it) {
 function pAddonHTML(it) {
   const a = getOption(it.addonId);
   if (!a) return '';
-  const on = D.itemId === it.id && D.addon;
+  let on = false;
+  cartSlots().forEach(function (s) { if (s.itemId === it.id && s.addon) on = true; });
   return '<button class="p-addon' + (on ? ' on' : '') + '" data-item-addon="' + it.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
     + '<img class="p-addon-img" src="' + roomArt('mat') + '" alt="">'
     + '<span class="p-addon-txt">'
@@ -2064,26 +2432,49 @@ function sectionRowHTML(sec) {
     + '</div>' + body + '</div></div>';
 }
 
-function menuSummaryHTML() {
-  const it = draftItem();
-  const row = draftRow();
-  const lines = [];
-  if (it && row) {
-    lines.push([tr(it.name) + ' · ' + durLabel(row.min) + (row.shots ? ' · ' + row.shots + 'S' : ''), thb(row.price)]);
-    D.optIds.forEach(function (id) {
-      const o = getOption(id); if (o) lines.push([tr(o.name), thb(o.price)]);
-    });
-    if (D.addon && it.addonId) {
-      const a = getOption(it.addonId); if (a) lines.push([tr(a.name), thb(a.price)]);
-    }
+/* ------------------------------------------------- course slots (cart) */
+/* The summary panel lists every course of the group as a numbered slot.
+   +1 duplicates that slot (3 guests on the same course), × removes it, and
+   tapping a slot makes it the one the option list and step 2 are editing. */
+function slotSummaryHTML(s, idx) {
+  const it = slotItem(s);
+  const row = slotRow(s);
+  const on = idx === D.active;
+  let extras = '';
+  (s.optIds || []).forEach(function (id) {
+    const o = getOption(id);
+    if (o) extras += '<div class="slot-opt"><span>+ ' + esc(tr(o.name)) + '</span><span>' + thb(o.price) + '</span></div>';
+  });
+  if (s.addon && it && it.addonId) {
+    const a = getOption(it.addonId);
+    if (a) extras += '<div class="slot-opt"><span>+ ' + esc(tr(a.name)) + '</span><span>' + thb(a.price) + '</span></div>';
   }
-  const body = lines.length
-    ? lines.map(function (l) {
-      return '<div class="sum-line"><dt>' + esc(l[0]) + '</dt><dd>' + l[1] + '</dd></div>';
-    }).join('')
-    : '<div class="empty-note">' + esc(t('menu.desc')) + '</div>';
-  return '<div class="panel sum-card"><div class="panel-head"><div class="panel-title">✦ ' + esc(t('pay.summary')) + '</div></div>'
-    + '<dl>' + body + '</dl>'
+  return '<div class="slot-sum' + (on ? ' active' : '') + '" data-slot="' + idx + '" role="button" tabindex="0" aria-pressed="' + (on ? 'true' : 'false') + '">'
+    + '<div class="slot-sum-top">'
+    + '<span class="slot-num">' + (idx + 1) + '</span>'
+    + '<span class="slot-name">' + esc(tr(it ? it.name : '')) + '</span>'
+    + '<button class="slot-btn" data-action="slot-dup" data-idx="' + idx + '" title="' + esc(t('cart.dupTitle')) + '" aria-label="' + esc(t('cart.dupTitle')) + '">+1</button>'
+    + '<button class="slot-btn del" data-action="slot-del" data-idx="' + idx + '" title="' + esc(t('cart.delTitle')) + '" aria-label="' + esc(t('cart.delTitle')) + '">×</button>'
+    + '</div>'
+    + '<div class="slot-sum-line"><span class="slot-dur">'
+    + esc(row ? durLabel(row.min) + (row.shots ? ' · ' + row.shots + 'S' : '') : '')
+    + '</span><span class="slot-price">' + thb(slotTotal(s)) + '</span></div>'
+    + extras + '</div>';
+}
+
+function menuSummaryHTML() {
+  const slots = cartSlots();
+  const n = slots.length;
+  let body = '';
+  if (n) {
+    slots.forEach(function (s) { body += slotSummaryHTML(s, D.cart.indexOf(s)); });
+  } else {
+    body = '<div class="empty-note">' + esc(t('menu.desc')) + '</div>';
+  }
+  return '<div class="panel sum-card"><div class="panel-head"><div class="panel-title">✦ ' + esc(t('pay.summary')) + '</div>'
+    + (n ? '<span class="panel-count">' + esc(t('cart.courses').replace('{n}', String(n))) + '</span>' : '') + '</div>'
+    + '<div class="slot-list">' + body + '</div>'
+    + (n > 1 ? '<div class="sum-hint">' + esc(t('cart.tap')) + '</div>' : '')
     + '<div class="sum-total"><span class="sum-total-label">' + esc(t('menu.total')) + '</span>'
     + '<span class="sum-total-value">' + money(draftTotal()) + '</span></div></div>';
 }
@@ -2091,14 +2482,19 @@ function menuSummaryHTML() {
 function optionsBoardHTML() {
   const opts = S.options.filter(function (o) { return !o.addon; });
   const rows = opts.map(function (o) {
-    const on = D.optIds.indexOf(o.id) >= 0;
+    let on = false;
+    const slot = activeSlot();
+    if (slot) on = (slot.optIds || []).indexOf(o.id) >= 0;
     return '<label class="p-opt' + (on ? ' on' : '') + '">'
       + '<input type="checkbox" data-opt="' + o.id + '"' + (on ? ' checked' : '') + '>'
       + '<span class="p-opt-name">' + esc(tr(o.name)) + '</span>'
       + '<span class="p-opt-sep">:</span>'
       + '<span class="p-opt-amt">' + thb(o.price) + '</span></label>';
   }).join('');
-  return '<div class="p-options panel" id="optionList"><div class="p-opt-head">' + esc(t('menu.options')) + '</div>'
+  const multi = cartSlots().length > 1;
+  return '<div class="p-options panel" id="optionList"><div class="p-opt-head">' + esc(t('menu.options'))
+    + (multi ? '<span class="p-opt-tag">' + esc(t('cart.applyTo').replace('{n}', String(D.active + 1))) + '</span>' : '')
+    + '</div>'
     + '<div class="p-opt-list">' + (rows || '<div class="empty-note">' + esc(t('menu.noOptions')) + '</div>') + '</div></div>';
 }
 
@@ -2124,15 +2520,42 @@ function buildMenu() {
 }
 
 /* ------------------------------------------------------------- girls view */
+/* Step 2 works through the course slots one at a time: the bar at the top
+   shows every course and which one is active, tapping a card puts her in the
+   active slot and the screen moves on to the next course still without a girl */
+function slotPillHTML(s, i, total) {
+  const it = slotItem(s);
+  const row = slotRow(s);
+  const names = slotGirlNames(s);
+  const on = i === D.active;
+  return '<button class="slot-pill' + (on ? ' active' : '') + (slotComplete(s) ? ' done' : '') + '" data-slot="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+    + '<span class="sp-n">' + esc(t('cart.slot').replace('{n}', String(i + 1)).replace('{t}', String(total))) + '</span>'
+    + '<span class="sp-c">' + esc(tr(it ? it.name : '')) + (row ? ' · ' + esc(durLabel(row.min)) : '') + '</span>'
+    + '<span class="sp-g">' + (names.length ? '✦ ' + esc(names.join(' · ')) : esc(t('girls.noneShort'))) + '</span>'
+    + '</button>';
+}
+
+function slotBarHTML() {
+  const slots = cartSlots();
+  if (!slots.length) return '';
+  const pills = slots.map(function (s) { return slotPillHTML(s, D.cart.indexOf(s), slots.length); }).join('');
+  return '<div class="slot-bar" style="margin:0 0 10px">'
+    + '<div class="slot-bar-head">' + esc(t('cart.assigned').replace('{a}', String(cartAssignedCount())).replace('{b}', String(slots.length))) + '</div>'
+    + '<div class="slot-bar-row">' + pills + '</div></div>';
+}
+
 function girlCardHTML(g) {
-  const picked = D.girlIds.indexOf(g.id) >= 0;
-  const it = draftItem();
-  const limit = it && it.requires2 ? 2 : 1;
-  const dim = !picked && D.girlIds.length >= limit;
+  const slot = activeSlot();
+  const limit = slotNeed(slot);
+  const picked = slot && (slot.girlIds || []).indexOf(g.id) >= 0;
+  const otherIdx = girlSlotIndex(g.id);
+  const other = otherIdx >= 0 && otherIdx !== D.active ? otherIdx : -1;
+  const dim = !picked && other < 0 && slot && (slot.girlIds || []).length >= limit;
   const turn = girlTurn(g.id);
-  return '<button class="girl-card' + (picked ? ' selected' : '') + (dim ? ' dimmed' : '') + '" data-girl="' + g.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">'
+  return '<button class="girl-card' + (picked ? ' selected' : '') + (dim ? ' dimmed' : '') + (other >= 0 ? ' assigned-other' : '') + '" data-girl="' + g.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">'
     + '<div class="girl-photo"><img src="' + girlPhoto(g) + '" alt="' + esc(g.name) + '" loading="lazy">'
     + '<span class="girl-num">#' + pad2(turn) + '</span>'
+    + (other >= 0 ? '<span class="girl-tag">' + esc(t('girls.assignedTag').replace('{n}', String(other + 1))) + '</span>' : '')
     + '<span class="girl-pick">✓</span></div>'
     + '<div class="girl-info"><span class="girl-name">' + esc(g.name) + '</span>' + girlDotsHTML(g) + '</div>'
     + '<div class="girl-state state-free" data-gstate="' + g.id + '"><span class="dot"></span>' + esc(t('girls.free')) + '</div>'
@@ -2140,18 +2563,24 @@ function girlCardHTML(g) {
 }
 
 function buildGirls() {
-  const it = draftItem();
-  const limit = it && it.requires2 ? 2 : 1;
-  const onDuty = girlsOnDuty();
   sanitizeDraftGirls();
-  const names = D.girlIds.map(function (id) { const g = getGirl(id); return g ? g.name : ''; }).filter(Boolean);
-  let hint = t('girls.pick1');
-  if (it && it.requires2) hint = t('girls.pick2');
-  if (D.girlIds.length >= limit) hint = t('girls.full');
+  const slot = activeSlot();
+  const it = slotItem(slot);
+  const limit = slotNeed(slot);
+  const picked = slot ? (slot.girlIds || []) : [];
+  const onDuty = girlsOnDuty();
+  const names = slotGirlNames(slot);
+  const slots = cartSlots();
+  let hint = t(it && it.requires2 ? 'girls.pick2' : 'girls.pick1');
+  if (picked.length >= limit) hint = limit > 1 ? t('girls.full') : t('girls.full1');
 
   let html = stepperHTML('girls') + '<div class="view" style="padding:0"><section class="step-body">'
     + '<div class="step-head"><h1 class="step-title">' + esc(t('girls.title')) + '</h1>'
-    + '<p class="step-desc">' + esc(tr(it ? it.name : '')) + ' · ' + esc(durLabel(draftMinutes())) + ' — ' + esc(t('girls.desc')) + '</p></div>';
+    + '<p class="step-desc">' + esc(tr(it ? it.name : '')) + ' · ' + esc(durLabel(it ? (slotRow(slot) ? slotRow(slot).min : 60) : 60))
+    + (slots.length > 1 ? ' · ' + esc(t('cart.slot').replace('{n}', String(D.active + 1)).replace('{t}', String(slots.length))) : '')
+    + ' — ' + esc(t('girls.desc')) + '</p></div>';
+
+  html += slotBarHTML();
 
   html += '<div class="girls-bar" style="margin:0 0 14px">'
     + '<div><div class="cart-kicker">' + esc(t('girls.selected')) + '</div>'
@@ -2160,8 +2589,8 @@ function buildGirls() {
     + '</div></div>'
     + '<div class="girls-meta">'
     + '<span class="duty-count">● ' + esc(t('girls.onDutyN').replace('{n}', String(onDuty.length))) + '</span>'
-    + '<span class="need-count" style="color:' + (D.girlIds.length >= limit ? 'var(--green)' : 'var(--gold2)') + '">'
-    + esc(hint) + ' (' + D.girlIds.length + '/' + limit + ')</span></div></div>';
+    + '<span class="need-count" style="color:' + (picked.length >= limit ? 'var(--green)' : 'var(--gold2)') + '">'
+    + esc(hint) + ' (' + picked.length + '/' + limit + ')</span></div></div>';
 
   if (!onDuty.length) {
     html += '<div class="girls-empty"><div class="ge-mark" aria-hidden="true">✦</div>'
@@ -2208,7 +2637,7 @@ function closeGirlPhoto() {
   document.body.classList.remove('girl-lb-open');
 }
 
-function girlLightboxHTML(g, mode) {
+function girlLightboxHTML(g, mode, otherSlot) {
   const busy = girlBusyUntil(g.id) > Date.now();
   let actions = '';
   if (mode === 'sel') {
@@ -2216,6 +2645,9 @@ function girlLightboxHTML(g, mode) {
       + '<button class="btn btn-primary" data-action="lb-confirm">' + esc(t('lb.confirm')) + '</button>';
   } else if (mode === 'release') {
     actions = '<button class="btn" data-action="lb-deselect">' + esc(t('lb.release')) + '</button>'
+      + '<button class="btn btn-primary" data-action="lb-close">' + esc(t('lb.close')) + '</button>';
+  } else if (mode === 'other') {
+    actions = '<span class="girl-lb-hint">' + esc(t('girls.assignedOther').replace('{n}', String(numOr(otherSlot, -1) + 1))) + '</span>'
       + '<button class="btn btn-primary" data-action="lb-close">' + esc(t('lb.close')) + '</button>';
   } else {
     actions = '<span class="girl-lb-hint">' + esc(t('girls.full')) + '</span>'
@@ -2240,11 +2672,14 @@ function girlLightboxHTML(g, mode) {
 function openGirlPhoto(gid) {
   const g = getGirl(gid);
   if (!g) return;
-  const it = draftItem();
-  const limit = it && it.requires2 ? 2 : 1;
+  const slot = activeSlot();
+  const limit = slotNeed(slot);
+  const otherIdx = girlSlotIndex(gid);
+  const at = D.active;
   let mode;
-  if (D.girlIds.indexOf(gid) >= 0) mode = 'release';
-  else if (D.girlIds.length >= limit && limit > 1) mode = 'full';
+  if (slot && (slot.girlIds || []).indexOf(gid) >= 0) mode = 'release';
+  else if (otherIdx >= 0 && otherIdx !== D.active) mode = 'other';
+  else if (slot && (slot.girlIds || []).length >= limit && limit > 1) mode = 'full';
   else { mode = 'sel'; toggleGirl(gid); }
   let lb = document.getElementById('girlLB');
   if (!lb) {
@@ -2254,32 +2689,42 @@ function openGirlPhoto(gid) {
   }
   lb.className = 'girl-lb';
   lb.setAttribute('data-gid', gid);
-  lb.innerHTML = girlLightboxHTML(g, mode);
+  lb.setAttribute('data-slot', String(at));
+  lb.innerHTML = girlLightboxHTML(g, mode, otherIdx);
   document.body.classList.add('girl-lb-open');
 }
 
 /* --------------------------------------------------------------- pay view */
-function paySummaryHTML() {
-  const it = draftItem();
-  const row = draftRow();
-  const girls = D.girlIds.map(function (id) { const g = getGirl(id); return g ? g.name : ''; }).filter(Boolean);
-  const lines = [];
-  if (it && row) {
-    lines.push([t('order.course'), tr(it.name)]);
-    lines.push([t('order.duration'), durLabel(row.min) + (row.shots ? ' · ' + row.shots + 'S' : '')]);
-    lines.push([t('order.girls'), girls.join(', ') || '—']);
-    D.optIds.forEach(function (id) {
-      const o = getOption(id); if (o) lines.push([tr(o.name), '+' + money(o.price)]);
-    });
-    if (D.addon && it.addonId) {
-      const a = getOption(it.addonId); if (a) lines.push([tr(a.name), '+' + money(a.price)]);
-    }
+function paySlotHTML(s, i, total) {
+  const it = slotItem(s);
+  const row = slotRow(s);
+  const names = slotGirlNames(s);
+  let opts = '';
+  (s.optIds || []).forEach(function (id) {
+    const o = getOption(id);
+    if (o) opts += '<span class="ps-opt">+ ' + esc(tr(o.name)) + ' ' + money(o.price) + '</span>';
+  });
+  if (s.addon && it && it.addonId) {
+    const a = getOption(it.addonId);
+    if (a) opts += '<span class="ps-opt">+ ' + esc(tr(a.name)) + ' ' + money(a.price) + '</span>';
   }
+  return '<div class="pay-slot">'
+    + '<div class="ps-top"><span class="slot-num">' + (i + 1) + '</span>'
+    + '<span class="ps-name">' + esc(tr(it ? it.name : '')) + '</span>'
+    + '<span class="ps-amt">' + money(slotTotal(s)) + '</span></div>'
+    + '<div class="ps-sub">' + esc(row ? durLabel(row.min) : '') + (row && row.shots ? ' · ' + row.shots + 'S' : '')
+    + (names.length ? ' · ' + esc(names.join(' · ')) : ' · ' + esc(t('girls.noneShort'))) + '</div>'
+    + (opts ? '<div class="ps-opts">' + opts + '</div>' : '') + '</div>';
+}
+
+function paySummaryHTML() {
+  const slots = cartSlots();
+  const n = slots.length;
   return '<div class="panel pay-total"><div class="panel-head"><div class="panel-title">' + esc(t('pay.summary')) + '</div></div>'
-    + '<dl style="margin:0;padding:8px 14px 10px">' + lines.map(function (l) {
-      return '<div class="sum-line"><dt>' + esc(l[0]) + '</dt><dd>' + esc(l[1]) + '</dd></div>';
-    }).join('') + '</dl>'
-    + (row ? '<div class="sum-total"><span class="sum-total-label">' + esc(t('menu.total')) + '</span><span class="sum-total-value">' + money(draftTotal()) + '</span></div>' : '')
+    + '<div class="pay-slots">' + slots.map(function (s) { return paySlotHTML(s, D.cart.indexOf(s), n); }).join('') + '</div>'
+    + '<div class="sum-total"><span class="sum-total-label">'
+    + esc(n > 1 ? t('cart.totalN').replace('{n}', String(n)) : t('menu.total'))
+    + '</span><span class="sum-total-value">' + money(draftTotal()) + '</span></div>'
     + '</div>';
 }
 
@@ -2288,16 +2733,17 @@ function buildPay() {
     { id: 'cash', label: 'pay.cash', icon: '💵' },
     { id: 'card', label: 'pay.card', icon: '💳' },
     { id: 'wechat', label: 'pay.wechat', icon: '🟢' },
-    { id: 'alipay', label: 'pay.alipay', icon: '🔵' }
+    { id: 'alipay', label: 'pay.alipay', icon: '🔵' },
+    { id: 'coupon', label: 'pay.coupon', icon: '🎟️' }
   ];
   const grid = '<div class="pay-grid">' + methods.map(function (m) {
     const val = D.payments[m.id];
-    return '<div class="pay-method' + (numOr(val) ? ' on' : '') + '" data-paybox="' + m.id + '">'
+    return '<div class="pay-method' + (numOr(val) ? ' on' : '') + (m.id === 'coupon' ? ' pay-coupon' : '') + '" data-paybox="' + m.id + '">'
       + '<div class="pay-method-head"><span class="pay-icon">' + m.icon + '</span>'
       + '<span class="pay-label">' + esc(t(m.label)) + '</span></div>'
       + '<div class="pay-input-row">'
       + '<input class="pay-input" id="pay_' + m.id + '" data-pay="' + m.id + '" inputmode="numeric" autocomplete="off"'
-      + ' aria-label="' + esc(t(m.label)) + '" placeholder="0" value="' + esc(val === '' ? '' : val) + '">'
+      + ' aria-label="' + esc(t(m.label)) + '" placeholder="0" value="' + esc(val === '' || val === undefined ? '' : val) + '">'
       + '<button class="pay-fill" data-fill="' + m.id + '">' + esc(t('pay.full')) + '</button>'
       + '</div></div>';
   }).join('') + '</div>';
@@ -2336,28 +2782,31 @@ function updatePayState() {
     val.textContent = t('pay.change') + ' ' + money(-remain);
     if (hint) hint.textContent = '';
   }
-  ['cash', 'card', 'wechat', 'alipay'].forEach(function (m) {
+  ['cash', 'card', 'wechat', 'alipay', 'coupon'].forEach(function (m) {
     const w = document.querySelector('[data-paybox="' + m + '"]');
     if (w) w.classList.toggle('on', numOr(D.payments[m]) > 0);
   });
   const btn = document.getElementById('cartConfirm');
-  if (btn) btn.disabled = remain > 0 || !D.girlIds.length;
+  if (btn) btn.disabled = remain > 0 || !cartComplete();
+  if (typeof updatePayMain === 'function') updatePayMain();
 }
 
 /* ---------------------------------------------------------------- done */
-function buildDone() {
-  const o = getOrder(LAST_ORDER_ID) || S.orders[0];
-  if (!o) { VIEW = 'menu'; return buildMenu(); }
+function doneOrders() {
+  const ids = (LAST_ORDER_IDS && LAST_ORDER_IDS.length) ? LAST_ORDER_IDS : [LAST_ORDER_ID];
+  const out = [];
+  ids.forEach(function (id) { const o = getOrder(id); if (o) out.push(o); });
+  if (!out.length && S.orders.length) out.push(S.orders[0]);
+  return out;
+}
+
+function ticketHTML(o) {
   const girls = (o.girls || []).map(function (e) {
     const g = getGirl(e.id);
     return '<span class="ticket-girl"><img src="' + girlPhoto(g || { name: e.name, hue: 320 }) + '" alt="">'
       + esc(e.name || (g ? g.name : '')) + '</span>';
   }).join('');
-  return '<div class="view"><div class="done-wrap">'
-    + '<div class="done-icon">✓</div>'
-    + '<h1 class="done-title">' + esc(t('done.title')) + '</h1>'
-    + '<p class="done-sub">' + esc(t('done.sub')) + '</p>'
-    + '<div class="ticket"><div class="ticket-top"><span class="ticket-no">' + esc(t('done.orderNo')) + ' ' + orderNo(o) + '</span>'
+  return '<div class="ticket"><div class="ticket-top"><span class="ticket-no">' + esc(t('done.orderNo')) + ' ' + orderNo(o) + '</span>'
     + '<span style="font-size:12px;color:var(--muted)">' + langFlag(o.lang) + ' ' + esc(langLabel(o.lang)) + '</span></div>'
     + '<div class="ticket-body">'
     + '<div class="ticket-course">' + esc(tr(o.itemName)) + '</div>'
@@ -2371,7 +2820,22 @@ function buildDone() {
     + esc(t('done.start')) + ' ' + fmtClock(orderStart(o)) + '<br>'
     + esc(t('done.end')) + ' ' + fmtClock(orderEnd(o)) + '<br>'
     + '<span style="color:var(--gold2);font-weight:700">' + money(o.total) + '</span></div></div>'
-    + '</div></div>'
+    + '</div></div>';
+}
+
+function buildDone() {
+  const orders = doneOrders();
+  if (!orders.length) { VIEW = 'menu'; return buildMenu(); }
+  const multi = orders.length > 1;
+  let sum = 0;
+  orders.forEach(function (o) { sum += numOr(o.total); });
+  return '<div class="view"><div class="done-wrap">'
+    + '<div class="done-icon">✓</div>'
+    + '<h1 class="done-title">' + esc(t('done.title')) + '</h1>'
+    + '<p class="done-sub">' + esc(t('done.sub')) + '</p>'
+    + orders.map(ticketHTML).join('')
+    + (multi ? '<div class="done-sum"><span>' + esc(t('cart.totalN').replace('{n}', String(orders.length))) + '</span>'
+      + '<b>' + money(sum) + '</b></div>' : '')
     + '<div class="done-actions">'
     + '<button class="btn btn-primary btn-lg" data-action="new-order">' + esc(t('done.new')) + '</button>'
     + '<button class="btn btn-lg" data-action="orders">' + esc(t('done.orders')) + '</button>'
@@ -2454,12 +2918,15 @@ function orderRowHTML(o) {
   else if (queued) remTxt = '<span class="order-rem">' + esc(t('girls.startsIn').replace('{t}', fmtDur(orderStart(o) - Date.now()))) + '</span>';
   else if (rem <= 0) remTxt = '<span class="order-rem up">' + esc(t('orders.timeUp')) + '</span>';
   else remTxt = '<span class="order-rem">' + esc(t('done.remaining')) + ' ' + fmtDur(rem) + '</span>';
+  const names = (o.girls || []).map(function (g) { return g.name; }).filter(Boolean);
+  const who = names.length ? names.join(' · ') : t('orders.noGirl');
   return '<button class="order-row' + (o.status !== 'active' ? ' closed' : '') + '" data-order="' + o.id + '">'
-    + '<div class="order-time"><span class="no">' + orderNo(o) + '</span>' + fmtClock(o.createdAt) + '</div>'
+    + '<div class="order-time"><span class="ot-names">' + esc(who) + '</span>'
+    + '<span class="ot-clock">' + fmtClock(o.createdAt) + '</span>'
+    + '<span class="no">' + orderNo(o) + '</span></div>'
     + '<div class="order-main"><div class="order-title">' + esc(tr(o.itemName)) + statusTagHTML(o) + '</div>'
     + '<div class="order-sub">' + langFlag(o.lang) + ' ' + esc(langLabel(o.lang)) + ' · ' + esc(durLabel(o.minutes))
     + (o.shots ? ' · ' + o.shots + 'S' : '')
-    + (o.girls && o.girls.length ? ' · ' + esc(girlNamesText(o)) : '')
     + (o.options && o.options.length ? ' · ' + esc(o.options.map(function (x) { return tr(x.name); }).join(', ')) : '')
     + (o.addon ? ' · ' + esc(tr(o.addon.name)) : '')
     + (payText(o) ? ' · ' + esc(payText(o)) : '') + '</div></div>'
@@ -2467,16 +2934,43 @@ function orderRowHTML(o) {
     + '</button>';
 }
 
+/* money taken per payment method across every order on this device */
+function payByMethod() {
+  const m = {};
+  PAY_METHODS.forEach(function (k) { m[k] = 0; });
+  S.orders.forEach(function (o) {
+    (o.payments || []).forEach(function (p) {
+      if (m[p.method] === undefined) return;
+      m[p.method] += numOr(p.amount);
+    });
+  });
+  return m;
+}
+
+function payBreakdownHTML() {
+  const m = payByMethod();
+  const cols = [
+    ['cash', 'pay.cash', '💵'], ['card', 'pay.card', '💳'],
+    ['wechat', 'pay.wechat', '🟢'], ['alipay', 'pay.alipay', '🔵'],
+    ['coupon', 'pay.coupon', '🎟️']
+  ];
+  return '<div class="pay-break"><div class="pb-head">' + esc(t('orders.byMethod')) + '</div>'
+    + '<div class="pb-grid">' + cols.map(function (c) {
+      return '<div class="pb-cell' + (c[0] === 'coupon' ? ' pb-coupon' : '') + '" data-pb="' + c[0] + '"><span class="pb-k">' + c[2] + ' ' + esc(t(c[1])) + '</span>'
+        + '<span class="pb-v">' + money(m[c[0]]) + '</span></div>';
+    }).join('') + '</div></div>';
+}
+
 function ordersStatsHTML() {
   const today = S.orders.filter(function (o) { return isToday(o.createdAt); });
   const active = S.orders.filter(function (o) { return o.status === 'active'; });
   const closedToday = today.filter(function (o) { return o.status !== 'active'; });
   const revenue = closedToday.reduce(function (s, o) { return s + numOr(orderTotal(o)); }, 0);
-  return '<div class="stat-strip" style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px">'
+  return '<div class="stat-strip" style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:9px">'
     + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.active')) + '</div><div style="font-size:20px;font-weight:800;color:var(--teal)">' + active.length + '</div></div>'
     + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.closed')) + '</div><div style="font-size:20px;font-weight:800">' + closedToday.length + '</div></div>'
     + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.revenue')) + '</div><div style="font-size:20px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums">' + money(revenue) + '</div></div>'
-    + '</div>';
+    + '</div>' + payBreakdownHTML();
 }
 
 function renderOrdersBody() {
@@ -2706,7 +3200,7 @@ function editStateFromOrder(o) {
     extraMin: numOr(o.extraMin, 0),
     extraPrice: numOr(o.extraPrice, 0),
     payments: {
-      cash: '', card: '', wechat: '', alipay: ''
+      cash: '', card: '', wechat: '', alipay: '', coupon: ''
     }
   };
 }
@@ -2763,7 +3257,7 @@ function editFormHTML(o) {
       + '<span class="opt-name">' + esc(tr(a.name)) + '</span><span class="opt-price">+' + money(a.price) + '</span></label>';
   }
 
-  const payFields = ['cash', 'card', 'wechat', 'alipay'].map(function (m) {
+  const payFields = PAY_METHODS.map(function (m) {
     return '<div class="field" style="margin-bottom:8px"><label>' + esc(t('pay.' + m)) + '</label>'
       + '<input class="input" data-epay="' + m + '" inputmode="numeric" value="' + esc(E.payments[m] === 0 ? '' : E.payments[m]) + '"></div>';
   }).join('');
@@ -2817,7 +3311,8 @@ function editTotal() {
 
 function updateEditTotals() {
   const total = editTotal();
-  const paid = numOr(E.payments.cash) + numOr(E.payments.card) + numOr(E.payments.wechat) + numOr(E.payments.alipay);
+  let paid = 0;
+  PAY_METHODS.forEach(function (m) { paid += numOr(E.payments[m]); });
   const rem = total - paid;
   const lab = document.getElementById('editTotalLabel');
   if (lab) lab.innerHTML = '<span style="color:var(--muted)">' + esc(t('order.total')) + '</span> <b style="color:var(--gold2);font-size:15px;margin-left:6px">' + money(total) + '</b>';
@@ -2857,7 +3352,7 @@ function saveOrderEdit() {
   o.extraPrice = numOr(E.extraPrice, 0);
   const totalMin = o.minutes + o.extraMin;
   o.total = o.basePrice + o.options.reduce(function (s, x) { return s + x.price; }, 0) + (o.addon ? o.addon.price : 0) + o.extraPrice;
-  o.payments = ['cash', 'card', 'wechat', 'alipay'].map(function (m) {
+  o.payments = PAY_METHODS.map(function (m) {
     return { method: m, amount: numOr(E.payments[m]) };
   }).filter(function (p) { return p.amount > 0; });
   if (o.status !== 'active' && (o.charged === null || o.charged === undefined)) o.charged = o.total;
@@ -2891,7 +3386,7 @@ function csvCell(v) {
 
 function exportCSV(day) {
   const rows = S.orders.filter(function (o) { return !day || fmtDay(o.createdAt) === day; });
-  const head = ['주문번호', '주문일시', '상태', '언어', '구역', '코스', '시간(분)', '연장(분)', '샷', '옵션', '추가옵션', '아가씨', '기본가', '옵션합계', '총액', '정산액', '결제내역', '종료시각'];
+  const head = ['주문번호', '주문일시', '상태', '언어', '구역', '코스', '시간(분)', '연장(분)', '샷', '옵션', '추가옵션', '아가씨', '기본가', '옵션합계', '총액', '정산액', '쿠폰', '결제내역', '종료시각'];
   const lines = [head.join(',')];
   rows.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (o) {
     const sec = getSection(o.sectionId);
@@ -2903,7 +3398,9 @@ function exportCSV(day) {
       o.shots === null || o.shots === undefined ? '' : o.shots,
       optTxt, o.addon ? tr(o.addon.name) + '+' + o.addon.price : '',
       girlNamesText(o), o.basePrice, (o.options || []).reduce(function (s, x) { return s + numOr(x.price); }, 0) + (o.addon ? numOr(o.addon.price) : 0) + numOr(o.extraPrice),
-      o.total, o.status === 'active' ? '' : numOr(o.charged, o.total), payText(o),
+      o.total, o.status === 'active' ? '' : numOr(o.charged, o.total),
+      (o.payments || []).filter(function (x) { return x.method === 'coupon'; }).reduce(function (s, x) { return s + numOr(x.amount); }, 0),
+      payText(o),
       o.status === 'active' ? '' : fmtClock(o.closedAt || orderEnd(o))
     ].map(csvCell).join(','));
   });
@@ -3101,10 +3598,10 @@ function handleRoomPhoto(file, secId) {
       cx.fillStyle = '#0e0c12';
       cx.fillRect(0, 0, w, h);
       cx.drawImage(img, 0, 0, w, h);
-      let q = 0.82;
+      let q = 0.8;
       let data = cv.toDataURL('image/jpeg', q);
-      while (data.length > 140000 && q > 0.45) {
-        q -= 0.1;
+      while (data.length > 90000 && q > 0.45) {
+        q -= 0.07;
         data = cv.toDataURL('image/jpeg', q);
       }
       const prev = sec.photo;
@@ -3227,8 +3724,8 @@ function adminGirlsHTML() {
       + '<button class="btn btn-danger" data-action="del-girl" data-gid="' + g.id + '">' + esc(al('삭제', 'Delete')) + '</button></div>'
       + '</div>';
   }).join('') + '</div>';
-  html += '<p class="hint">' + esc(al('사진은 업로드 시 가로/세로 최대 720px JPEG로 자동 압축되어 저장됩니다. 세로 사진(3:4)을 권장합니다.',
-    'Photos are compressed to JPEG at max 720px on upload. Portrait (3:4) photos are recommended.')) + '</p>';
+  html += '<p class="hint">' + esc(al('사진은 업로드 시 가로/세로 최대 560px JPEG(약 40~55KB)로 자동 압축되어 저장됩니다. 세로 사진(3:4)을 권장합니다.',
+    'Photos are compressed to JPEG at max 560px (about 40–55KB) on upload. Portrait (3:4) photos are recommended.')) + '</p>';
   html += '<div class="data-box" style="margin-top:12px"><h4>' + esc(al('출근 · 퇴근 안내', 'Shift guide')) + '</h4><p style="margin:0;line-height:1.55">'
     + al('<b>출근</b>을 누르면 순번이 매겨져 손님 화면 맨 뒤에 붙고, <b>퇴근</b>을 누르면 손님 화면 목록에서 바로 빠집니다.<br>출근/퇴근은 태블릿·PC 모두 실시간으로 함께 반영됩니다. 사진은 바꾸면 즉시 고객 화면에 반영됩니다.',
       '<b>Check In</b> gives her the next turn at the end of the customer list; <b>Check Out</b> removes her from it.<br>Check-in and check-out are shared live across tablet and PC. A new photo shows on the customer screen right away.')
@@ -3388,8 +3885,10 @@ function handleGirlPhoto(file, gid) {
   reader.onload = function () {
     const img = new Image();
     img.onload = function () {
-      /* 720px on the long side: crisp in the full-screen photo popup on iPad */
-      const max = 720;
+      /* 560px on the long side stays crisp in the full-screen photo popup on an
+         iPad while keeping each photo around 40–55KB: the browser only gives
+         localStorage about 5MB, which has to hold photos of 70–90+ girls */
+      const max = 560;
       let w = img.width, h = img.height;
       const scale = Math.min(1, max / Math.max(w, h));
       w = Math.max(1, Math.round(w * scale));
@@ -3400,11 +3899,29 @@ function handleGirlPhoto(file, gid) {
       cx.fillStyle = '#14161c';
       cx.fillRect(0, 0, w, h);
       cx.drawImage(img, 0, 0, w, h);
-      let q = 0.82;
+      let q = 0.76;
       let data = cv.toDataURL('image/jpeg', q);
-      while (data.length > 140000 && q > 0.45) {
-        q -= 0.1;
+      while (data.length > 55000 && q > 0.42) {
+        q -= 0.06;
         data = cv.toDataURL('image/jpeg', q);
+      }
+      if (data.length > 60000) {
+        /* a very detailed photo still too heavy: shrink the picture itself */
+        const max2 = 440;
+        const sc2 = Math.min(1, max2 / Math.max(w, h));
+        const w2 = Math.max(1, Math.round(w * sc2));
+        const h2 = Math.max(1, Math.round(h * sc2));
+        cv.width = w2; cv.height = h2;
+        const cx2 = cv.getContext('2d');
+        cx2.fillStyle = '#14161c';
+        cx2.fillRect(0, 0, w2, h2);
+        cx2.drawImage(img, 0, 0, w2, h2);
+        q = 0.62;
+        data = cv.toDataURL('image/jpeg', q);
+        while (data.length > 55000 && q > 0.4) {
+          q -= 0.06;
+          data = cv.toDataURL('image/jpeg', q);
+        }
       }
       const prev = g.photo;
       g.photo = data;
@@ -3615,7 +4132,17 @@ function syncSaveLocal() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(S));
     return true;
-  } catch (e) { return false; }
+  } catch (e) {
+    /* local budget full: drop the photo blobs from this device's cache only —
+       the cloud row still holds them and the next pull brings them back */
+    try {
+      var slim = JSON.parse(JSON.stringify(S));
+      (slim.girls || []).forEach(function (g) { if (g.photo) g.photo = null; });
+      (slim.sections || []).forEach(function (s) { if (s.photo) s.photo = null; });
+      localStorage.setItem(STORE_KEY, JSON.stringify(slim));
+      return true;
+    } catch (e2) { return false; }
+  }
 }
 
 /* ---------------------------------------------------------------- badge */
@@ -3899,45 +4426,60 @@ function setLang(code) {
 }
 
 function createOrder() {
-  const it = draftItem();
-  const row = draftRow();
-  if (!it || !row) { toast(t('toast.selectCourse')); return; }
   sanitizeDraftGirls();
-  const need = it.requires2 ? 2 : 1;
-  if (D.girlIds.length < need) { toast(it.requires2 ? t('toast.girlTwo') : t('toast.girlNeeded')); return; }
+  const slots = cartSlots();
+  if (!slots.length) { toast(t('toast.selectCourse')); return; }
+  const missing = firstIncompleteSlot();
+  if (missing >= 0) {
+    D.active = missing;
+    VIEW = 'girls';
+    renderView();
+    toast(t('toast.girlsMissing'));
+    return;
+  }
   if (draftRemain() > 0) { toast(t('toast.paidNeeded')); return; }
 
   const now = Date.now();
-  const minutes = numOr(row.min, 60);
-  const girls = D.girlIds.map(function (gid) {
-    const g = getGirl(gid);
-    const start = girlFreeAt(gid, now);
-    return { id: gid, name: g ? g.name : '', startAt: start, endAt: start + minutes * 60000 };
-  });
-  const options = D.optIds.map(function (id) {
-    const o = getOption(id);
-    return o ? { id: o.id, name: Object.assign({}, o.name), price: numOr(o.price) } : null;
-  }).filter(Boolean);
-  let addon = null;
-  if (D.addon && it.addonId) {
-    const a = getOption(it.addonId);
-    if (a) addon = { id: a.id, name: Object.assign({}, a.name), price: numOr(a.price) };
-  }
-  const payments = ['cash', 'card', 'wechat', 'alipay'].map(function (m) {
+  const entered = PAY_METHODS.map(function (m) {
     return { method: m, amount: numOr(D.payments[m]) };
   }).filter(function (p) { return p.amount > 0; });
+  const weights = slots.map(slotTotal);
+  const shares = allocatePayments(entered, weights);
 
-  const o = {
-    id: uid('o'), no: S.seq++, createdAt: now, lang: S.lang,
-    itemId: it.id, itemName: Object.assign({}, it.name), sectionId: it.sectionId,
-    minutes: minutes, shots: row.shots, basePrice: numOr(row.price),
-    options: options, addon: addon, girls: girls, payments: payments,
-    total: draftTotal(), status: 'active', charged: null,
-    extraMin: 0, extraPrice: 0
-  };
-  S.orders.unshift(o);
+  const made = [];
+  slots.forEach(function (s, i) {
+    const it = slotItem(s);
+    const row = slotRow(s);
+    const minutes = numOr(row.min, 60);
+    const girls = (s.girlIds || []).map(function (gid) {
+      const g = getGirl(gid);
+      const start = girlFreeAt(gid, now);
+      return { id: gid, name: g ? g.name : '', startAt: start, endAt: start + minutes * 60000 };
+    });
+    const options = (s.optIds || []).map(function (id) {
+      const o = getOption(id);
+      return o ? { id: o.id, name: Object.assign({}, o.name), price: numOr(o.price) } : null;
+    }).filter(Boolean);
+    let addon = null;
+    if (s.addon && it.addonId) {
+      const a = getOption(it.addonId);
+      if (a) addon = { id: a.id, name: Object.assign({}, a.name), price: numOr(a.price) };
+    }
+    made.push({
+      id: uid('o'), no: S.seq++, createdAt: now, lang: S.lang,
+      itemId: it.id, itemName: Object.assign({}, it.name), sectionId: it.sectionId,
+      minutes: minutes, shots: row.shots, basePrice: numOr(row.price),
+      options: options, addon: addon, girls: girls, payments: shares[i],
+      total: slotTotal(s), status: 'active', charged: null,
+      extraMin: 0, extraPrice: 0,
+      group: made.length ? made[0].group : uid('grp'),
+      groupSize: slots.length, slotIndex: i + 1
+    });
+  });
+  S.orders = made.concat(S.orders);
   save();
-  LAST_ORDER_ID = o.id;
+  LAST_ORDER_IDS = made.map(function (o) { return o.id; });
+  LAST_ORDER_ID = made.length ? made[0].id : '';
   D = newDraft();
   VIEW = 'done';
   renderApp();
@@ -3947,6 +4489,7 @@ function createOrder() {
 
 function newOrder() {
   D = newDraft();
+  LAST_ORDER_IDS = [];
   VIEW = 'menu';
   renderApp();
   window.scrollTo(0, 0);
@@ -3969,17 +4512,22 @@ function onClick(e) {
   const langBtn = tgt.closest ? tgt.closest('[data-lang]') : null;
   if (langBtn && !(langBtn.closest && langBtn.closest('.admin-lang'))) { setLang(langBtn.getAttribute('data-lang')); return; }
 
-  /* price chip (inside item card) */
+  /* price chip (inside item card): each tap is one guest's course */
   const chip = tgt.closest ? tgt.closest('[data-item-row]') : null;
   if (chip) {
     const parts = chip.getAttribute('data-item-row').split(':');
     const it = getItem(parts[0]);
     if (it) {
-      const idx = numOr(parts[1], 0);
-      if (D.itemId !== it.id) {
-        D.itemId = it.id; D.optIds = []; D.addon = false; D.girlIds = [];
+      const idx = Math.min(numOr(parts[1], 0), it.rows.length - 1);
+      const slot = activeSlot();
+      if (!slot.itemId) {
+        slot.itemId = it.id; slot.rowIdx = idx;
+      } else if (slot.itemId === it.id) {
+        slot.rowIdx = idx;                    /* same course: change its duration */
+      } else {
+        D.cart.push({ itemId: it.id, rowIdx: idx, optIds: [], addon: false, girlIds: [] });
+        D.active = D.cart.length - 1;         /* another guest: a new course slot */
       }
-      D.rowIdx = Math.min(idx, it.rows.length - 1);
       renderView();
     }
     return;
@@ -3990,14 +4538,15 @@ function onClick(e) {
   if (addBtn) {
     const it = getItem(addBtn.getAttribute('data-item-addon'));
     if (it && it.addonId) {
-      if (D.itemId !== it.id) {
-        D.itemId = it.id;
-        D.rowIdx = 0;
-        D.optIds = [];
-        D.girlIds = [];
-        D.addon = false;
+      const slot = activeSlot();
+      if (slot.itemId === it.id) {
+        slot.addon = !slot.addon;
+      } else if (!slot.itemId) {
+        slot.itemId = it.id; slot.rowIdx = 0; slot.addon = true;
+      } else {
+        D.cart.push({ itemId: it.id, rowIdx: 0, optIds: [], addon: true, girlIds: [] });
+        D.active = D.cart.length - 1;
       }
-      D.addon = !D.addon;
       renderView();
     }
     return;
@@ -4024,16 +4573,44 @@ function onClick(e) {
   /* girl card ✓ badge: toggle selection only, no photo popup */
   const pick = tgt.closest ? tgt.closest('.girl-pick') : null;
   if (pick) {
-    const card = pick.closest('[data-girl]');
-    if (card && getGirl(card.getAttribute('data-girl'))) toggleGirl(card.getAttribute('data-girl'));
+    const card = pick.closest('.girl-card[data-girl]');
+    if (card) {
+      const gid = card.getAttribute('data-girl');
+      const other = girlSlotIndex(gid);
+      if (other >= 0 && other !== D.active) {
+        D.active = other;
+        renderView();
+        toast(t('girls.assignedOther').replace('{n}', String(other + 1)));
+        return;
+      }
+      if (getGirl(gid)) toggleGirl(gid);
+    }
     return;
   }
 
-  /* girl card: full-screen photo popup (selects her when she is not picked) */
-  const girl = tgt.closest ? tgt.closest('[data-girl]') : null;
+  /* girl card: full-screen photo popup (selects her when she is not picked).
+     Only the card itself — the hidden file input also carries data-girl for
+     the admin photo upload and must never open the popup. */
+  const girl = tgt.closest ? tgt.closest('.girl-card[data-girl]') : null;
   if (girl) {
     const id = girl.getAttribute('data-girl');
-    if (getGirl(id)) openGirlPhoto(id);
+    if (getGirl(id)) {
+      const other = girlSlotIndex(id);
+      if (other >= 0 && other !== D.active) {
+        D.active = other;
+        renderView();
+        toast(t('girls.assignedOther').replace('{n}', String(other + 1)));
+        return;
+      }
+      openGirlPhoto(id);
+    }
+    return;
+  }
+
+  /* course slot in the summary panel / step 2 bar: make it the one being edited */
+  const slotEl = tgt.closest ? tgt.closest('[data-slot]') : null;
+  if (slotEl && !tgt.closest('[data-action]')) {
+    setActiveSlot(numOr(slotEl.getAttribute('data-slot'), D.active));
     return;
   }
 
@@ -4043,7 +4620,7 @@ function onClick(e) {
     const m = fill.getAttribute('data-fill');
     const total = draftTotal();
     let other = 0;
-    ['cash', 'card', 'wechat', 'alipay'].forEach(function (k) { if (k !== m) other += numOr(D.payments[k]); });
+    PAY_METHODS.forEach(function (k) { if (k !== m) other += numOr(D.payments[k]); });
     const rest = Math.max(0, total - other);
     D.payments[m] = rest ? String(rest) : '';
     const inp = document.getElementById('pay_' + m);
@@ -4090,8 +4667,9 @@ function onClick(e) {
     }
     case 'orders': openOrders(ORDERS_FILTER); break;
     case 'next':
-      if (!D.itemId) { toast(t('toast.selectCourse')); return; }
+      if (!cartSlots().length) { toast(t('toast.selectCourse')); return; }
       sanitizeDraftGirls();
+      if (firstIncompleteSlot() >= 0) D.active = firstIncompleteSlot();
       VIEW = 'girls'; renderView(); window.scrollTo(0, 0);
       break;
     case 'back-step':
@@ -4099,10 +4677,42 @@ function onClick(e) {
       renderView(); window.scrollTo(0, 0);
       break;
     case 'to-pay': {
-      const it = draftItem();
-      const need = it && it.requires2 ? 2 : 1;
-      if (D.girlIds.length < need) { toast(it && it.requires2 ? t('toast.girlTwo') : t('toast.girlNeeded')); return; }
+      const bad = firstIncompleteSlot();
+      if (bad >= 0) {
+        D.active = bad;
+        renderView();
+        toast(t('toast.girlsMissing'));
+        return;
+      }
       VIEW = 'pay'; renderView(); window.scrollTo(0, 0);
+      break;
+    }
+    case 'slot-dup': {
+      const i = Math.max(0, Math.min(numOr(act.getAttribute('data-idx'), D.active), D.cart.length - 1));
+      const s = D.cart[i];
+      if (s && slotItem(s)) {
+        D.cart.splice(i + 1, 0, {
+          itemId: s.itemId, rowIdx: s.rowIdx,
+          optIds: (s.optIds || []).slice(), addon: !!s.addon, girlIds: []
+        });
+        D.active = i + 1;
+        renderView();
+      }
+      break;
+    }
+    case 'slot-del': {
+      const i = Math.max(0, Math.min(numOr(act.getAttribute('data-idx'), D.active), D.cart.length - 1));
+      if (D.cart.length > 1) {
+        D.cart.splice(i, 1);
+        if (D.active > i) D.active--;
+        else if (D.active >= D.cart.length) D.active = D.cart.length - 1;
+      } else {
+        D.cart = [newSlot()];
+        D.active = 0;
+        D.payments = { cash: '', card: '', wechat: '', alipay: '', coupon: '' };
+      }
+      renderView();
+      toast(t('toast.slotDeleted'));
       break;
     }
     case 'reset-draft': D = newDraft(); VIEW = 'menu'; renderView(); window.scrollTo(0, 0); break;
@@ -4111,8 +4721,11 @@ function onClick(e) {
     case 'lb-deselect': {
       const lb = document.getElementById('girlLB');
       const gid = lb ? lb.getAttribute('data-gid') : '';
-      const i = D.girlIds.indexOf(gid);
-      if (i >= 0) D.girlIds.splice(i, 1);
+      const sidx = lb ? numOr(lb.getAttribute('data-slot'), D.active) : D.active;
+      D.active = Math.max(0, Math.min(sidx, D.cart.length - 1));
+      const s = D.cart[D.active];
+      const i = s ? (s.girlIds || []).indexOf(gid) : -1;
+      if (i >= 0) s.girlIds.splice(i, 1);
       closeGirlPhoto();
       renderView();
       break;
@@ -4168,15 +4781,29 @@ function onClick(e) {
 }
 
 function toggleGirl(id) {
-  const it = draftItem();
-  const limit = it && it.requires2 ? 2 : 1;
-  const i = D.girlIds.indexOf(id);
-  if (i >= 0) D.girlIds.splice(i, 1);
-  else {
-    if (D.girlIds.length >= limit) {
-      if (limit === 1) D.girlIds = [id];
+  const slot = activeSlot();
+  if (!slot) return;
+  const limit = slotNeed(slot);
+  const i = (slot.girlIds || []).indexOf(id);
+  if (i >= 0) {
+    slot.girlIds.splice(i, 1);
+  } else {
+    const other = girlSlotIndex(id);
+    if (other >= 0 && other !== D.active) {
+      D.active = other;
+      renderView();
+      toast(t('girls.assignedOther').replace('{n}', String(other + 1)));
+      return;
+    }
+    if (slot.girlIds.length >= limit) {
+      if (limit === 1) slot.girlIds = [id];
       else { toast(t('girls.full')); return; }
-    } else D.girlIds.push(id);
+    } else slot.girlIds.push(id);
+  }
+  /* a finished slot hands over to the next course still without a girl */
+  if (slotComplete(D.cart[D.active]) && D.cart.length > 1) {
+    const nx = nextIncompleteSlot(D.active);
+    if (nx >= 0) D.active = nx;
   }
   renderView();
 }
@@ -4250,13 +4877,17 @@ function onChange(e) {
   }
   if (el.hasAttribute('data-opt')) {
     const id = el.getAttribute('data-opt');
-    const i = D.optIds.indexOf(id);
-    if (el.checked && i < 0) D.optIds.push(id);
-    if (!el.checked && i >= 0) D.optIds.splice(i, 1);
+    const slot = activeSlot();
+    if (!slot) return;
+    if (!slot.optIds) slot.optIds = [];
+    const i = slot.optIds.indexOf(id);
+    if (el.checked && i < 0) slot.optIds.push(id);
+    if (!el.checked && i >= 0) slot.optIds.splice(i, 1);
     renderView();
     return;
   }  if (el.hasAttribute('data-addon')) {
-    D.addon = el.checked;
+    const slot = activeSlot();
+    if (slot) slot.addon = el.checked;
     renderView();
     return;
   }
