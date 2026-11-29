@@ -4848,7 +4848,7 @@ function syncPull() {
     var d = rows[0] ? rows[0].data : null;
     if (!d || typeof d !== 'object' || !Array.isArray(d.sections)) return 'empty';
     SYNC_LAST_OK = Date.now();
-    if (String(d.stamp || '') === String(S.stamp || '') && d.stamp) return 'same';
+    if (String(d.stamp || '') === String(S.stamp || '') && d.stamp && !(S && S._slimPhotos)) return 'same';
     return syncAdopt(d) ? 'adopted' : 'same';
   });
 }
