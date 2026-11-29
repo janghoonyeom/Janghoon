@@ -227,9 +227,9 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
     linear-gradient(165deg,#0e0c12,#08070a 55%,#0b0910);
   box-shadow:0 34px 80px rgba(0,0,0,.55),inset 0 0 90px rgba(0,0,0,.72);
 }
-.poster::before{content:"";position:absolute;inset:5px;border:1px solid rgba(220,185,121,.13);border-radius:5px;pointer-events:none;z-index:2}
+.poster::before{content:"";position:absolute;top:5px;right:5px;bottom:5px;left:5px;border:1px solid rgba(220,185,121,.13);border-radius:5px;pointer-events:none;z-index:2}
 .poster::after{
-  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:0;
   background:
     radial-gradient(420px 180px at 84% 34%,rgba(220,185,121,.05),transparent 70%),
     linear-gradient(115deg,rgba(255,255,255,.045),transparent 34%);
@@ -251,7 +251,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   box-shadow:0 20px 44px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.35);
 }
 .p-photo img{width:100%;height:100%;object-fit:cover;display:block}
-.p-photo-glare{position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,rgba(255,255,255,.10),transparent 42%)}
+.p-photo-glare{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:linear-gradient(120deg,rgba(255,255,255,.10),transparent 42%)}
 
 .p-body{min-width:0;padding-top:2px}
 .p-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:7px}
@@ -340,7 +340,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   border:1px solid rgba(220,185,121,.45);border-radius:4px;background:transparent;position:relative;cursor:pointer;
 }
 .p-opt input:checked{background:linear-gradient(160deg,#f0d49a,#c69f58);border-color:#f0d49a}
-.p-opt input:checked::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;font-weight:900;color:#1b1505}
+.p-opt input:checked::after{content:"✓";position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;font-size:10px;font-weight:900;color:#1b1505}
 .p-opt-name{font-size:clamp(13px,1.2vw,15.5px);font-weight:600;color:#eae0cd}
 .p-opt-sep{color:#8b8070}
 .p-opt-amt{font-size:clamp(13px,1.2vw,15.5px);font-weight:800;color:#f8e0a7;font-variant-numeric:tabular-nums}
@@ -528,11 +528,11 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 }
 
 /* ---------------------------------------------------------------- modal */
-.modal-root{position:fixed;inset:0;z-index:60;display:none}
+.modal-root{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;display:none}
 .modal-root.open{display:block}
-.modal-back{position:absolute;inset:0;background:rgba(4,5,8,.72);}
+.modal-back{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(4,5,8,.72);}
 .modal{
-  position:absolute;inset:auto 0 0 0;margin:auto;max-height:92vh;width:min(940px,100%);
+  position:absolute;top:auto;right:0;bottom:0;left:0;margin:auto;max-height:92vh;width:min(940px,100%);
   background:linear-gradient(175deg,#171a21,#101218);
   border:1px solid var(--line2);border-radius:22px 22px 0 0;
   box-shadow:var(--shadow);display:flex;flex-direction:column;
@@ -540,7 +540,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 }
 @keyframes sheet{from{transform:translateY(18px);opacity:.4}to{transform:none;opacity:1}}
 @media(min-width:800px){
-  .modal{inset:0;border-radius:20px;max-height:88vh;height:fit-content}
+  .modal{top:0;right:0;bottom:0;left:0;border-radius:20px;max-height:88vh;height:fit-content}
   .modal.wide{width:min(1060px,100%)}
 }
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
@@ -671,9 +671,9 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 .kv b{color:var(--txt);font-variant-numeric:tabular-nums}
 
 /* confirm dialog */
-.confirm-root{position:fixed;inset:0;z-index:80;display:none;place-items:center;padding:18px}
+.confirm-root{position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;display:none;place-items:center;padding:18px}
 .confirm-root.open{display:grid}
-.confirm-back{position:absolute;inset:0;background:rgba(3,4,7,.78)}
+.confirm-back{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(3,4,7,.78)}
 .confirm-box{
   position:relative;width:min(420px,100%);border-radius:18px;border:1px solid var(--line2);
   background:linear-gradient(175deg,#1a1d24,#111318);box-shadow:var(--shadow);padding:19px;
@@ -781,8 +781,8 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 /* Step 2: tapping a card shows her photo full screen with name, #turn,
    live status and the gold job dots, plus the action bar under it. */
 body.girl-lb-open{overflow:hidden}
-.girl-lb{position:fixed;inset:0;z-index:70;display:flex;align-items:stretch;justify-content:center}
-.girl-lb-back{position:absolute;inset:0;background:rgba(3,4,6,.93);}
+.girl-lb{position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;display:flex;align-items:stretch;justify-content:center}
+.girl-lb-back{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(3,4,6,.93);}
 /* the box itself lets taps fall through to the backdrop, so tapping the empty
    dark area closes the viewer; only the photo, the bar and ✕ take taps */
 .girl-lb-box{
