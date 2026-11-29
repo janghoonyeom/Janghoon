@@ -75,6 +75,21 @@ b,strong{font-weight:700}
   max-width:1240px;margin:0 auto;padding:11px 18px 11px;
 }
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-btn{background:transparent;border:1px solid transparent;padding:3px 6px 3px 3px;border-radius:12px;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.brand-btn:hover{background:rgba(255,255,255,.04);border-color:rgba(212,175,55,.28)}
+.shop-name-row{display:flex;align-items:center;gap:5px;min-width:0}
+.shop-caret{font-size:11px;color:var(--gold);flex:0 0 auto;opacity:.85}
+.shop-picker-list{display:flex;flex-direction:column;gap:9px}
+.shop-pick-card{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:var(--txt);text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+.shop-pick-card:hover{border-color:var(--gold-line);background:rgba(212,175,55,.06)}
+.shop-pick-card.active{border-color:var(--gold);background:var(--gold-soft)}
+.shop-pick-main{display:flex;align-items:center;gap:11px;min-width:0}
+.shop-pick-logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold2),#b68938);color:#1a1408;font-size:16px;font-weight:900;flex:0 0 auto}
+.shop-pick-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.shop-pick-txt b{font-size:15.5px;color:var(--txt)}
+.shop-pick-txt span{font-size:12px;color:var(--muted)}
+.shop-pick-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--gold);color:#1a1408;flex:0 0 auto}
+.shop-pick-arrow{font-size:15px;color:var(--muted);flex:0 0 auto}
 .logo{
   width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;
   font-size:19px;color:#1c1607;
@@ -747,7 +762,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   .pay-grid{grid-template-columns:1fr}
   .orders-btn .orders-label{display:none}
   .shop-name{font-size:15px}
-  .shop-tag{font-size:10.5px;white-space:normal;line-height:1.2}
+  .shop-tag,.brand-sub{font-size:10.5px;white-space:normal;line-height:1.2}
   .girl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .girl-name{font-size:13px}
   .form-grid{grid-template-columns:1fr}
@@ -994,13 +1009,13 @@ body.girl-lb-open{overflow:hidden}
 <div class="app" id="app">
   <div class="topbar">
     <header class="appbar">
-      <div class="brand">
+      <button type="button" class="brand brand-btn" data-action="shop-picker" title="매장 전환">
         <div class="logo" aria-hidden="true">✦</div>
         <div class="brand-txt">
-          <div class="shop-name" id="shopName">A1 Spa</div>
+          <div class="shop-name-row"><span class="shop-name" id="shopName">A1 Spa</span><span class="shop-caret" aria-hidden="true">▾</span></div>
           <div class="brand-sub" id="shopTagline">Private Spa · Room Service</div>
         </div>
-      </div>
+      </button>
       <div class="lang-row">
         <div class="lang-bar" id="langBar" role="group" aria-label="Language"></div>
       </div>
@@ -1415,7 +1430,7 @@ function seedData() {
     version: 2,
     lang: 'ko',
     settings: {
-      shopName: 'A1 Spa',
+      shopName: (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP.name) ? CURRENT_SHOP.name : 'A1 Spa',
       tagline: L('프라이빗 스파 · 룸 서비스', 'Private Spa · Room Service', 'プライベートスパ・ルームサービス', '私人水疗 · 房间服务'),
       girlsLabel: L('아가씨', 'Girls', '女の子', '女孩')
     },
@@ -1556,7 +1571,30 @@ function durLabel(min) {
 /* ==========================================================================
    Core: state, storage, formatting, timers, modal & confirm helpers
    ========================================================================== */
-const STORE_KEY = 'spa_order_pos_v1';
+const SHOPS = [
+  { id: 'donquixote', row: 1, name: 'DonQuixote', ko: '돈키호테', lsKey: 'spa_order_pos_v1' },
+  { id: 'cube',       row: 2, name: 'Cube',       ko: '큐브',     lsKey: 'spa_order_pos_v1_cube' },
+  { id: 'dna',        row: 3, name: 'DNA',        ko: 'DNA',      lsKey: 'spa_order_pos_v1_dna' }
+];
+const SHOP_LS_KEY = 'spa_order_pos_shop_v1';
+const CURRENT_SHOP = (function () {
+  let q = '';
+  try {
+    const m = String(location.search || '').match(/(?:^|[?&])shop=([^&]+)/);
+    if (m) q = decodeURIComponent(m[1]).toLowerCase();
+  } catch (e) {}
+  let saved = '';
+  try { saved = String(localStorage.getItem(SHOP_LS_KEY) || '').toLowerCase(); } catch (e) {}
+  const id = q || saved || 'donquixote';
+  for (let i = 0; i < SHOPS.length; i++) {
+    if (SHOPS[i].id === id) {
+      if (q) { try { localStorage.setItem(SHOP_LS_KEY, SHOPS[i].id); } catch (e) {} }
+      return SHOPS[i];
+    }
+  }
+  return SHOPS[0];
+})();
+const STORE_KEY = CURRENT_SHOP.lsKey;
 /* how a bill can be settled: a coupon is a discount recorded like a method,
    `bank` is a transfer to the shop's Thai bank account and `kbank` a transfer
    to its Korean bank account */
@@ -3178,6 +3216,53 @@ function renderView() {
   if (VIEW === 'pay') updatePayState();
 }
 
+function openShopPicker() {
+  const isKo = S.lang === 'ko';
+  const title = isKo ? '매장 선택' : (S.lang === 'ja' ? '店舗選択' : (S.lang === 'zh' ? '选择门店' : 'Select Shop'));
+  const desc = isKo
+    ? '전환할 매장을 선택하세요. 매장마다 메뉴·아가씨·사진·주문·매출이 따로 저장됩니다.'
+    : (S.lang === 'ja'
+      ? '店舗を選択してください。店舗ごとにメニュー・スタッフ・注文・売上が別々に管理されます。'
+      : (S.lang === 'zh'
+        ? '请选择门店。各门店的菜单、技师、照片、订单与营业额均独立保存。'
+        : 'Choose a shop. Menus, staff, photos, orders, and revenue are kept separate per shop.'));
+  const curBadge = isKo ? '현재 매장' : (S.lang === 'ja' ? '選択中' : (S.lang === 'zh' ? '当前门店' : 'Current'));
+  const cards = SHOPS.map(function (sh) {
+    const active = sh.id === CURRENT_SHOP.id;
+    const sub = isKo ? sh.ko : sh.name;
+    return '<button type="button" class="shop-pick-card' + (active ? ' active' : '') + '" data-action="switch-shop" data-shop="' + sh.id + '">'
+      + '<div class="shop-pick-main"><span class="shop-pick-logo">✦</span>'
+      + '<div class="shop-pick-txt"><b>' + esc(sh.name) + '</b>'
+      + (sub && sub !== sh.name ? '<span>' + esc(sub) + '</span>' : '')
+      + '</div></div>'
+      + (active ? '<span class="shop-pick-badge">' + esc(curBadge) + '</span>' : '<span class="shop-pick-arrow">→</span>')
+      + '</button>';
+  }).join('');
+  openModal('<div class="modal-head"><div class="modal-title">🏬 ' + esc(title) + '</div>'
+    + '<button class="modal-close" data-action="close-modal" aria-label="close">✕</button></div>'
+    + '<div class="modal-body"><p class="hint" style="margin:0 0 12px">' + esc(desc) + '</p>'
+    + '<div class="shop-picker-list">' + cards + '</div></div>');
+}
+
+function switchShop(shopId) {
+  let found = null;
+  for (let i = 0; i < SHOPS.length; i++) {
+    if (SHOPS[i].id === shopId) { found = SHOPS[i]; break; }
+  }
+  if (!found) return;
+  if (found.id === CURRENT_SHOP.id) { closeModal(); return; }
+  try { localStorage.setItem(SHOP_LS_KEY, found.id); } catch (e) {}
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('shop', found.id);
+    location.href = u.toString();
+  } catch (e) {
+    const base = String(location.href || '').split('#')[0];
+    const clean = base.replace(/([?&])shop=[^&]*&?/g, '$1').replace(/[?&]$/, '');
+    location.href = clean + (clean.indexOf('?') >= 0 ? '&' : '?') + 'shop=' + encodeURIComponent(found.id);
+  }
+}
+
 
 /* ==========================================================================
    Orders: list, detail, modification, early finish / close
@@ -4427,7 +4512,7 @@ function resetAll() {
    ========================================================================== */
 var SYNC_URL = 'https://lplxzetyctzoezanuiie.supabase.co';
 var SYNC_KEY = 'sb_publishable_4ltzMdApfU2pFAsQV8EKZg_xyX4ME2A';
-var SYNC_ROW = 1;
+var SYNC_ROW = (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP.row) ? CURRENT_SHOP.row : 1;
 var SYNC_ENDPOINT = SYNC_URL + '/rest/v1/spa_pos_state';
 var SYNC_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 var SYNC_LS_CLIENT = 'spa_order_pos_client_v1';
@@ -5058,6 +5143,8 @@ function onClick(e) {
       if (wasAdmin) renderView();
       break;
     }
+    case 'shop-picker': openShopPicker(); break;
+    case 'switch-shop': switchShop(act.getAttribute('data-shop')); break;
     case 'admin': openAdmin(ADMIN_TAB); break;
     case 'admin-lang': {
       const lcode = act.getAttribute('data-alang');
