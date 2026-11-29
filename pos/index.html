@@ -1269,6 +1269,12 @@ function loadState() {
 
 /* older saved states have girls without check-in fields: keep them on duty */
 function migrateShiftFields() {
+  /* legacy art keys from version 1 */
+  (S.sections || []).forEach(function (sec) {
+    if (sec.art === 'bed') sec.art = 'standard';
+    else if (sec.art === 'jacuzzi2') sec.art = 'suite';
+    if (sec.photo === undefined) sec.photo = null;
+  });
   let maxSeq = numOr(S.checkSeq, 0);
   S.girls.forEach(function (g, i) {
     if (g.checkedIn === undefined || g.checkedIn === null) g.checkedIn = true;
