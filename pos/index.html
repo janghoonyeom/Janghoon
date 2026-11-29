@@ -172,8 +172,9 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 }
 .step{
   flex:1;display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:13px;
-  border:1px solid transparent;color:var(--muted2);min-width:0;
+  border:1px solid transparent;background:transparent;font:inherit;color:var(--muted2);min-width:0;cursor:pointer;text-align:left;
 }
+.step:hover{border-color:rgba(255,255,255,.12);color:var(--txt)}
 .step-num{
   width:24px;height:24px;flex:0 0 24px;border-radius:50%;display:grid;place-items:center;
   font-size:12px;font-weight:800;background:rgba(255,255,255,.06);color:var(--muted);
@@ -817,6 +818,9 @@ body.girl-lb-open{overflow:hidden}
 /* --------------------------------------------------- admin language pill */
 .admin-head .modal-title{flex:1 1 auto;overflow:hidden}
 /* ----------------------------------------------------------- sound alarm */
+.girl-name-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--txt);font-size:12.5px;font-weight:700;cursor:pointer;text-align:left}
+.girl-name-btn:hover{border-color:var(--gold-line);background:rgba(212,175,55,.08)}
+.girl-edit-ico{font-size:11px;color:var(--muted);flex:0 0 auto}
 .sound-btn{font-size:15px}
 .sound-btn.on{border-color:var(--gold-line);background:var(--gold-soft)}
 .sound-chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--txt);cursor:pointer;user-select:none}
@@ -2165,7 +2169,9 @@ function confirmBox(opt) {
       b.addEventListener('click', function () {
         if (b.getAttribute('data-cf') === '1') {
           const inp = document.getElementById('cfInput');
-          done({ ok: true, value: inp ? inp.value : null });
+          const res = { ok: true, value: inp ? inp.value : null };
+          if (typeof opt.onOkSync === 'function') opt.onOkSync(res);
+          done(res);
         } else done(null);
       });
     });
@@ -2526,8 +2532,9 @@ function stepperHTML(step) {
   steps.forEach(function (s, i) {
     if (i) out += '<div class="step-sep"></div>';
     const cls = i === idx ? 'active' : (i < idx ? 'done' : '');
-    out += '<div class="step ' + cls + '"><span class="step-num">' + (i < idx ? '✓' : s.n) + '</span>'
-      + '<span class="step-label">' + esc(t(s.key)) + '</span></div>';
+    out += '<button type="button" class="step ' + cls + '" data-action="go-step" data-step="' + s.id + '">'
+      + '<span class="step-num">' + (i < idx ? '✓' : s.n) + '</span>'
+      + '<span class="step-label">' + esc(t(s.key)) + '</span></button>';
   });
   return '<div class="stepper">' + out + '</div>';
 }
@@ -2863,9 +2870,12 @@ function buildGirls() {
 
   let html = stepperHTML('girls') + '<div class="view" style="padding:0"><section class="step-body">'
     + '<div class="step-head"><h1 class="step-title">' + esc(t('girls.title')) + '</h1>'
-    + '<p class="step-desc">' + esc(tr(it ? it.name : '')) + ' · ' + esc(durLabel(it ? (slotRow(slot) ? slotRow(slot).min : 60) : 60))
-    + (slots.length > 1 ? ' · ' + esc(t('cart.slot').replace('{n}', String(D.active + 1)).replace('{t}', String(slots.length))) : '')
-    + ' — ' + esc(t('girls.desc')) + '</p></div>';
+    + '<p class="step-desc">' + (it
+      ? esc(tr(it.name)) + ' · ' + esc(durLabel(slotRow(slot) ? slotRow(slot).min : 60))
+        + (slots.length > 1 ? ' · ' + esc(t('cart.slot').replace('{n}', String(D.active + 1)).replace('{t}', String(slots.length))) : '')
+        + ' — ' + esc(t('girls.desc'))
+      : esc(t('girls.desc')))
+    + '</p></div>';
 
   html += slotBarHTML();
 
@@ -3926,13 +3936,21 @@ function clearRoomPhoto(id) {
 function checkInGirl(id) {
   const g = getGirl(id);
   if (!g || girlIsIn(g)) return;
-  g.checkedIn = true;
-  g.checkInAt = Date.now();
-  g.checkInSeq = nextCheckSeq();
-  save();
-  renderAdminBody();
-  renderView();
-  toast(al(g.name + ' 출근 · 순번 #' + girlTurn(g.id), g.name + ' checked in · #' + girlTurn(g.id)), 'ok');
+  confirmBox({
+    title: al('출근 확인 — ' + g.name, 'Check In — ' + g.name),
+    msg: al(g.name + ' 을(를) 출근 처리할까요? 손님 화면 목록 끝에 추가됩니다.',
+      'Check in ' + g.name + '? She will appear at the end of the customer list.'),
+    ok: al('출근', 'Check In'), cancel: al('취소', 'Cancel')
+  }).then(function (r) {
+    if (!r) return;
+    g.checkedIn = true;
+    g.checkInAt = Date.now();
+    g.checkInSeq = nextCheckSeq();
+    save();
+    renderAdminBody();
+    renderView();
+    toast(al(g.name + ' 출근 · 순번 #' + girlTurn(g.id), g.name + ' checked in · #' + girlTurn(g.id)), 'ok');
+  });
 }
 
 function checkOutGirl(id) {
@@ -3952,17 +3970,38 @@ function checkOutGirl(id) {
     renderView();
     toast(al(g.name + ' 퇴근 처리되었습니다.', g.name + ' is off shift.'));
   };
-  if (hasActive) {
-    confirmBox({
-      title: al('퇴근 처리 — ' + g.name, 'Check out — ' + g.name),
-      msg: al(g.name + ' 은(는) 지금 진행 중인 주문이 있습니다', g.name + ' has an order in progress')
-        + (busyUntil > Date.now() ? al(' (남은 ' + fmtDur(busyUntil - Date.now()) + ')', ' (' + fmtDur(busyUntil - Date.now()) + ' left)') : '') + '.'
-        + '\n'
-        + al('퇴근 처리하면 손님 화면의 아가씨 목록에서 빠집니다. 주문과 타이머는 그대로 유지됩니다.',
-          'Checking out removes her from the customer staff list. The order and timer stay as they are.'),
-      ok: al('퇴근', 'Check Out'), cancel: al('취소', 'Cancel'), danger: true
-    }).then(function (r) { if (r) finish(); });
-  } else finish();
+  const msg = hasActive
+    ? al(g.name + ' 은(는) 지금 진행 중인 주문이 있습니다', g.name + ' has an order in progress')
+      + (busyUntil > Date.now() ? al(' (남은 ' + fmtDur(busyUntil - Date.now()) + ')', ' (' + fmtDur(busyUntil - Date.now()) + ' left)') : '') + '.\n'
+      + al('퇴근 처리하면 손님 화면의 아가씨 목록에서 빠집니다. 주문과 타이머는 그대로 유지됩니다.',
+        'Checking out removes her from the customer staff list. The order and timer stay as they are.')
+    : al(g.name + ' 을(를) 퇴근 처리할까요? 손님 화면 목록에서 빠집니다.',
+      'Check out ' + g.name + '? She will be removed from the customer list.');
+  confirmBox({
+    title: al('퇴근 확인 — ' + g.name, 'Check Out — ' + g.name),
+    msg: msg,
+    ok: al('퇴근', 'Check Out'), cancel: al('취소', 'Cancel'), danger: true
+  }).then(function (r) { if (r) finish(); });
+}
+
+function renameGirl(id) {
+  const g = getGirl(id);
+  if (!g) return;
+  confirmBox({
+    title: al('이름 변경 — ' + g.name, 'Rename — ' + g.name),
+    msg: al('새 이름을 입력한 뒤 변경을 누르세요.', 'Enter a new name and confirm.'),
+    input: { label: al('이름', 'Name'), value: g.name },
+    ok: al('변경', 'Save'), cancel: al('취소', 'Cancel')
+  }).then(function (r) {
+    if (!r) return;
+    const next = String(r.value || '').trim();
+    if (!next || next === g.name) return;
+    g.name = next;
+    save();
+    renderAdminBody();
+    renderView();
+    toast(al('이름이 "' + next + '"(으)로 변경되었습니다.', 'Renamed to "' + next + '".'), 'ok');
+  });
 }
 
 /* ---------------------------------------------------------------- options */
@@ -4004,7 +4043,7 @@ function adminGirlsHTML() {
       + '<span class="girl-num">' + girlNumber(g.id) + '</span>'
       + (busy ? '<span class="mini-tag tag-active" style="position:absolute;bottom:6px;left:6px">' + esc(al('이용 중', 'Busy')) + '</span>' : '')
       + '</div>'
-      + '<div class="nm"><input class="input sm" style="padding:4px 6px;font-size:12px" data-girl-name="' + g.id + '" value="' + esc(g.name) + '"></div>'
+      + '<div class="nm"><button type="button" class="girl-name-btn" data-action="girl-rename" data-gid="' + g.id + '"><span>' + esc(g.name) + '</span><span class="girl-edit-ico">✎</span></button></div>'
       + '<div class="shift-line"><span class="shift-tag ' + (on ? 'in' : 'out') + '">'
       + (on ? esc(al('출근 중 · 순번 #' + turn, 'On Shift · #' + turn)) : esc(al('퇴근 (미출근)', 'Off Shift'))) + '</span>' + (on ? girlDotsHTML(g) : '') + '</div>'
       + '<div class="acts">'
@@ -4213,7 +4252,15 @@ function delGirl(id) {
 function clearGirlPhoto(id) {
   const g = getGirl(id);
   if (!g) return;
-  g.photo = null; save(); renderAdminBody(); renderView(); toast(al('삭제되었습니다.', 'Deleted.'));
+  confirmBox({
+    title: al('사진 초기화 — ' + g.name, 'Reset Photo — ' + g.name),
+    msg: al(g.name + ' 의 등록된 사진을 지우고 기본 이미지로 되돌릴까요?',
+      'Remove ' + g.name + '\'s uploaded photo and restore the default image?'),
+    ok: al('초기화', 'Reset'), cancel: al('취소', 'Cancel'), danger: true
+  }).then(function (r) {
+    if (!r) return;
+    g.photo = null; save(); renderAdminBody(); renderView(); toast(al('초기화되었습니다.', 'Photo reset.'));
+  });
 }
 
 function handleGirlPhoto(file, gid) {
@@ -5012,6 +5059,27 @@ function onClick(e) {
       break;
     }
     case 'orders': openOrders(ORDERS_FILTER); break;
+    case 'go-step': {
+      const target = act.getAttribute('data-step');
+      if (target === 'menu') {
+        VIEW = 'menu'; renderView(); window.scrollTo(0, 0);
+      } else if (target === 'girls') {
+        sanitizeDraftGirls();
+        if (cartSlots().length && firstIncompleteSlot() >= 0) D.active = firstIncompleteSlot();
+        VIEW = 'girls'; renderView(); window.scrollTo(0, 0);
+      } else if (target === 'pay') {
+        if (!cartSlots().length) { toast(t('toast.selectCourse')); return; }
+        const bad = firstIncompleteSlot();
+        if (bad >= 0) {
+          D.active = bad;
+          VIEW = 'girls'; renderView();
+          toast(t('toast.girlsMissing'));
+          return;
+        }
+        VIEW = 'pay'; renderView(); window.scrollTo(0, 0);
+      }
+      break;
+    }
     case 'next':
       if (!cartSlots().length) { toast(t('toast.selectCourse')); return; }
       sanitizeDraftGirls();
@@ -5023,6 +5091,7 @@ function onClick(e) {
       renderView(); window.scrollTo(0, 0);
       break;
     case 'to-pay': {
+      if (!cartSlots().length) { toast(t('toast.selectCourse')); return; }
       const bad = firstIncompleteSlot();
       if (bad >= 0) {
         D.active = bad;
@@ -5150,9 +5219,20 @@ function onClick(e) {
     case 'del-option': delOption(act.getAttribute('data-opt')); break;
     case 'add-girl': addGirl(); break;
     case 'del-girl': delGirl(act.getAttribute('data-gid')); break;
+    case 'girl-rename': renameGirl(act.getAttribute('data-gid')); break;
     case 'girl-photo': {
-      const inp = document.getElementById('girlFile');
-      if (inp) { inp.value = ''; inp.setAttribute('data-girl', act.getAttribute('data-gid')); inp.click(); }
+      const gid = act.getAttribute('data-gid');
+      const g = getGirl(gid);
+      if (!g) break;
+      confirmBox({
+        title: al('사진 변경 — ' + g.name, 'Change Photo — ' + g.name),
+        msg: al(g.name + ' 의 사진을 새로 선택할까요?', 'Choose a new photo for ' + g.name + '?'),
+        ok: al('사진 선택', 'Choose Photo'), cancel: al('취소', 'Cancel'),
+        onOkSync: function () {
+          const inp = document.getElementById('girlFile');
+          if (inp) { inp.value = ''; inp.setAttribute('data-girl', gid); inp.click(); }
+        }
+      });
       break;
     }
     case 'girl-photo-clear': clearGirlPhoto(act.getAttribute('data-gid')); break;
