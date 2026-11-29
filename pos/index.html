@@ -4448,7 +4448,7 @@ function handleGirlPhoto(file, gid) {
       /* 560px on the long side stays crisp in the full-screen photo popup on an
          iPad while keeping each photo around 40–55KB: the browser only gives
          localStorage about 5MB, which has to hold photos of 70–90+ girls */
-      const max = 480;
+      const max = 960;
       let w = img.width, h = img.height;
       const scale = Math.min(1, max / Math.max(w, h));
       w = Math.max(1, Math.round(w * scale));
@@ -4459,10 +4459,10 @@ function handleGirlPhoto(file, gid) {
       cx.fillStyle = '#14161c';
       cx.fillRect(0, 0, w, h);
       cx.drawImage(img, 0, 0, w, h);
-      let q = 0.72;
+      let q = 0.85;
       let data = cv.toDataURL('image/jpeg', q);
-      while (data.length > 42000 && q > 0.38) {
-        q -= 0.06;
+      while (data.length > 150000 && q > 0.55) {
+        q -= 0.05;
         data = cv.toDataURL('image/jpeg', q);
       }
       if (data.length > 60000) {
