@@ -67,7 +67,7 @@ b,strong{font-weight:700}
   position:sticky;top:0;z-index:40;
   padding-top:env(safe-area-inset-top,0px);
   background:rgba(11,12,16,.88);
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  
   border-bottom:1px solid var(--line);
 }
 .appbar{
@@ -397,12 +397,12 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;
   display:grid;place-items:center;font-size:13px;font-weight:900;
   background:rgba(10,11,14,.72);border:1px solid rgba(255,255,255,.35);color:transparent;
-  backdrop-filter:blur(4px);
+  
 }
 .girl-card.selected .girl-pick{background:var(--gold);border-color:var(--gold);color:#1b1505}
 .girl-num{
   position:absolute;top:8px;left:8px;padding:2px 7px;border-radius:6px;font-size:10.5px;font-weight:800;
-  background:rgba(10,11,14,.66);color:var(--gold2);letter-spacing:.5px;backdrop-filter:blur(4px);
+  background:rgba(10,11,14,.66);color:var(--gold2);letter-spacing:.5px;
 }
 .girl-info{padding:9px 11px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .girl-info .girl-name{flex:1 1 auto;min-width:0}
@@ -510,7 +510,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 .cart-bar{
   position:fixed;left:0;right:0;bottom:0;z-index:35;
   padding:10px 18px calc(10px + var(--safe-b));
-  background:rgba(13,14,19,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  background:rgba(13,14,19,.94);
   border-top:1px solid var(--line);
 }
 .cart-inner{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px}
@@ -530,7 +530,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 /* ---------------------------------------------------------------- modal */
 .modal-root{position:fixed;inset:0;z-index:60;display:none}
 .modal-root.open{display:block}
-.modal-back{position:absolute;inset:0;background:rgba(4,5,8,.72);backdrop-filter:blur(3px)}
+.modal-back{position:absolute;inset:0;background:rgba(4,5,8,.72);}
 .modal{
   position:absolute;inset:auto 0 0 0;margin:auto;max-height:92vh;width:min(940px,100%);
   background:linear-gradient(175deg,#171a21,#101218);
@@ -782,7 +782,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
    live status and the gold job dots, plus the action bar under it. */
 body.girl-lb-open{overflow:hidden}
 .girl-lb{position:fixed;inset:0;z-index:70;display:flex;align-items:stretch;justify-content:center}
-.girl-lb-back{position:absolute;inset:0;background:rgba(3,4,6,.93);backdrop-filter:blur(7px)}
+.girl-lb-back{position:absolute;inset:0;background:rgba(3,4,6,.93);}
 /* the box itself lets taps fall through to the backdrop, so tapping the empty
    dark area closes the viewer; only the photo, the bar and ✕ take taps */
 .girl-lb-box{
@@ -797,7 +797,7 @@ body.girl-lb-open{overflow:hidden}
   position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:2;
   width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;
   color:var(--txt);background:rgba(12,14,18,.78);border:1px solid rgba(255,255,255,.22);
-  backdrop-filter:blur(6px);
+  
 }
 .girl-lb-x:hover{background:rgba(255,255,255,.12)}
 .girl-lb-photo{flex:0 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
@@ -955,7 +955,7 @@ body.girl-lb-open{overflow:hidden}
   position:absolute;left:8px;bottom:8px;z-index:2;padding:3px 7px;border-radius:6px;
   font-size:10px;font-weight:800;letter-spacing:.03em;
   background:rgba(10,11,14,.82);color:var(--gold2);border:1px solid var(--gold-line);
-  backdrop-filter:blur(4px);max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 
 /* Step 3: one block per course slot */
@@ -1708,12 +1708,48 @@ function idbLoad(key, cb) {
   });
 }
 let PHOTO_CACHE = { rev: 0, girls: {}, sections: {} };
+let THUMB_CACHE = {};
+let THUMB_BUSY = {};
+function ensureThumb(gid, src) {
+  if (!gid || !src || src.length < 40000) return src;
+  if (THUMB_CACHE[gid] && THUMB_CACHE[gid].src === src) return THUMB_CACHE[gid].thumb;
+  if (!THUMB_BUSY[gid]) {
+    THUMB_BUSY[gid] = true;
+    setTimeout(function () {
+      const im = new Image();
+      im.onload = function () {
+        try {
+          const max = 340;
+          const sc = Math.min(1, max / Math.max(im.width, im.height));
+          const w = Math.max(1, Math.round(im.width * sc));
+          const h = Math.max(1, Math.round(im.height * sc));
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(im, 0, 0, w, h);
+          const th = cv.toDataURL('image/jpeg', 0.72);
+          THUMB_CACHE[gid] = { src: src, thumb: th };
+          const domImg = document.querySelector('.girl-card[data-girl="' + gid + '"] img');
+          if (domImg && domImg.src !== th) domImg.src = th;
+        } catch (e) {}
+        delete THUMB_BUSY[gid];
+      };
+      im.onerror = function () { delete THUMB_BUSY[gid]; };
+      im.src = src;
+    }, 16);
+  }
+  return src;
+}
 function photoCacheExtract(st) {
   if (!st || typeof st !== 'object') return;
   (st.girls || []).forEach(function (g) {
     if (!g || !g.id) return;
-    if (g.photo) PHOTO_CACHE.girls[g.id] = g.photo;
-    else if (g.hasPhoto === false) delete PHOTO_CACHE.girls[g.id];
+    if (g.photo) {
+      if (PHOTO_CACHE.girls[g.id] !== g.photo) delete THUMB_CACHE[g.id];
+      PHOTO_CACHE.girls[g.id] = g.photo;
+    } else if (g.hasPhoto === false) {
+      delete PHOTO_CACHE.girls[g.id];
+      delete THUMB_CACHE[g.id];
+    }
   });
   (st.sections || []).forEach(function (s) {
     if (!s || !s.id) return;
@@ -2208,7 +2244,7 @@ function avatarSVG(hue, name, size) {
 }
 
 function girlPhoto(g) {
-  if (g && g.photo) return g.photo;
+  if (g && g.photo) return ensureThumb(g.id, g.photo);
   return avatarSVG(g ? g.hue : 320, g ? g.name : '?', 400);
 }
 
@@ -4640,6 +4676,7 @@ var SYNC_KEY = 'sb_publishable_4ltzMdApfU2pFAsQV8EKZg_xyX4ME2A';
 var SYNC_ROW = (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP.row) ? CURRENT_SHOP.row : 1;
 var SYNC_BACKUP_ROW = 100 + SYNC_ROW;
 var SYNC_PHOTO_ROW = 200 + SYNC_ROW;
+var SYNC_PHOTO_BACKUP_ROW = 300 + SYNC_ROW;
 var syncKnownPhotoCount = 0;
 var syncAllowZeroPhotos = false;
 var syncPhotosPulling = false;
@@ -4827,11 +4864,22 @@ function syncMaybeBackup() {
     localStorage.setItem(SYNC_LS_BAK_TS, String(now));
     localStorage.setItem(SYNC_LS_BAK_PH, String(ph));
   } catch (e) {}
+  var lightPayload = syncPayload();
   fetch(SYNC_ENDPOINT + '?on_conflict=id', {
     method: 'POST',
     headers: syncPostHeaders(),
-    body: JSON.stringify([{ id: SYNC_BACKUP_ROW, data: S }])
+    body: JSON.stringify([{ id: SYNC_BACKUP_ROW, data: lightPayload }])
   }).catch(function () {});
+  if (ph > 0) {
+    var gMap = {}, sMap = {};
+    (S.girls || []).forEach(function (g) { if (g && g.id && g.photo) gMap[g.id] = g.photo; });
+    (S.sections || []).forEach(function (s) { if (s && s.id && s.photo) sMap[s.id] = s.photo; });
+    fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+      method: 'POST',
+      headers: syncPostHeaders(),
+      body: JSON.stringify([{ id: SYNC_PHOTO_BACKUP_ROW, data: { rev: numOr(S.photoRev, 1), girls: gMap, sections: sMap } }])
+    }).catch(function () {});
+  }
 }
 
 function syncSaveLocal() {
@@ -5145,19 +5193,19 @@ function syncBoot() {
 
 function syncRestoreFromBackup() {
   if (!SYNC_ON) { toast(t('sync.localHint'), 'err'); return; }
-  fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_BACKUP_ROW + '&select=data', {
-    headers: syncHeaders(),
-    cache: 'no-store'
-  }).then(function (r) {
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.json();
-  }).then(function (rows) {
-    var d = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
+  Promise.all([
+    fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_BACKUP_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }),
+    fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_PHOTO_BACKUP_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; })
+  ]).then(function (res) {
+    var d = (Array.isArray(res[0]) && res[0][0]) ? res[0][0].data : null;
+    var pDoc = (Array.isArray(res[1]) && res[1][0]) ? res[1][0].data : null;
     if (!d || typeof d !== 'object' || !Array.isArray(d.sections)) {
       toast(al('저장된 클라우드 백업이 아직 없습니다.', 'No cloud backup found yet.'), 'err');
       return;
     }
-    var ph = syncPhotoCount(d);
+    var gBak = (pDoc && pDoc.girls) ? pDoc.girls : {};
+    var sBak = (pDoc && pDoc.sections) ? pDoc.sections : {};
+    var ph = Object.keys(gBak).length || syncPhotoCount(d);
     var ord = Array.isArray(d.orders) ? d.orders.length : 0;
     var ts = d.updatedAt ? fmtClockSec(d.updatedAt) : '—';
     confirmBox(
@@ -5169,6 +5217,8 @@ function syncRestoreFromBackup() {
         var lang = S.lang;
         var next = deepMerge(seedData(), d);
         delete next._slimPhotos;
+        (next.girls || []).forEach(function (g) { if (!g.photo && gBak[g.id]) g.photo = gBak[g.id]; });
+        (next.sections || []).forEach(function (s) { if (!s.photo && sBak[s.id]) s.photo = sBak[s.id]; });
         next.lang = (lang && T[lang]) ? lang : next.lang;
         S = next;
         syncKnownPhotoCount = Math.max(syncKnownPhotoCount, ph);
