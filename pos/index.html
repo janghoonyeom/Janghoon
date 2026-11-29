@@ -4739,13 +4739,17 @@ function syncPayload() {
   };
 }
 
-function syncPushPhotos() {
+function syncPushPhotos(allowEmpty) {
   if (!SYNC_ON) return;
   if (typeof photoCacheExtract === 'function') photoCacheExtract(S);
   var gMap = {};
   var sMap = {};
   (S.girls || []).forEach(function (g) { if (g && g.id && g.photo) gMap[g.id] = g.photo; });
   (S.sections || []).forEach(function (s) { if (s && s.id && s.photo) sMap[s.id] = s.photo; });
+  var totalPh = Object.keys(gMap).length + Object.keys(sMap).length;
+  if (!allowEmpty && totalPh === 0 && (syncKnownPhotoCount > 0 || Object.keys(PHOTO_CACHE.girls || {}).length > 0)) {
+    return;
+  }
   var doc = { rev: numOr(S.photoRev, 1), girls: gMap, sections: sMap };
   PHOTO_CACHE = { rev: doc.rev, girls: gMap, sections: sMap };
   if (typeof idbSave === 'function') idbSave(STORE_KEY + '_photos', PHOTO_CACHE);
@@ -4774,6 +4778,7 @@ function syncPullPhotos() {
       girls: (doc.girls && typeof doc.girls === 'object') ? doc.girls : {},
       sections: (doc.sections && typeof doc.sections === 'object') ? doc.sections : {}
     };
+    syncKnownPhotoCount = Math.max(syncKnownPhotoCount, Object.keys(PHOTO_CACHE.girls).length + Object.keys(PHOTO_CACHE.sections).length);
     if (typeof idbSave === 'function') idbSave(STORE_KEY + '_photos', PHOTO_CACHE);
     if (typeof photoCacheApply === 'function') photoCacheApply(S);
     if (typeof slimLocalCache === 'function') slimLocalCache();
