@@ -827,7 +827,14 @@ body.girl-lb-open{overflow:hidden}
 .sound-pick{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;text-align:left;color:var(--txt);font-size:13px;font-weight:600}
 .sound-pick .dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--muted2);flex:0 0 auto}
 .sound-pill.active .sound-pick .dot{background:var(--gold);border-color:var(--gold)}
-@media(max-width:560px){.sound-grid{grid-template-columns:1fr}}
+.sound-tag{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:rgba(212,175,55,.16);color:var(--gold);border:1px solid var(--gold-line);flex:0 0 auto}
+.sound-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0}
+.sound-target{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.025);cursor:pointer;transition:border-color .15s,background .15s}
+.sound-target.active{border-color:var(--gold);background:var(--gold-soft)}
+.sound-target-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sound-target-lbl{font-size:11.5px;color:var(--muted);font-weight:600}
+.sound-target-info b{font-size:13.5px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.sound-grid,.sound-targets{grid-template-columns:1fr}}
 .admin-lang{
   display:flex;gap:3px;flex:0 0 auto;padding:3px;border-radius:999px;
   background:rgba(255,255,255,.05);border:1px solid var(--line);
@@ -2255,22 +2262,49 @@ function updateBadge() {
    ========================================================================== */
 var SOUND_LS_KEY = 'spa_order_pos_sound_v1';
 var SOUND_PRESETS = [
-  { id: 'chime',  ko: '맑은 차임',  en: 'Clear Chime' },
-  { id: 'bell',   ko: '부드러운 벨', en: 'Soft Bell' },
-  { id: 'double', ko: '더블 딩',    en: 'Double Ding' },
-  { id: 'harp',   ko: '따뜻한 하프', en: 'Warm Harp' },
-  { id: 'alert',  ko: '강조 알림음', en: 'Strong Alert' }
+  { id: 'chime',   ko: '맑은 차임',       en: 'Clear Chime' },
+  { id: 'bell',    ko: '부드러운 벨',     en: 'Soft Bell' },
+  { id: 'double',  ko: '더블 딩',         en: 'Double Ding' },
+  { id: 'harp',    ko: '따뜻한 하프',     en: 'Warm Harp' },
+  { id: 'alert',   ko: '강조 알림음',     en: 'Strong Alert' },
+  { id: 'melody',  ko: '긴 멜로디 차임',  en: 'Long Melody Chime', long: true },
+  { id: 'triple',  ko: '트리플 벨 (3회)', en: 'Triple Bell (3x)',  long: true },
+  { id: 'siren',   ko: '카운터 알람 (3회)', en: 'Counter Alarm (3x)', long: true },
+  { id: 'fanfare', ko: '경쾌한 팡파르',   en: 'Bright Fanfare',    long: true },
+  { id: 'gong',    ko: '깊은 긴 종소리',   en: 'Deep Long Bell',    long: true }
 ];
 
+function isValidSoundId(id) {
+  return SOUND_PRESETS.some(function (x) { return x.id === id; });
+}
+
+function getSoundPreset(id) {
+  for (var i = 0; i < SOUND_PRESETS.length; i++) {
+    if (SOUND_PRESETS[i].id === id) return SOUND_PRESETS[i];
+  }
+  return SOUND_PRESETS[0];
+}
+
 var SOUND = (function () {
-  var def = { enabled: true, soundId: 'chime', onOrder: true, onTimeUp: true };
+  var def = {
+    enabled: true,
+    soundId: 'chime',
+    orderSoundId: 'fanfare',
+    timeUpSoundId: 'siren',
+    onOrder: true,
+    onTimeUp: true
+  };
   try {
     var raw = localStorage.getItem(SOUND_LS_KEY);
     if (raw) {
       var p = JSON.parse(raw);
       if (p && typeof p === 'object') {
         def.enabled = p.enabled !== false;
-        if (SOUND_PRESETS.some(function (x) { return x.id === p.soundId; })) def.soundId = p.soundId;
+        if (isValidSoundId(p.soundId)) def.soundId = p.soundId;
+        if (isValidSoundId(p.orderSoundId)) def.orderSoundId = p.orderSoundId;
+        else if (isValidSoundId(p.soundId)) def.orderSoundId = p.soundId;
+        if (isValidSoundId(p.timeUpSoundId)) def.timeUpSoundId = p.timeUpSoundId;
+        else if (isValidSoundId(p.soundId)) def.timeUpSoundId = p.soundId;
         def.onOrder = p.onOrder !== false;
         def.onTimeUp = p.onTimeUp !== false;
       }
@@ -2333,7 +2367,7 @@ function playSoundPreset(presetId) {
   if (!ctx) return false;
   try {
     if (ctx.state === 'suspended') ctx.resume();
-    var id = presetId || SOUND.soundId || 'chime';
+    var id = presetId || SOUND.orderSoundId || SOUND.soundId || 'chime';
     if (id === 'bell') {
       soundTone(ctx, 880, 0.00, 0.55, 'sine', 0.24);
       soundTone(ctx, 1318.5, 0.00, 0.35, 'triangle', 0.09);
@@ -2350,6 +2384,45 @@ function playSoundPreset(presetId) {
       soundTone(ctx, 1174.66, 0.16, 0.14, 'triangle', 0.26);
       soundTone(ctx, 880, 0.34, 0.14, 'triangle', 0.26);
       soundTone(ctx, 1174.66, 0.50, 0.30, 'triangle', 0.28);
+    } else if (id === 'melody') {
+      /* ~2.1s bright 2-bar chime melody */
+      var mel = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50, 1318.51];
+      var offs = [0.00, 0.16, 0.32, 0.48, 0.85, 1.03, 1.21];
+      var durs = [0.28, 0.28, 0.28, 0.40, 0.26, 0.28, 0.88];
+      for (var i = 0; i < mel.length; i++) {
+        soundTone(ctx, mel[i], offs[i], durs[i], i === mel.length - 1 ? 'sine' : 'triangle', 0.22);
+      }
+    } else if (id === 'triple') {
+      /* ~2.2s three clear ringing bells */
+      soundTone(ctx, 987.77, 0.00, 0.65, 'sine', 0.25);
+      soundTone(ctx, 1479.98, 0.00, 0.45, 'triangle', 0.09);
+      soundTone(ctx, 987.77, 0.62, 0.65, 'sine', 0.25);
+      soundTone(ctx, 1479.98, 0.62, 0.45, 'triangle', 0.09);
+      soundTone(ctx, 1318.51, 1.24, 0.95, 'sine', 0.27);
+      soundTone(ctx, 1975.53, 1.24, 0.65, 'triangle', 0.10);
+    } else if (id === 'siren') {
+      /* ~2.1s distinct 3-cycle counter alarm */
+      for (var c = 0; c < 3; c++) {
+        var b = c * 0.68;
+        soundTone(ctx, 880, b, 0.22, 'triangle', 0.27);
+        soundTone(ctx, 1174.66, b + 0.24, 0.34, 'triangle', 0.28);
+      }
+    } else if (id === 'fanfare') {
+      /* ~2.0s bright order confirmation fanfare */
+      soundTone(ctx, 523.25, 0.00, 0.18, 'triangle', 0.22);
+      soundTone(ctx, 659.25, 0.16, 0.18, 'triangle', 0.22);
+      soundTone(ctx, 783.99, 0.32, 0.20, 'triangle', 0.24);
+      soundTone(ctx, 1046.50, 0.50, 0.55, 'sine', 0.25);
+      soundTone(ctx, 783.99, 1.00, 0.18, 'triangle', 0.20);
+      soundTone(ctx, 1046.50, 1.18, 0.85, 'sine', 0.26);
+      soundTone(ctx, 1567.98, 1.18, 0.65, 'triangle', 0.10);
+    } else if (id === 'gong') {
+      /* ~2.5s deep double temple bell */
+      soundTone(ctx, 392.00, 0.00, 1.35, 'sine', 0.28);
+      soundTone(ctx, 587.33, 0.00, 0.90, 'triangle', 0.12);
+      soundTone(ctx, 783.99, 0.00, 0.70, 'sine', 0.08);
+      soundTone(ctx, 523.25, 1.05, 1.45, 'sine', 0.28);
+      soundTone(ctx, 783.99, 1.05, 1.00, 'triangle', 0.12);
     } else {
       /* chime */
       soundTone(ctx, 659.25, 0.00, 0.26, 'sine', 0.20);
@@ -2360,11 +2433,17 @@ function playSoundPreset(presetId) {
 }
 
 function playAlarm(kind, presetOverride) {
-  if (kind === 'test') return playSoundPreset(presetOverride || SOUND.soundId);
+  if (kind === 'test') return playSoundPreset(presetOverride || SOUND.orderSoundId || SOUND.soundId);
   if (!SOUND.enabled) return false;
-  if (kind === 'order' && !SOUND.onOrder) return false;
-  if (kind === 'timeup' && !SOUND.onTimeUp) return false;
-  return playSoundPreset(SOUND.soundId);
+  if (kind === 'order') {
+    if (!SOUND.onOrder) return false;
+    return playSoundPreset(SOUND.orderSoundId || SOUND.soundId);
+  }
+  if (kind === 'timeup') {
+    if (!SOUND.onTimeUp) return false;
+    return playSoundPreset(SOUND.timeUpSoundId || SOUND.soundId);
+  }
+  return playSoundPreset(SOUND.orderSoundId || SOUND.soundId);
 }
 
 function soundCheckOrders(now) {
@@ -3946,21 +4025,47 @@ function adminGirlsHTML() {
   return html;
 }
 
+var SOUND_EDIT_TARGET = 'order';
+
 function adminSoundHTML() {
+  const orderPreset = getSoundPreset(SOUND.orderSoundId || SOUND.soundId);
+  const timeUpPreset = getSoundPreset(SOUND.timeUpSoundId || SOUND.soundId);
+  const activeSid = SOUND_EDIT_TARGET === 'timeup' ? timeUpPreset.id : orderPreset.id;
   return '<div class="data-box"><h4>' + esc(al('🔔 소리 알람 설정 (이 기기 전용)', '🔔 Sound Alarm (This Device)')) + '</h4>'
-    + '<p>' + esc(al('새 주문이 확정되거나 방 이용 시간이 종료(00:00)되면 알람 소리를 냅니다. 기기마다 따로 켜고 끌 수 있습니다.',
-      'Plays an alarm when a new order is confirmed or a room timer reaches 00:00. Saved per device.')) + '</p>'
+    + '<p>' + esc(al('새 주문(오더)이 접수되거나 방 이용 시간이 종료(00:00)될 때 알람 소리를 각각 따로 고를 수 있습니다. 기기마다 독립 저장됩니다.',
+      'Choose separate alarm sounds for new orders and timer end (00:00). Saved per device.')) + '</p>'
     + '<div class="row" style="margin-bottom:10px">'
     + '<button class="btn ' + (SOUND.enabled ? 'btn-primary' : '') + '" data-action="toggle-sound">'
     + (SOUND.enabled ? '🔊 ' + esc(al('알림음 켜짐', 'Sound On')) : '🔇 ' + esc(al('알림음 꺼짐', 'Sound Off'))) + '</button>'
     + '<label class="sound-chk"><input type="checkbox" data-sound-opt="onOrder"' + (SOUND.onOrder ? ' checked' : '') + '> ' + esc(al('새 주문 접수 시', 'On new order')) + '</label>'
     + '<label class="sound-chk"><input type="checkbox" data-sound-opt="onTimeUp"' + (SOUND.onTimeUp ? ' checked' : '') + '> ' + esc(al('시간 종료(00:00) 시', 'When timer ends')) + '</label>'
     + '</div>'
+    + '<div class="sound-targets">'
+    + '<div class="sound-target' + (SOUND_EDIT_TARGET === 'order' ? ' active' : '') + '" data-action="sound-target" data-target="order">'
+    + '<div class="sound-target-info"><span class="sound-target-lbl">🛒 ' + esc(al('오더(주문 접수) 소리', 'New Order Sound')) + '</span>'
+    + '<b>' + esc(al(orderPreset.ko, orderPreset.en)) + '</b></div>'
+    + '<button class="btn btn-sm" data-action="sound-test" data-sid="' + orderPreset.id + '">' + esc(al('듣기', 'Test')) + '</button>'
+    + '</div>'
+    + '<div class="sound-target' + (SOUND_EDIT_TARGET === 'timeup' ? ' active' : '') + '" data-action="sound-target" data-target="timeup">'
+    + '<div class="sound-target-info"><span class="sound-target-lbl">⏰ ' + esc(al('종료(00:00) 소리', 'Timer End Sound')) + '</span>'
+    + '<b>' + esc(al(timeUpPreset.ko, timeUpPreset.en)) + '</b></div>'
+    + '<button class="btn btn-sm" data-action="sound-test" data-sid="' + timeUpPreset.id + '">' + esc(al('듣기', 'Test')) + '</button>'
+    + '</div>'
+    + '</div>'
+    + '<p class="hint" style="margin:6px 0 8px">'
+    + esc(SOUND_EDIT_TARGET === 'timeup'
+      ? al('현재 [⏰ 종료(00:00) 소리]를 고르는 중입니다. 아래에서 소리를 누르면 바로 지정됩니다.',
+           'Selecting [⏰ Timer End Sound]. Tap any preset below to assign.')
+      : al('현재 [🛒 오더(주문 접수) 소리]를 고르는 중입니다. 아래에서 소리를 누르면 바로 지정됩니다.',
+           'Selecting [🛒 New Order Sound]. Tap any preset below to assign.'))
+    + '</p>'
     + '<div class="sound-grid">' + SOUND_PRESETS.map(function (p) {
-      const active = SOUND.soundId === p.id;
+      const active = activeSid === p.id;
       return '<div class="sound-pill' + (active ? ' active' : '') + '">'
         + '<button class="sound-pick" data-action="sound-select" data-sid="' + p.id + '">'
-        + '<span class="dot"></span><span>' + esc(al(p.ko, p.en)) + '</span></button>'
+        + '<span class="dot"></span><span>' + esc(al(p.ko, p.en)) + '</span>'
+        + (p.long ? '<span class="sound-tag">' + esc(al('길게', 'Long')) + '</span>' : '')
+        + '</button>'
         + '<button class="btn btn-sm" data-action="sound-test" data-sid="' + p.id + '">' + esc(al('미리 듣기', 'Test')) + '</button>'
         + '</div>';
     }).join('') + '</div></div>';
@@ -4986,10 +5091,20 @@ function onClick(e) {
       }
       break;
     }
+    case 'sound-target': {
+      const tgt = act.getAttribute('data-target');
+      if (tgt === 'order' || tgt === 'timeup') {
+        SOUND_EDIT_TARGET = tgt;
+        if (document.getElementById('adminBody')) renderAdminBody();
+      }
+      break;
+    }
     case 'sound-select': {
       if (typeof unlockAudio === 'function') unlockAudio();
       const sid = act.getAttribute('data-sid');
       if (sid) {
+        if (SOUND_EDIT_TARGET === 'timeup') SOUND.timeUpSoundId = sid;
+        else SOUND.orderSoundId = sid;
         SOUND.soundId = sid;
         saveSoundSettings();
         playAlarm('test', sid);
