@@ -3489,11 +3489,16 @@ function orderRowHTML(o) {
     + '</button>';
 }
 
-/* money taken per payment method across every order on this device */
+function shiftOrders() {
+  const since = numOr(S.shiftStartAt, 0);
+  return S.orders.filter(function (o) { return numOr(o.createdAt, 0) >= since; });
+}
+
+/* money taken per payment method in the current business shift */
 function payByMethod() {
   const m = {};
   PAY_METHODS.forEach(function (k) { m[k] = 0; });
-  S.orders.forEach(function (o) {
+  shiftOrders().forEach(function (o) {
     (o.payments || []).forEach(function (p) {
       if (m[p.method] === undefined) return;
       m[p.method] += numOr(p.amount);
@@ -3518,13 +3523,13 @@ function payBreakdownHTML() {
 }
 
 function ordersStatsHTML() {
-  const today = S.orders.filter(function (o) { return isToday(o.createdAt); });
+  const shift = shiftOrders();
   const active = S.orders.filter(function (o) { return o.status === 'active'; });
-  const closedToday = today.filter(function (o) { return o.status !== 'active'; });
-  const revenue = closedToday.reduce(function (s, o) { return s + numOr(orderTotal(o)); }, 0);
+  const closedShift = shift.filter(function (o) { return o.status !== 'active'; });
+  const revenue = closedShift.reduce(function (s, o) { return s + numOr(orderTotal(o)); }, 0);
   return '<div class="stat-strip" style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:9px">'
     + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.active')) + '</div><div style="font-size:20px;font-weight:800;color:var(--teal)">' + active.length + '</div></div>'
-    + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.closed')) + '</div><div style="font-size:20px;font-weight:800">' + closedToday.length + '</div></div>'
+    + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.closed')) + '</div><div style="font-size:20px;font-weight:800">' + closedShift.length + '</div></div>'
     + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.revenue')) + '</div><div style="font-size:20px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums">' + money(revenue) + '</div></div>'
     + '</div>' + payBreakdownHTML();
 }
@@ -4020,6 +4025,7 @@ function openAdmin(tab, keepLang) {
     }).join('')
     + '</div><div class="modal-body" id="adminBody"></div>'
     + '<div class="modal-foot"><div class="left">' + esc(al('변경 내용은 자동 저장됩니다.', 'Changes are saved automatically.')) + '</div>'
+    + '<button class="btn" data-action="close-business">' + esc(al('🌙 영업 종료', '🌙 Close Shift')) + '</button>'
     + '<button class="btn" data-action="export-json">' + esc(al('JSON 백업', 'Backup JSON')) + '</button>'
     + '<button class="btn btn-primary" data-action="close-modal">' + esc(al('닫기', 'Close')) + '</button></div>', 'wide');
   renderAdminBody();
@@ -4383,6 +4389,11 @@ function adminDataHTML() {
     + '</select></div></div>'
     + '<div class="field"><label>' + esc(al('부제 (4개 언어)', 'Subtitle (4 languages)')) + '</label>' + nameFieldsHTML('tagline', 'shop', S.settings.tagline) + '</div>'
     + adminSoundHTML()
+    + '<div class="section-label" style="margin-top:14px">' + esc(al('영업 마감', 'End of Business Day')) + '</div>'
+    + '<div class="data-box"><h4>' + esc(al('🌙 영업 종료', '🌙 Close Business Day')) + '</h4><p>'
+    + esc(al('자정이 지나도 매출이 끊기지 않습니다. 영업을 마칠 때 누르면 마감 매출이 0원으로 초기화되고 출근 중인 아가씨 모두 퇴근 처리됩니다.',
+      'Revenue stays active past midnight until you close. Closing resets shift revenue to ฿0 and checks out all staff.')) + '</p>'
+    + '<button class="btn btn-danger" data-action="close-business">' + esc(al('🌙 영업 종료 (매출 초기화 · 전원 퇴근)', '🌙 Close Shift (Reset Revenue & Check Out All)')) + '</button></div>'
     + '<div class="section-label" style="margin-top:14px">' + esc(al('저장 · 백업', 'Storage & Backup')) + '</div>'
     + '<div class="data-box"><h4>' + esc(al('데이터 현황', 'Data Status')) + '</h4>'
     + '<div class="kv"><span>' + esc(al('저장 키', 'Storage key')) + '</span><b>' + STORE_KEY + '</b></div>'
@@ -4655,6 +4666,43 @@ function resetAll() {
   });
 }
 
+function closeBusinessDay() {
+  const onCount = S.girls.filter(function (g) { return g.checkedIn; }).length;
+  const actCount = activeOrders().length;
+  const shiftRev = shiftOrders().filter(function (o) { return o.status !== 'active'; })
+    .reduce(function (s, o) { return s + numOr(orderTotal(o)); }, 0);
+  let msg = al(
+    '오늘 마감 매출(' + money(shiftRev) + ')이 ฿0으로 초기화되고, 출근 중인 아가씨 ' + onCount + '명이 모두 퇴근 처리됩니다.\n(지난 주문 기록은 전체 내역과 CSV에 그대로 남습니다.)',
+    'Shift revenue (' + money(shiftRev) + ') will reset to ฿0 and all ' + onCount + ' checked-in staff will be checked out.\n(Past orders remain in All Orders & CSV.)'
+  );
+  if (actCount > 0) {
+    msg += '\n' + al('⚠ 현재 진행 중인 주문 ' + actCount + '건이 있습니다.', '⚠ ' + actCount + ' active order(s) still running.');
+  }
+  confirmBox({
+    title: al('🌙 영업 종료', '🌙 Close Business Day'),
+    msg: msg,
+    ok: al('영업 종료', 'Close Shift'),
+    cancel: al('취소', 'Cancel'),
+    danger: true
+  }).then(function (r) {
+    if (!r) return;
+    S.shiftStartAt = Date.now();
+    S.checkSeq = 0;
+    S.girls.forEach(function (g) {
+      g.checkedIn = false;
+      g.checkInSeq = null;
+      g.checkInAt = null;
+      g.awayShop = '';
+    });
+    D = newDraft();
+    save();
+    renderHeader();
+    renderView();
+    if (document.getElementById('adminBody')) renderAdminBody();
+    toast(al('영업을 종료했습니다. 다음 영업이 ฿0부터 시작됩니다.', 'Shift closed. New shift starts at ฿0.'), 'ok');
+  });
+}
+
 
 /* ==========================================================================
    Cloud sync — one shared POS state across every device (Supabase)
@@ -4770,6 +4818,7 @@ function syncPayload() {
     orders: S.orders,
     seq: S.seq,
     checkSeq: S.checkSeq,
+    shiftStartAt: numOr(S.shiftStartAt, 0),
     updatedAt: S.updatedAt || 0,
     stamp: S.stamp || '',
     clientId: CLIENT_ID
@@ -5642,6 +5691,7 @@ function onClick(e) {
     }
     case 'sync-now': syncNow(); break;
     case 'restore-cloud-backup': if (typeof syncRestoreFromBackup === 'function') syncRestoreFromBackup(); break;
+    case 'close-business': if (typeof closeBusinessDay === 'function') closeBusinessDay(); break;
     case 'toggle-sound': {
       if (typeof unlockAudio === 'function') unlockAudio();
       SOUND.enabled = !SOUND.enabled;
