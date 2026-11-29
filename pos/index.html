@@ -3020,7 +3020,7 @@ function clearGirlPhoto(id) {
 function handleGirlPhoto(file, gid) {
   const g = getGirl(gid);
   if (!g || !file) return;
-  if (!/^image\//.test(file.type)) { toast('이미지 파일만 등록할 수 있습니다.', 'err'); return; }
+  if (file.type && !/^image\//.test(file.type)) { toast('이미지 파일만 등록할 수 있습니다.', 'err'); return; }
   const reader = new FileReader();
   reader.onload = function () {
     const img = new Image();
@@ -3275,6 +3275,7 @@ function setSyncState(st) {
 
 /* ------------------------------------------------------- applying remote */
 function syncAdopt(data) {
+  if (syncDirty || syncPushing) return false; /* local change waiting to push; do not overwrite */
   if (!data || typeof data !== 'object') return false;
   if (!Array.isArray(data.sections) || !Array.isArray(data.girls) || !Array.isArray(data.items)) return false;
   var stamp = String(data.stamp || '');
@@ -3379,7 +3380,7 @@ function syncPull() {
 }
 
 function syncPollOnce() {
-  if (!SYNC_ON || !SYNC_READY || syncPushing) return;
+  if (!SYNC_ON || !SYNC_READY || syncPushing || syncDirty) return;
   var q = '?id=eq.' + SYNC_ROW + '&select=' + encodeURIComponent('data->>stamp');
   fetch(SYNC_ENDPOINT + q, { headers: syncHeaders(), cache: 'no-store' })
     .then(function (r) {
