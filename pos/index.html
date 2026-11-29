@@ -389,7 +389,14 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   background:rgba(10,11,14,.66);color:var(--gold2);letter-spacing:.5px;backdrop-filter:blur(4px);
 }
 .girl-info{padding:9px 11px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.girl-info .girl-name{flex:1 1 auto;min-width:0}
 .girl-name{font-size:14.5px;font-weight:700;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* finished-job counter: one gold circle per job, 6 then +N */
+.work-dots{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;margin-left:2px;vertical-align:middle}
+.work-dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px rgba(212,175,55,.55);display:inline-block;flex:0 0 9px}
+.work-dot-more{font-size:10px;font-weight:800;color:var(--gold2);letter-spacing:0;line-height:1;margin-left:1px;font-variant-numeric:tabular-nums}
+.photo-item .shift-line .work-dots{margin-left:1px}
 .girl-state{
   margin:0 9px 9px;padding:4px 8px;border-radius:7px;font-size:11px;font-weight:700;
   display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;width:fit-content;
@@ -877,6 +884,7 @@ const T = {
     'girls.selected': '선택한 아가씨', 'girls.none': '아직 선택하지 않았습니다',
     'girls.pick1': '1명을 선택해 주세요', 'girls.pick2': '2명을 선택해 주세요 (2:1 코스)',
     'girls.full': '2명 모두 선택되었습니다',
+    'girls.doneN': '이번 출근 완료 작업 {n}건', 'girls.doneAll': '완료 작업 누적 {n}건',
     'pay.title': '결제 방법 선택', 'pay.desc': '결제 수단과 금액을 입력해 주세요. (기록용)',
     'pay.recordOnly': '실제 결제는 카운터에서 진행되며, 여기에는 기록만 남깁니다.',
     'pay.cash': '현금', 'pay.card': '카드', 'pay.wechat': '위챗페이', 'pay.alipay': '알리페이',
@@ -933,6 +941,7 @@ const T = {
     'girls.selected': 'Selected', 'girls.none': 'No girl selected yet',
     'girls.pick1': 'Please select 1 girl', 'girls.pick2': 'Please select 2 girls (2:1 course)',
     'girls.full': 'Both girls selected',
+    'girls.doneN': '{n} jobs finished this shift', 'girls.doneAll': '{n} jobs finished in total',
     'pay.title': 'Payment Method', 'pay.desc': 'Enter the payment methods and amounts.',
     'pay.recordOnly': 'Actual payment is taken at the counter; this is only a record.',
     'pay.cash': 'Cash', 'pay.card': 'Card', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
@@ -989,6 +998,7 @@ const T = {
     'girls.selected': '選択中の女の子', 'girls.none': 'まだ選択されていません',
     'girls.pick1': '1人をお選びください', 'girls.pick2': '2人をお選びください（2:1コース）',
     'girls.full': '2人とも選択済みです',
+    'girls.doneN': '今回の出勤で完了 {n}件', 'girls.doneAll': '完了 累計 {n}件',
     'pay.title': 'お支払い方法', 'pay.desc': 'お支払い方法と金額をご入力ください。',
     'pay.recordOnly': '実際のお支払いはカウンターで行います。ここには記録のみ残します。',
     'pay.cash': '現金', 'pay.card': 'カード', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
@@ -1045,6 +1055,7 @@ const T = {
     'girls.selected': '已选择的女孩', 'girls.none': '尚未选择',
     'girls.pick1': '请选择1位女孩', 'girls.pick2': '请选择2位女孩（2:1套餐）',
     'girls.full': '2位女孩已选好',
+    'girls.doneN': '本次上班已完成 {n}单', 'girls.doneAll': '累计完成 {n}单',
     'pay.title': '选择支付方式', 'pay.desc': '请输入支付方式和金额。',
     'pay.recordOnly': '实际付款在前台完成，此处仅作记录。',
     'pay.cash': '现金', 'pay.card': '银行卡', 'pay.wechat': '微信支付', 'pay.alipay': '支付宝',
@@ -1402,6 +1413,58 @@ function girlTurn(gid) {
   const list = girlsOnDuty();
   for (let i = 0; i < list.length; i++) if (list[i].id === gid) return i + 1;
   return 0;
+}
+
+/* ------------------------------------------------ finished jobs (gold dots) */
+/* moment an order counted as finished for this girl: the close time first
+   (마감 완료 / 조기 종료), then a saved actual end, then the scheduled end or
+   the order creation time (older saved states) */
+function girlDoneAt(o, gid) {
+  let best = 0;
+  (o.girls || []).forEach(function (e) {
+    if (e.id !== gid) return;
+    const ts = numOr(e.actualEndAt, 0) || numOr(o.closedAt, 0) || numOr(e.endAt, 0) || numOr(o.createdAt, 0);
+    if (ts > best) best = ts;
+  });
+  return best;
+}
+
+/* jobs she finished (마감 완료 / 조기 종료) in her current shift. Checking out
+   and back in later starts a new shift, so the count begins again at 0. */
+function girlWorkCount(g) {
+  if (!g) return 0;
+  const since = numOr(g.checkInAt, 0);
+  let n = 0;
+  S.orders.forEach(function (o) {
+    if (o.status !== 'done' && o.status !== 'early') return;
+    let mine = false;
+    (o.girls || []).forEach(function (e) { if (e.id === g.id) mine = true; });
+    if (!mine) return;
+    if (since && girlDoneAt(o, g.id) < since) return;
+    n++;
+  });
+  return n;
+}
+
+/* up to 6 gold circles, then +N so a card never overflows */
+const WORK_DOTS_MAX = 6;
+function renderWorkDots(count, title) {
+  const n = Math.max(0, Math.round(numOr(count, 0)));
+  if (n <= 0) return '';
+  const shown = Math.min(n, WORK_DOTS_MAX);
+  let dots = '';
+  for (let i = 0; i < shown; i++) dots += '<span class="work-dot"></span>';
+  const more = n > WORK_DOTS_MAX ? '<span class="work-dot-more">+' + (n - WORK_DOTS_MAX) + '</span>' : '';
+  const lab = title ? ' title="' + esc(title) + '" aria-label="' + esc(title) + '"' : '';
+  return '<span class="work-dots"' + lab + '>' + dots + more + '</span>';
+}
+
+/* gold dots for one girl, tooltip naming the count in the current language */
+function girlDotsHTML(g) {
+  const n = girlWorkCount(g);
+  if (n <= 0) return '';
+  const key = numOr(g && g.checkInAt, 0) ? 'girls.doneN' : 'girls.doneAll';
+  return renderWorkDots(n, t(key).replace('{n}', String(n)));
 }
 
 function nextCheckSeq() {
@@ -1956,7 +2019,7 @@ function girlCardHTML(g) {
     + '<div class="girl-photo"><img src="' + girlPhoto(g) + '" alt="' + esc(g.name) + '" loading="lazy">'
     + '<span class="girl-num">#' + pad2(turn) + '</span>'
     + '<span class="girl-pick">✓</span></div>'
-    + '<div class="girl-info"><span class="girl-name">' + esc(g.name) + '</span></div>'
+    + '<div class="girl-info"><span class="girl-name">' + esc(g.name) + '</span>' + girlDotsHTML(g) + '</div>'
     + '<div class="girl-state state-free" data-gstate="' + g.id + '"><span class="dot"></span>' + esc(t('girls.free')) + '</div>'
     + '</button>';
 }
@@ -2870,7 +2933,7 @@ function adminGirlsHTML() {
       + '</div>'
       + '<div class="nm"><input class="input sm" style="padding:4px 6px;font-size:12px" data-girl-name="' + g.id + '" value="' + esc(g.name) + '"></div>'
       + '<div class="shift-line"><span class="shift-tag ' + (on ? 'in' : 'out') + '">'
-      + (on ? '출근 중 · 순번 #' + turn : '퇴근 (미출근)') + '</span></div>'
+      + (on ? '출근 중 · 순번 #' + turn : '퇴근 (미출근)') + '</span>' + (on ? girlDotsHTML(g) : '') + '</div>'
       + '<div class="acts">'
       + (on
         ? '<button class="btn shift-out" data-action="girl-checkout" data-gid="' + g.id + '">퇴근</button>'
