@@ -1,0 +1,3557 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10">
+<meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
+<title>A1 Spa · Course Order</title>
+<style>
+/* ==========================================================================
+   A1 Spa · Course Order POS — single-file app style
+   Dark lounge theme, gold accents, tablet-first responsive
+   ========================================================================== */
+:root{
+  --bg:#0b0c10;
+  --panel:#13151b;
+  --card:#181b22;
+  --card2:#1f232c;
+  --card3:#272c37;
+  --line:rgba(255,255,255,.075);
+  --line2:rgba(255,255,255,.15);
+  --txt:#f0efe9;
+  --muted:#9aa0ab;
+  --muted2:#6d7480;
+  --gold:#dcb979;
+  --gold2:#f0d49a;
+  --gold-soft:rgba(220,185,121,.13);
+  --gold-line:rgba(220,185,121,.34);
+  --rose:#e58b9d;
+  --teal:#63cbb8;
+  --green:#6fd39c;
+  --red:#f07c7c;
+  --red-soft:rgba(240,124,124,.13);
+  --blue:#84a9f7;
+  --radius:18px;
+  --radius-s:12px;
+  --shadow:0 20px 50px rgba(0,0,0,.42);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Noto Serif CJK KR","Noto Serif KR","Songti SC",serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;padding:0;min-height:100vh;color-scheme:dark;color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Hiragino Sans","Yu Gothic",Meiryo,Roboto,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+  font-size:15px;line-height:1.45;
+  background:
+    radial-gradient(900px 520px at 8% -10%,rgba(220,185,121,.10),transparent 62%),
+    radial-gradient(760px 460px at 96% 2%,rgba(229,139,157,.07),transparent 60%),
+    radial-gradient(700px 500px at 50% 108%,rgba(99,203,184,.05),transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--txt)}
+h1,h2,h3,h4,p{margin:0}
+b,strong{font-weight:700}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.hidden{display:none !important}
+.ic{display:inline-block;vertical-align:-2px;flex:0 0 auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ------------------------------------------------------------------ shell */
+.app{padding:0 0 calc(96px + var(--safe-b));min-height:100vh}
+.topbar{
+  position:sticky;top:0;z-index:40;
+  padding-top:env(safe-area-inset-top,0px);
+  background:rgba(11,12,16,.88);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+.appbar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  max-width:1240px;margin:0 auto;padding:11px 18px 11px;
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{
+  width:42px;height:42px;flex:0 0 42px;border-radius:13px;display:grid;place-items:center;
+  font-size:19px;color:#1c1607;
+  background:linear-gradient(150deg,var(--gold2),#c39a55);
+  box-shadow:0 6px 18px rgba(220,185,121,.22),inset 0 1px 0 rgba(255,255,255,.4);
+}
+.brand-txt{min-width:0}
+.shop-name{font-family:var(--serif);font-weight:600;font-size:18px;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px}
+.appbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;order:3;min-width:0}
+.lang-row{display:flex;align-items:center;order:2;margin-left:auto;min-width:0}
+
+.lang-bar{display:flex;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid var(--line);min-width:0}
+.lang-btn{
+  display:flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;
+  font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;transition:all .16s;
+}
+.lang-btn .flag{font-size:14px;line-height:1}
+.lang-btn{min-width:0}
+.lang-full{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lang-short{display:none;font-size:11.5px;letter-spacing:.4px}
+.lang-btn img.flag{width:19px;height:13px;border-radius:2.5px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.28);object-fit:cover;flex:0 0 auto}
+img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+.orders-btn img{width:16px;height:12px}
+.lang-btn:hover{color:var(--txt)}
+.lang-btn.active{background:linear-gradient(160deg,var(--gold),#c9a358);color:#1b1505;box-shadow:0 4px 12px rgba(220,185,121,.2)}
+.lang-btn.active .flag{filter:saturate(1.1)}
+
+.icon-btn{
+  width:40px;height:40px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);display:grid;place-items:center;font-size:16px;color:var(--muted);
+  transition:background .15s,border-color .15s,color .15s;
+}
+.icon-btn:hover{background:var(--card2);border-color:var(--line2);color:var(--txt)}
+.orders-btn{
+  display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:12px;
+  border:1px solid var(--gold-line);background:var(--gold-soft);
+  font-size:13px;font-weight:700;color:var(--gold2);white-space:nowrap;
+}
+.orders-btn:hover{background:rgba(220,185,121,.2)}
+.orders-badge{
+  min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;
+  background:var(--gold);color:#1b1505;font-size:11px;font-weight:800;
+}
+/* ------------------------------------------------ cloud sync status badge */
+.sync-badge{
+  display:flex;align-items:center;gap:6px;padding:9px 11px;border-radius:12px;
+  border:1px solid var(--line);background:var(--card);color:var(--muted);
+  font-size:12px;font-weight:700;white-space:nowrap;transition:background .16s,border-color .16s,color .16s;
+}
+.sync-badge:hover{background:var(--card2);border-color:var(--line2)}
+.sync-dot{width:8px;height:8px;border-radius:999px;background:#8d8676;flex:0 0 auto;box-shadow:0 0 0 3px rgba(141,134,118,.14)}
+.sync-badge.ok{color:#9fe8c0;border-color:rgba(111,211,156,.28);background:rgba(56,142,95,.13)}
+.sync-badge.ok .sync-dot{background:#5fd08c;box-shadow:0 0 0 3px rgba(95,208,140,.16)}
+.sync-badge.saving{color:#f2d79a;border-color:rgba(220,185,121,.34);background:rgba(220,185,121,.11)}
+.sync-badge.saving .sync-dot{background:#dcb979;animation:syncPulse .9s ease-in-out infinite}
+.sync-badge.offline{color:#f7b4b4;border-color:rgba(240,124,124,.32);background:rgba(190,70,70,.13)}
+.sync-badge.offline .sync-dot{background:#f07c7c;box-shadow:0 0 0 3px rgba(240,124,124,.14)}
+.sync-badge.local{color:var(--muted)}
+@keyframes syncPulse{0%,100%{opacity:1}50%{opacity:.3}}
+@media(max-width:520px){
+  .sync-badge{padding:9px 10px}
+  .sync-badge .sync-txt{display:none}
+}
+.view{max-width:1240px;margin:0 auto;padding:18px 18px 0}
+
+/* ---------------------------------------------------------------- buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 18px;border-radius:12px;font-size:14px;font-weight:700;
+  border:1px solid var(--line2);background:var(--card2);color:var(--txt);
+  transition:filter .15s,background .15s,border-color .15s,transform .05s;
+  white-space:nowrap;
+}
+.btn:hover{background:var(--card3)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{
+  border:0;background:linear-gradient(160deg,var(--gold2),#c69f58);color:#1c1607;
+  box-shadow:0 8px 22px rgba(220,185,121,.2);
+}
+.btn-primary:hover{filter:brightness(1.05)}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn-ghost:hover{background:rgba(255,255,255,.05);color:var(--txt)}
+.btn-danger{background:var(--red-soft);border-color:rgba(240,124,124,.4);color:#ffb4b4}
+.btn-danger:hover{background:rgba(240,124,124,.22)}
+.btn-sm{padding:7px 12px;font-size:12.5px;border-radius:9px}
+.btn-lg{padding:14px 24px;font-size:15.5px;border-radius:14px}
+.btn:disabled{opacity:.42;cursor:not-allowed;filter:none;transform:none}
+.btn-block{width:100%}
+
+/* ---------------------------------------------------------------- stepper */
+.stepper{
+  display:flex;align-items:center;gap:6px;max-width:1240px;margin:0 auto;
+  padding:12px 18px 0;
+}
+.step{
+  flex:1;display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:13px;
+  border:1px solid transparent;color:var(--muted2);min-width:0;
+}
+.step-num{
+  width:24px;height:24px;flex:0 0 24px;border-radius:50%;display:grid;place-items:center;
+  font-size:12px;font-weight:800;background:rgba(255,255,255,.06);color:var(--muted);
+}
+.step-label{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step.active{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold2)}
+.step.active .step-num{background:var(--gold);color:#1b1505}
+.step.done{color:var(--muted)}
+.step.done .step-num{background:rgba(111,211,156,.16);color:var(--green)}
+.step-sep{flex:0 0 12px;height:1px;background:var(--line)}
+
+/* --------------------------------------------------------------- step head */
+.step-body{padding:18px 0 0}
+.step-head{margin-bottom:14px}
+.step-title{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:-.2px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step-title .tag{font-family:inherit;font-size:11px;letter-spacing:.6px;text-transform:uppercase}
+.step-desc{font-size:13.5px;color:var(--muted);margin-top:5px}
+.step-note{
+  margin-top:12px;padding:11px 14px;border-radius:12px;font-size:13px;
+  background:rgba(132,169,247,.09);border:1px solid rgba(132,169,247,.24);color:#c3d3fb;
+  display:flex;gap:9px;align-items:flex-start;
+}
+.step-note.warn{background:rgba(220,185,121,.09);border-color:var(--gold-line);color:var(--gold2)}
+
+/* ------------------------------------------------------------ menu layout */
+.menu-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.menu-main{min-width:0}
+.section-block{margin-bottom:24px}
+.section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.section-name{font-family:var(--serif);font-size:18.5px;font-weight:600;letter-spacing:.1px}
+.section-badge{
+  padding:3px 8px;border-radius:6px;font-size:10px;font-weight:900;letter-spacing:.09em;
+  background:linear-gradient(150deg,#e2607b,#b93c57);color:#fff;text-transform:uppercase;
+}
+.section-sub{font-size:12px;color:var(--muted2)}
+
+.item-grid{display:grid;grid-template-columns:1fr;gap:11px}
+@media(min-width:1180px){.item-grid.two{grid-template-columns:1fr 1fr}}
+
+.item-card{
+  position:relative;display:grid;grid-template-columns:104px minmax(0,1fr);gap:0;
+  border-radius:16px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(155deg,var(--card),#14171e);
+  transition:border-color .16s,box-shadow .16s,transform .16s;
+  text-align:left;width:100%;
+}
+.item-card:hover{border-color:var(--line2);transform:translateY(-1px)}
+.item-card.selected{border-color:var(--gold-line);box-shadow:0 0 0 1px var(--gold-line),0 14px 34px rgba(0,0,0,.3)}
+.item-card.selected::after{
+  content:"✓";position:absolute;top:9px;right:9px;width:22px;height:22px;border-radius:50%;
+  display:grid;place-items:center;font-size:12px;font-weight:900;
+  background:var(--gold);color:#1b1505;box-shadow:0 4px 10px rgba(0,0,0,.4);
+}
+.item-art{position:relative;overflow:hidden;background:#0e1014}
+.item-art svg{position:absolute;left:12%;top:18%;width:76%;height:64%;opacity:.95}
+.item-art::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 12%,rgba(255,255,255,.16),transparent 62%)}
+.item-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 80%,rgba(20,23,30,.5))}
+.art-bed{background:radial-gradient(120% 110% at 26% 8%,#6b4028,#2a1a1c 62%,#1a1216)}
+.art-mat{background:radial-gradient(120% 110% at 26% 8%,#2c6f78,#123039 62%,#0d2128)}
+.art-jacuzzi{background:radial-gradient(120% 110% at 26% 8%,#56458f,#241d3d 62%,#171328)}
+.art-mat2{background:radial-gradient(120% 110% at 26% 8%,#8a4062,#331a28 62%,#22111c)}
+.art-jacuzzi2{background:radial-gradient(120% 110% at 26% 8%,#9a4d5c,#3a1c2b 62%,#24131f)}
+.item-body{padding:12px 13px 12px 13px;min-width:0}
+.item-top{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.item-name{font-size:15.5px;font-weight:700;letter-spacing:-.1px;line-height:1.3}
+.item-badge{
+  padding:2px 6px;border-radius:5px;font-size:9.5px;font-weight:900;letter-spacing:.08em;
+  background:linear-gradient(150deg,#e2607b,#b93c57);color:#fff;text-transform:uppercase;
+}
+.item-badge.gold{background:linear-gradient(150deg,var(--gold2),#c09a55);color:#241c07}
+.item-desc{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.35}
+.item-needs{margin-top:5px;font-size:11.5px;color:var(--rose);display:flex;align-items:center;gap:5px}
+.price-rows{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.price-chip{
+  display:inline-flex;align-items:baseline;gap:6px;
+  padding:6px 10px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(255,255,255,.035);font-size:12.5px;color:var(--muted);
+  transition:all .14s;
+}
+.price-chip:hover{border-color:var(--line2);color:var(--txt)}
+.price-chip .dur{font-weight:700;color:var(--txt)}
+.price-chip .thb{color:var(--gold2);font-weight:700;font-variant-numeric:tabular-nums}
+.price-chip.active{background:var(--gold);border-color:var(--gold);color:#1b1505}
+.price-chip.active .dur,.price-chip.active .thb{color:#1b1505}
+.addon-row{
+  display:flex;align-items:center;gap:9px;margin-top:10px;padding:8px 10px;border-radius:10px;
+  background:rgba(229,139,157,.07);border:1px dashed rgba(229,139,157,.35);
+  font-size:12.5px;color:#f2b7c2;
+}
+.addon-row input{accent-color:var(--rose);width:16px;height:16px}
+.addon-row .thb{margin-left:auto;font-weight:700;color:var(--rose);font-variant-numeric:tabular-nums}
+
+/* options panel */
+.side{position:sticky;top:76px;display:flex;flex-direction:column;gap:12px}
+.panel{
+  background:linear-gradient(170deg,var(--card),var(--panel));
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+}
+.panel-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:12px 14px;border-bottom:1px solid var(--line);
+}
+.panel-title{font-size:13px;font-weight:800;letter-spacing:.3px;display:flex;align-items:center;gap:7px}
+.panel-body{padding:8px 10px 10px}
+.panel-count{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.opt-row{
+  display:flex;align-items:center;gap:10px;padding:9px 7px;border-radius:10px;cursor:pointer;
+  transition:background .14s;
+}
+.opt-row:hover{background:rgba(255,255,255,.035)}
+.opt-row input{width:17px;height:17px;flex:0 0 17px;accent-color:var(--gold);cursor:pointer}
+.opt-name{font-size:13px;flex:1;min-width:0}
+.opt-price{font-size:12.5px;color:var(--gold2);font-weight:700;font-variant-numeric:tabular-nums}
+.opt-row.on{background:rgba(220,185,121,.07)}
+.empty-note{padding:10px 12px;font-size:12.5px;color:var(--muted2);text-align:center}
+
+/* summary card */
+.sum-card dl{margin:0;padding:4px 14px 10px}
+.sum-line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:13px;border-bottom:1px dashed rgba(255,255,255,.05)}
+.sum-line:last-child{border-bottom:0}
+.sum-line dt{color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sum-line dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sum-total{display:flex;align-items:baseline;justify-content:space-between;padding:11px 14px;background:rgba(220,185,121,.07);border-top:1px solid var(--gold-line)}
+.sum-total-label{font-size:12.5px;color:var(--gold2);font-weight:700;letter-spacing:.3px}
+.sum-total-value{font-size:23px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+
+/* ---------------------------------------------------------------- girls */
+.girl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:13px}
+.girl-card{
+  position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);
+  background:var(--card);text-align:left;transition:border-color .16s,transform .16s,box-shadow .16s;
+  display:flex;flex-direction:column;
+}
+.girl-card:hover{transform:translateY(-2px);border-color:var(--line2)}
+.girl-card.selected{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 14px 30px rgba(0,0,0,.35)}
+.girl-card.dimmed{opacity:.62}
+.girl-photo{position:relative;aspect-ratio:3/3.6;min-height:190px;background:#0f1117;overflow:hidden}
+.girl-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.girl-pick{
+  position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;font-size:13px;font-weight:900;
+  background:rgba(10,11,14,.72);border:1px solid rgba(255,255,255,.35);color:transparent;
+  backdrop-filter:blur(4px);
+}
+.girl-card.selected .girl-pick{background:var(--gold);border-color:var(--gold);color:#1b1505}
+.girl-num{
+  position:absolute;top:8px;left:8px;padding:2px 7px;border-radius:6px;font-size:10.5px;font-weight:800;
+  background:rgba(10,11,14,.66);color:var(--gold2);letter-spacing:.5px;backdrop-filter:blur(4px);
+}
+.girl-info{padding:9px 11px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.girl-name{font-size:14.5px;font-weight:700;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.girl-state{
+  margin:0 9px 9px;padding:4px 8px;border-radius:7px;font-size:11px;font-weight:700;
+  display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;width:fit-content;
+}
+.state-free{background:rgba(111,211,156,.12);color:var(--green)}
+.state-busy{background:rgba(240,124,124,.12);color:#ffa8a8}
+.state-next{background:rgba(132,169,247,.13);color:#a9c2fb}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}
+.state-busy .dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+.girls-bar{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;
+  margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);
+}
+.sel-list{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sel-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--gold-soft);border:1px solid var(--gold-line);font-size:12.5px;color:var(--gold2);font-weight:600}
+
+/* ---------------------------------------------------------------- payment */
+.pay-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.pay-method{
+  border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px;
+  transition:border-color .15s,background .15s;
+}
+.pay-method:focus-within{border-color:var(--gold-line);background:var(--card2)}
+.pay-method.on{border-color:var(--gold-line);background:rgba(220,185,121,.06)}
+.pay-method-head{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.pay-icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.pay-label{font-size:13.5px;font-weight:700;flex:1}
+.pay-input-row{display:flex;gap:6px}
+.pay-input{
+  flex:1;min-width:0;background:#0e1015;border:1px solid var(--line2);border-radius:9px;
+  padding:9px 10px;font-size:15px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;
+}
+.pay-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(220,185,121,.16)}
+.pay-fill{
+  flex:0 0 auto;padding:0 10px;border-radius:9px;border:1px solid var(--line);
+  background:var(--card2);font-size:11.5px;font-weight:700;color:var(--muted);
+}
+.pay-fill:hover{border-color:var(--gold-line);color:var(--gold2)}
+.remain-box{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:12px;padding:12px 14px;border-radius:13px;border:1px solid var(--line);
+  background:var(--card);
+}
+.remain-box.ok{border-color:rgba(111,211,156,.4);background:rgba(111,211,156,.08)}
+.remain-box.over{border-color:rgba(240,124,124,.45);background:rgba(240,124,124,.08)}
+.remain-label{font-size:12.5px;color:var(--muted)}
+.remain-value{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.remain-box.ok .remain-value{color:var(--green)}
+.remain-box.over .remain-value{color:var(--red)}
+.pay-total .sum-total-value{font-size:26px}
+
+/* ------------------------------------------------------------- done screen */
+.done-wrap{max-width:620px;margin:26px auto;text-align:center}
+.done-icon{
+  width:74px;height:74px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;
+  font-size:33px;color:#173a29;background:linear-gradient(160deg,#8be5b3,#4bbd82);
+  box-shadow:0 16px 40px rgba(111,211,156,.22);
+}
+.done-title{font-family:var(--serif);font-size:29px;font-weight:600;letter-spacing:-.2px}
+.done-sub{color:var(--muted);font-size:13.5px;margin-top:5px}
+.ticket{
+  margin:20px 0 16px;text-align:left;border-radius:18px;overflow:hidden;
+  border:1px solid var(--gold-line);background:linear-gradient(165deg,#1a1c22,#121419);
+  box-shadow:var(--shadow);
+}
+.ticket-top{padding:14px 17px;border-bottom:1px dashed rgba(255,255,255,.12);display:flex;justify-content:space-between;gap:10px;align-items:center;background:rgba(220,185,121,.06)}
+.ticket-no{font-size:12px;color:var(--gold2);font-weight:800;letter-spacing:.6px}
+.ticket-body{padding:14px 17px 16px}
+.ticket-course{font-family:var(--serif);font-size:20px;font-weight:600;line-height:1.25}
+.ticket-meta{font-size:12.5px;color:var(--muted);margin-top:3px}
+.ticket-girls{display:flex;gap:10px;flex-wrap:wrap;margin-top:13px}
+.ticket-girl{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:12.5px}
+.ticket-girl img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#0e1015}
+.ticket-timer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:11px 13px;border-radius:12px;background:rgba(99,203,184,.08);border:1px solid rgba(99,203,184,.28)}
+.ticket-timer .lbl{font-size:11.5px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}
+.ticket-timer .val{font-size:24px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.ticket-timer .val small{font-size:12px;font-weight:600;color:var(--muted);margin-left:4px}
+.done-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+
+/* --------------------------------------------------------------- cart bar */
+.cart-bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:35;
+  padding:10px 18px calc(10px + var(--safe-b));
+  background:rgba(13,14,19,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);
+}
+.cart-inner{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.cart-info{min-width:0;flex:1}
+.cart-kicker{font-size:11px;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase}
+.cart-main{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-main .sep{color:var(--muted2);margin:0 6px;font-weight:400}
+.cart-total{text-align:right;flex:0 0 auto}
+.cart-total .k{font-size:10.5px;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase}
+.cart-total .v{font-size:21px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.cart-actions{display:flex;gap:8px;flex:0 0 auto}
+
+/* ---------------------------------------------------------------- modal */
+.modal-root{position:fixed;inset:0;z-index:60;display:none}
+.modal-root.open{display:block}
+.modal-back{position:absolute;inset:0;background:rgba(4,5,8,.72);backdrop-filter:blur(3px)}
+.modal{
+  position:absolute;inset:auto 0 0 0;margin:auto;max-height:92vh;width:min(940px,100%);
+  background:linear-gradient(175deg,#171a21,#101218);
+  border:1px solid var(--line2);border-radius:22px 22px 0 0;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;
+  animation:sheet .22s ease-out;
+}
+@keyframes sheet{from{transform:translateY(18px);opacity:.4}to{transform:none;opacity:1}}
+@media(min-width:800px){
+  .modal{inset:0;border-radius:20px;max-height:88vh;height:fit-content}
+  .modal.wide{width:min(1060px,100%)}
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.modal-title{font-family:var(--serif);font-size:20px;font-weight:600;display:flex;align-items:center;gap:9px;min-width:0}
+.modal-title .sub{font-family:inherit;font-size:12px;color:var(--muted);font-weight:400}
+.modal-close{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px;color:var(--muted);border:1px solid var(--line);flex:0 0 34px}
+.modal-close:hover{color:var(--txt);background:rgba(255,255,255,.05)}
+.modal-body{padding:16px 18px;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto}
+.modal-foot{display:flex;gap:9px;justify-content:flex-end;align-items:center;flex-wrap:wrap;padding:12px 18px calc(14px + var(--safe-b));border-top:1px solid var(--line);background:rgba(255,255,255,.015);flex:0 0 auto}
+.modal-foot .left{margin-right:auto;font-size:12.5px;color:var(--muted)}
+
+.tabs{display:flex;gap:5px;padding:0 18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:0 0 auto}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:10px 12px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--txt)}
+.tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+
+/* ---------------------------------------------------------------- orders */
+.orders-filter{display:flex;gap:6px;margin-bottom:13px;flex-wrap:wrap;align-items:center}
+.filter-chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:12.5px;font-weight:600;color:var(--muted)}
+.filter-chip.active{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold2)}
+.filter-chip .n{opacity:.7;margin-left:3px;font-variant-numeric:tabular-nums}
+.orders-list{display:flex;flex-direction:column;gap:8px}
+.order-row{
+  display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;
+  padding:11px 13px;border-radius:13px;border:1px solid var(--line);background:var(--card);
+  text-align:left;width:100%;transition:border-color .14s,background .14s;
+}
+.order-row:hover{border-color:var(--line2);background:var(--card2)}
+.order-row.closed{opacity:.72}
+.order-time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
+.order-time .no{display:block;font-size:10.5px;color:var(--muted2);letter-spacing:.4px}
+.order-main{min-width:0}
+.order-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.order-sub{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order-right{text-align:right;flex:0 0 auto}
+.order-amt{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold2)}
+.order-rem{font-size:11.5px;color:var(--teal);font-variant-numeric:tabular-nums;margin-top:2px}
+.order-rem.up{color:var(--red)}
+.order-rem.done{color:var(--muted2)}
+.mini-tag{padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;letter-spacing:.04em;border:1px solid transparent}
+.tag-active{background:rgba(99,203,184,.13);color:var(--teal);border-color:rgba(99,203,184,.3)}
+.tag-done{background:rgba(255,255,255,.06);color:var(--muted)}
+.tag-early{background:rgba(240,124,124,.12);color:#ffa8a8;border-color:rgba(240,124,124,.25)}
+.tag-up{background:rgba(240,124,124,.16);color:#ffb4b4;border-color:rgba(240,124,124,.35)}
+.tag-queued{background:rgba(132,169,247,.13);color:#a9c2fb;border-color:rgba(132,169,247,.3)}
+.orders-empty{padding:34px 14px;text-align:center;color:var(--muted2);font-size:13px}
+
+.ot-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.ot-course{font-family:var(--serif);font-size:22px;font-weight:600}
+.ot-sub{font-size:13px;color:var(--muted);margin-top:2px}
+.ot-amount{text-align:right}
+.ot-amount .k{font-size:11px;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase}
+.ot-amount .v{font-size:26px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.ot-sec{margin-top:14px}
+.ot-sec-title{font-size:11.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted2);margin-bottom:7px;font-weight:700}
+.ot-line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:13px;border-bottom:1px dashed rgba(255,255,255,.05)}
+.ot-line:last-child{border-bottom:0}
+.ot-line .k{color:var(--muted)}
+.ot-line .v{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.ot-girls{display:flex;gap:8px;flex-wrap:wrap}
+.ot-girl{display:flex;align-items:center;gap:8px;padding:7px 11px 7px 7px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:12.5px}
+.ot-girl img{width:32px;height:32px;border-radius:8px;object-fit:cover}
+.ot-girl .rem{color:var(--teal);font-variant-numeric:tabular-nums;font-weight:700}
+.ot-girl .rem.up{color:var(--red)}
+.ot-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+
+/* ---------------------------------------------------------------- forms */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+.field label,.f-label{font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.4px;text-transform:uppercase}
+.input,.select{
+  width:100%;background:#0e1015;border:1px solid var(--line2);border-radius:10px;
+  padding:9px 11px;font-size:14.5px;
+}
+.input:focus,.select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(220,185,121,.16)}
+.input.sm{padding:6px 8px;font-size:13px;border-radius:8px}
+.row{display:flex;gap:9px;flex-wrap:wrap}
+.row>*{min-width:0}
+.grow{flex:1}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+.hint{font-size:11.5px;color:var(--muted2);margin-top:4px}
+.section-label{font-family:var(--serif);font-size:16px;font-weight:600;margin:6px 0 9px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+
+/* admin */
+.admin-tabs{display:flex;gap:5px;padding:0 18px;border-bottom:1px solid var(--line);overflow-x:auto;flex:0 0 auto;scrollbar-width:none}
+.admin-tab{padding:11px 10px;font-size:12.5px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.admin-tab.active{color:var(--gold2);border-bottom-color:var(--gold)}
+.menu-edit{border:1px solid var(--line);border-radius:13px;background:var(--card);margin-bottom:9px;overflow:hidden}
+.menu-edit-head{display:flex;align-items:center;gap:9px;padding:10px 12px;cursor:pointer;user-select:none}
+.menu-edit-head:hover{background:rgba(255,255,255,.025)}
+.chev{color:var(--muted2);font-size:11px;transition:transform .16s;flex:0 0 auto}
+.menu-edit.open>.menu-edit-head .chev{transform:rotate(180deg)}
+.menu-edit-head .nm{font-size:13.5px;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-edit-head .pr{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.menu-edit-body{padding:4px 12px 12px;border-top:1px solid var(--line);display:none}
+.menu-edit.open>.menu-edit-body{display:block}
+.price-row{display:grid;grid-template-columns:70px 70px 1fr 32px;gap:6px;margin-bottom:6px;align-items:center}
+.price-row .input{padding:6px 8px;font-size:13px}
+.price-row .del{width:28px;height:28px;border-radius:8px;color:var(--muted);display:grid;place-items:center}
+.price-row .del:hover{background:var(--red-soft);color:#ffb4b4}
+.lang-tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.lang-mini{padding:4px 8px;border-radius:7px;font-size:11.5px;border:1px solid var(--line);color:var(--muted)}
+.lang-mini.active{border-color:var(--gold-line);color:var(--gold2);background:var(--gold-soft)}
+.photo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.photo-item{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.photo-item .ph{aspect-ratio:1/1.2;min-height:120px;position:relative;background:#0f1117}
+.photo-item .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-item .nm{padding:6px 8px;font-size:12.5px;font-weight:600;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.photo-item .acts{display:flex;gap:4px;padding:0 6px 7px}
+.photo-item .acts .btn{padding:4px 7px;font-size:11px;border-radius:6px}
+.data-box{padding:12px;border:1px solid var(--line);border-radius:13px;margin-bottom:10px;background:var(--card)}
+.data-box h4{font-size:13.5px;font-weight:700;margin-bottom:3px}
+.data-box p{font-size:12px;color:var(--muted);margin-bottom:9px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;color:var(--muted)}
+.kv b{color:var(--txt);font-variant-numeric:tabular-nums}
+
+/* confirm dialog */
+.confirm-root{position:fixed;inset:0;z-index:80;display:none;place-items:center;padding:18px}
+.confirm-root.open{display:grid}
+.confirm-back{position:absolute;inset:0;background:rgba(3,4,7,.78)}
+.confirm-box{
+  position:relative;width:min(420px,100%);border-radius:18px;border:1px solid var(--line2);
+  background:linear-gradient(175deg,#1a1d24,#111318);box-shadow:var(--shadow);padding:19px;
+  animation:sheet .16s ease-out;
+}
+.confirm-title{font-size:16.5px;font-weight:800;margin-bottom:5px}
+.confirm-msg{font-size:13px;color:var(--muted);line-height:1.5;white-space:pre-line}
+.confirm-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* toast */
+.toast-wrap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + var(--safe-b));z-index:90;display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:none;width:min(92vw,440px)}
+.toast{
+  padding:10px 15px;border-radius:11px;font-size:13px;font-weight:600;
+  background:rgba(28,32,40,.97);border:1px solid var(--line2);box-shadow:0 12px 30px rgba(0,0,0,.4);
+  animation:toastIn .18s ease-out;text-align:center;
+}
+.toast.err{border-color:rgba(240,124,124,.5);color:#ffc0c0}
+.toast.ok{border-color:rgba(111,211,156,.45);color:#c5f4d8}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* -------------------------------------------------------------- responsive */
+@media(max-width:1000px){
+  .menu-layout,.pay-layout{grid-template-columns:1fr}
+  .side{position:static;order:2}
+  .menu-main{order:1}
+  .pay-layout>aside{order:2}
+  .pay-layout>div{order:1}
+  .pay-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px){
+  .appbar{flex-wrap:wrap;padding:10px 13px;gap:8px}
+  .brand{order:1;flex:1}
+  .appbar-right{order:2;flex-wrap:nowrap;justify-content:flex-end}
+  .lang-row{order:3;flex:1 1 100%;width:100%;margin-left:0}
+  .lang-bar{width:100%;justify-content:space-between}
+  .lang-btn{flex:1 1 0;min-width:0;justify-content:center;padding:7px 6px;font-size:12px}
+  .view{padding:14px 13px 0}
+  .step+.step-sep{display:none}
+  .stepper{padding:10px 13px 0;gap:4px}
+  .step{padding:8px;flex:1;min-width:0}
+  .step-label{font-size:11.5px}
+  .step-num{width:21px;height:21px;flex-basis:21px;font-size:11px}
+  .step-title{font-size:22px}
+  .item-card{grid-template-columns:82px minmax(0,1fr)}
+  .girl-grid{grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:10px}
+  .modal{max-height:96vh;border-radius:18px 18px 0 0}
+  .modal-body{padding:13px 14px}
+  .modal-head{padding:12px 14px 10px}
+  .modal-title{font-size:18px}
+  .cart-bar{padding:8px 13px calc(8px + var(--safe-b))}
+  .cart-inner{gap:9px}
+  .cart-kicker{display:none}
+  .cart-main{font-size:12.5px}
+  .cart-total .v{font-size:18px}
+  .cart-total .k{display:none}
+  .cart-actions .btn{padding:10px 13px;font-size:13px}
+  .order-row{grid-template-columns:52px minmax(0,1fr) auto;gap:8px;padding:10px}
+  .ot-amount .v{font-size:22px}
+}
+@media(max-width:560px){
+  .lang-full{display:none}
+  .lang-short{display:inline}
+  .lang-bar{gap:5px;justify-content:space-between}
+  .lang-btn{flex:1 1 0;min-width:0;padding:7px 4px}
+}
+@media(max-width:520px){
+  .pay-grid{grid-template-columns:1fr}
+  .orders-btn .orders-label{display:none}
+  .orders-btn{padding:9px 10px}
+  .shop-name{font-size:16px}
+  .girl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .girl-name{font-size:13px}
+  .form-grid{grid-template-columns:1fr}
+  .cart-actions .btn-primary{padding:10px 14px}
+}
+@media(max-width:380px){
+  .lang-btn .flag{display:none}
+}
+/* touch targets */
+@media(hover:none){
+  .btn{padding-top:12px;padding-bottom:12px}
+  .tab{padding:12px}
+}
+
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <header class="appbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">✦</div>
+        <div class="brand-txt">
+          <div class="shop-name" id="shopName">A1 Spa</div>
+          <div class="brand-sub" id="shopTagline">Private Spa · Room Service</div>
+        </div>
+      </div>
+      <div class="lang-row">
+        <div class="lang-bar" id="langBar" role="group" aria-label="Language"></div>
+      </div>
+      <div class="appbar-right">
+        <button class="sync-badge boot" id="syncBadge" data-action="sync-now" title=""><span class="sync-dot"></span><span class="sync-txt">…</span></button>
+        <button class="btn btn-ghost orders-btn" data-action="orders">
+          <span class="ic" id="ordersIcon" aria-hidden="true"></span>
+          <span class="orders-label">주문 목록 · 현황</span>
+          <span class="orders-badge num" id="ordersBadge">0</span>
+        </button>
+        <button class="icon-btn" data-action="admin" title="관리자 설정" aria-label="관리자 설정"><span class="ic" id="adminIcon"></span></button>
+      </div>
+    </header>
+  </div>
+
+  <main class="view" id="view"></main>
+</div>
+
+<div class="modal-root" id="modalRoot" aria-live="polite"></div>
+<div class="confirm-root" id="confirmRoot"></div>
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<input type="file" id="girlFile" accept="image/*" hidden>
+
+<script>
+/* ==========================================================================
+   i18n + seed data
+   ========================================================================== */
+const LANGS = [
+  { code: 'ko', label: '한국어' },
+  { code: 'en', label: 'English' },
+  { code: 'ja', label: '日本語' },
+  { code: 'zh', label: '中文' }
+];
+
+/* inline SVG flags — emoji flags do not render on Windows Chrome/Edge */
+const FLAG_SVG = {
+  ko: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#f5f6f8"/>'
+    + '<path d="M12 4.4a3.6 3.6 0 0 1 0 7.2 3.6 3.6 0 0 1 0-7.2z" fill="#cd2e3a"/>'
+    + '<path d="M12 11.6a3.6 3.6 0 0 0 0-7.2 3.6 3.6 0 0 0 0 7.2z" fill="#0047a0"/>'
+    + '<g fill="#1b1b1b"><rect x="3.2" y="3.1" width="4.2" height="1" transform="rotate(-38 5.3 3.6)"/>'
+    + '<rect x="3.2" y="4.6" width="4.2" height="1" transform="rotate(-38 5.3 5.1)"/>'
+    + '<rect x="3.2" y="6.1" width="4.2" height="1" transform="rotate(-38 5.3 6.6)"/>'
+    + '<rect x="16.6" y="9.4" width="4.2" height="1" transform="rotate(-38 18.7 9.9)"/>'
+    + '<rect x="16.6" y="10.9" width="4.2" height="1" transform="rotate(-38 18.7 11.4)"/>'
+    + '<rect x="16.6" y="12.4" width="4.2" height="1" transform="rotate(-38 18.7 12.9)"/>'
+    + '<rect x="3.4" y="9.3" width="4.2" height="1" transform="rotate(38 5.5 9.8)"/>'
+    + '<rect x="3.4" y="10.8" width="4.2" height="1" transform="rotate(38 5.5 11.3)"/>'
+    + '<rect x="3.4" y="12.3" width="4.2" height="1" transform="rotate(38 5.5 12.8)"/>'
+    + '</g></svg>',
+  en: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#f5f6f8"/>'
+    + '<g fill="#d02f3a"><rect y="0" width="24" height="1.23"/><rect y="2.46" width="24" height="1.23"/>'
+    + '<rect y="4.92" width="24" height="1.23"/><rect y="7.38" width="24" height="1.23"/>'
+    + '<rect y="9.84" width="24" height="1.23"/><rect y="12.3" width="24" height="1.23"/>'
+    + '<rect y="14.76" width="24" height="1.23"/></g>'
+    + '<rect width="10" height="8.6" fill="#24406e"/>'
+    + '<g fill="#f5f6f8"><circle cx="2" cy="1.8" r=".55"/><circle cx="5" cy="1.8" r=".55"/><circle cx="8" cy="1.8" r=".55"/>'
+    + '<circle cx="3.5" cy="4" r=".55"/><circle cx="6.5" cy="4" r=".55"/><circle cx="1.5" cy="6.2" r=".55"/>'
+    + '<circle cx="4.5" cy="6.2" r=".55"/><circle cx="7.5" cy="6.2" r=".55"/></g></svg>',
+  ja: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#f7f7f7"/>'
+    + '<circle cx="12" cy="8" r="4.4" fill="#bc002d"/></svg>',
+  zh: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#de2910"/>'
+    + '<path d="M5 3.2l1 3.1h3.2L6.7 8l1 3.1L5 9.2 2.3 11l1-3.1L.9 6.3H4z" fill="#ffde00"/>'
+    + '<g fill="#ffde00"><circle cx="10.2" cy="3.2" r=".8"/><circle cx="11.6" cy="4.8" r=".8"/><circle cx="11.6" cy="6.8" r=".8"/><circle cx="10.2" cy="8.3" r=".8"/></g></svg>'
+};
+
+function flagSVG(code) {
+  const s = FLAG_SVG[code] || FLAG_SVG.en;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+}
+
+const T = {
+  ko: {
+    'app.tagline': '프라이빗 스파 · 룸 서비스',
+    'nav.orders': '주문 목록 · 현황',
+    'step.1': '코스 선택', 'step.2': '아가씨 선택', 'step.3': '결제',
+    'menu.title': '코스 선택', 'menu.desc': '원하시는 코스와 시간을 선택해 주세요.',
+    'menu.options': '옵션 선택', 'menu.total': '총 금액', 'menu.next': '아가씨 선택',
+    'menu.back': '이전', 'menu.reset': '초기화', 'menu.selected': '선택됨', 'menu.best': '인기',
+    'menu.needs2': '여자 2명 필요', 'menu.noOptions': '옵션이 없습니다.',
+    'menu.empty': '등록된 코스가 없습니다.',
+    'menu.course': '코스', 'menu.addon': '추가',
+    'unit.min': '{n}분', 'unit.thb': '฿',
+    'girls.title': '아가씨 선택', 'girls.desc': '함께할 아가씨를 선택해 주세요.',
+    'girls.free': '대기 중', 'girls.busy': '이용 중', 'girls.remaining': '남은 시간',
+    'girls.startsIn': '{t} 후 시작', 'girls.queued': '예약 대기',
+    'girls.selected': '선택한 아가씨', 'girls.none': '아직 선택하지 않았습니다',
+    'girls.pick1': '1명을 선택해 주세요', 'girls.pick2': '2명을 선택해 주세요 (2:1 코스)',
+    'girls.full': '2명 모두 선택되었습니다',
+    'pay.title': '결제 방법 선택', 'pay.desc': '결제 수단과 금액을 입력해 주세요. (기록용)',
+    'pay.recordOnly': '실제 결제는 카운터에서 진행되며, 여기에는 기록만 남깁니다.',
+    'pay.cash': '현금', 'pay.card': '카드', 'pay.wechat': '위챗페이', 'pay.alipay': '알리페이',
+    'pay.remaining': '남은 금액', 'pay.full': '전액', 'pay.paid': '완납',
+    'pay.change': '거스름돈', 'pay.confirm': '주문 확정', 'pay.summary': '주문 내역',
+    'pay.needFull': '남은 금액이 있습니다. 결제 금액을 확인해 주세요.',
+    'done.title': '주문이 접수되었습니다', 'done.sub': '타이머가 시작되었습니다. 즐거운 시간 되세요.',
+    'done.orderNo': '주문번호', 'done.start': '시작', 'done.end': '종료 예정',
+    'done.new': '새 주문', 'done.orders': '주문 목록', 'done.remaining': '남은 시간',
+    'done.hint': '주문 목록에서 시간 연장 · 아가씨 변경 · 조기 종료를 할 수 있습니다.',
+    'orders.revenue': '오늘 마감 매출',
+    'orders.title': '주문 목록 · 현황', 'orders.all': '전체', 'orders.active': '진행 중',
+    'orders.closed': '완료', 'orders.empty': '주문이 없습니다.',
+    'orders.edit': '수정', 'orders.early': '조기 종료', 'orders.complete': '마감 완료',
+    'orders.timeUp': '시간 종료', 'orders.detail': '주문 상세',
+    'status.active': '진행 중', 'status.done': '완료', 'status.early': '조기 종료',
+    'status.queued': '예약 대기',
+    'order.course': '코스', 'order.options': '옵션', 'order.girls': '아가씨',
+    'order.payment': '결제', 'order.total': '합계', 'order.duration': '시간',
+    'order.start': '시작', 'order.end': '종료 예정', 'order.language': '언어',
+    'order.girl': '아가씨', 'order.addon': '추가 옵션',
+    'confirm.cancel': '취소', 'confirm.ok': '확인', 'action.delete': '삭제',
+    'toast.girlNeeded': '아가씨를 선택해 주세요.', 'toast.girlTwo': '2:1 코스는 아가씨 2명을 선택해야 합니다.',
+    'toast.paidNeeded': '남은 금액을 채워 주세요.', 'toast.orderCreated': '주문이 확정되었습니다.',
+    'toast.updated': '수정되었습니다.', 'toast.closed': '마감되었습니다.', 'toast.deleted': '삭제되었습니다.',
+    'toast.restored': '복원되었습니다.', 'toast.badFile': '파일을 읽을 수 없습니다.',
+    'toast.quota': '저장 공간이 부족합니다. 사진 수를 줄이거나 백업 후 정리해 주세요.',
+    'toast.photoAdded': '사진이 등록되었습니다.', 'toast.saved': '저장되었습니다.',
+    'toast.selectCourse': '코스를 먼저 선택해 주세요.',
+    'sync.ok': '동기화됨', 'sync.saving': '저장 중', 'sync.offline': '오프라인',
+    'sync.connecting': '연결 중', 'sync.local': '로컬 전용', 'sync.done': '동기화했습니다.',
+    'sync.last': '마지막 동기화', 'sync.hint': '눌러서 지금 동기화',
+    'sync.localHint': '이 기기에만 저장 중입니다 (동기화 꺼짐)'
+  },
+  en: {
+    'app.tagline': 'Private Spa · Room Service',
+    'nav.orders': 'Orders',
+    'step.1': 'Choose Course', 'step.2': 'Choose Girl', 'step.3': 'Payment',
+    'menu.title': 'Choose Your Course', 'menu.desc': 'Select a course and duration to begin.',
+    'menu.options': 'Options', 'menu.total': 'Total', 'menu.next': 'Choose Girl',
+    'menu.back': 'Back', 'menu.reset': 'Reset', 'menu.selected': 'Selected', 'menu.best': 'Best',
+    'menu.needs2': 'Requires 2 girls', 'menu.noOptions': 'No options available.',
+    'menu.empty': 'No courses registered.',
+    'menu.course': 'Course', 'menu.addon': 'Add-on',
+    'unit.min': '{n} min', 'unit.thb': '฿',
+    'girls.title': 'Choose Your Girl', 'girls.desc': 'Select who will join you.',
+    'girls.free': 'Available', 'girls.busy': 'Busy', 'girls.remaining': 'Remaining',
+    'girls.startsIn': 'Starts in {t}', 'girls.queued': 'Queued',
+    'girls.selected': 'Selected', 'girls.none': 'No girl selected yet',
+    'girls.pick1': 'Please select 1 girl', 'girls.pick2': 'Please select 2 girls (2:1 course)',
+    'girls.full': 'Both girls selected',
+    'pay.title': 'Payment Method', 'pay.desc': 'Enter the payment methods and amounts.',
+    'pay.recordOnly': 'Actual payment is taken at the counter; this is only a record.',
+    'pay.cash': 'Cash', 'pay.card': 'Card', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
+    'pay.remaining': 'Remaining', 'pay.full': 'Full', 'pay.paid': 'Paid in full',
+    'pay.change': 'Change', 'pay.confirm': 'Confirm Order', 'pay.summary': 'Order Summary',
+    'pay.needFull': 'There is an outstanding balance. Please check the amounts.',
+    'done.title': 'Order Confirmed', 'done.sub': 'Your timer has started. Enjoy your time.',
+    'done.orderNo': 'Order No.', 'done.start': 'Start', 'done.end': 'Ends at',
+    'done.new': 'New Order', 'done.orders': 'Orders', 'done.remaining': 'Remaining',
+    'done.hint': 'Extend time, change the girl, or end early from Orders.',
+    'orders.revenue': 'Closed today',
+    'orders.title': 'Orders · Status', 'orders.all': 'All', 'orders.active': 'Active',
+    'orders.closed': 'Completed', 'orders.empty': 'No orders yet.',
+    'orders.edit': 'Edit', 'orders.early': 'End Early', 'orders.complete': 'Complete',
+    'orders.timeUp': 'Time up', 'orders.detail': 'Order Detail',
+    'status.active': 'Active', 'status.done': 'Completed', 'status.early': 'Ended early',
+    'status.queued': 'Queued',
+    'order.course': 'Course', 'order.options': 'Options', 'order.girls': 'Girls',
+    'order.payment': 'Payment', 'order.total': 'Total', 'order.duration': 'Duration',
+    'order.start': 'Start', 'order.end': 'Ends at', 'order.language': 'Language',
+    'order.girl': 'Girl', 'order.addon': 'Add-on',
+    'confirm.cancel': 'Cancel', 'confirm.ok': 'OK', 'action.delete': 'Delete',
+    'toast.girlNeeded': 'Please select a girl.', 'toast.girlTwo': 'A 2:1 course needs 2 girls.',
+    'toast.paidNeeded': 'Please fill the remaining balance.', 'toast.orderCreated': 'Order confirmed.',
+    'toast.updated': 'Saved.', 'toast.closed': 'Closed.', 'toast.deleted': 'Deleted.',
+    'toast.restored': 'Restored.', 'toast.badFile': 'Could not read that file.',
+    'toast.quota': 'Storage is full. Reduce photos or back up and clean up.',
+    'toast.photoAdded': 'Photo added.', 'toast.saved': 'Saved.',
+    'toast.selectCourse': 'Please choose a course first.',
+    'sync.ok': 'Synced', 'sync.saving': 'Saving', 'sync.offline': 'Offline',
+    'sync.connecting': 'Connecting', 'sync.local': 'This device', 'sync.done': 'Synced.',
+    'sync.last': 'Last sync', 'sync.hint': 'Tap to sync now',
+    'sync.localHint': 'Saved on this device only (sync off)'
+  },
+  ja: {
+    'app.tagline': 'プライベートスパ・ルームサービス',
+    'nav.orders': '注文一覧',
+    'step.1': 'コース選択', 'step.2': '女の子選択', 'step.3': 'お支払い',
+    'menu.title': 'コース選択', 'menu.desc': 'ご希望のコースと時間をお選びください。',
+    'menu.options': 'オプション', 'menu.total': '合計', 'menu.next': '女の子を選ぶ',
+    'menu.back': '戻る', 'menu.reset': 'リセット', 'menu.selected': '選択中', 'menu.best': '人気',
+    'menu.needs2': '女の子2人が必要', 'menu.noOptions': 'オプションはありません。',
+    'menu.empty': 'コースが登録されていません。',
+    'menu.course': 'コース', 'menu.addon': '追加',
+    'unit.min': '{n}分', 'unit.thb': '฿',
+    'girls.title': '女の子選択', 'girls.desc': 'ご一緒する女の子をお選びください。',
+    'girls.free': '待機中', 'girls.busy': '接客中', 'girls.remaining': '残り時間',
+    'girls.startsIn': '{t} 後開始', 'girls.queued': '予約待ち',
+    'girls.selected': '選択中の女の子', 'girls.none': 'まだ選択されていません',
+    'girls.pick1': '1人をお選びください', 'girls.pick2': '2人をお選びください（2:1コース）',
+    'girls.full': '2人とも選択済みです',
+    'pay.title': 'お支払い方法', 'pay.desc': 'お支払い方法と金額をご入力ください。',
+    'pay.recordOnly': '実際のお支払いはカウンターで行います。ここには記録のみ残します。',
+    'pay.cash': '現金', 'pay.card': 'カード', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
+    'pay.remaining': '残額', 'pay.full': '全額', 'pay.paid': '完納',
+    'pay.change': 'おつり', 'pay.confirm': '注文確定', 'pay.summary': 'ご注文内容',
+    'pay.needFull': '残額があります。金額をご確認ください。',
+    'done.title': 'ご注文を承りました', 'done.sub': 'タイマーが開始しました。ごゆっくりお過ごしください。',
+    'done.orderNo': '注文番号', 'done.start': '開始', 'done.end': '終了予定',
+    'done.new': '新しい注文', 'done.orders': '注文一覧', 'done.remaining': '残り時間',
+    'done.hint': '注文一覧から時間延長・女の子変更・早期終了ができます。',
+    'orders.revenue': '本日締め売上',
+    'orders.title': '注文一覧・状況', 'orders.all': 'すべて', 'orders.active': '進行中',
+    'orders.closed': '完了', 'orders.empty': '注文はありません。',
+    'orders.edit': '編集', 'orders.early': '早期終了', 'orders.complete': '完了',
+    'orders.timeUp': '時間終了', 'orders.detail': '注文詳細',
+    'status.active': '進行中', 'status.done': '完了', 'status.early': '早期終了',
+    'status.queued': '予約待ち',
+    'order.course': 'コース', 'order.options': 'オプション', 'order.girls': '女の子',
+    'order.payment': '支払い', 'order.total': '合計', 'order.duration': '時間',
+    'order.start': '開始', 'order.end': '終了予定', 'order.language': '言語',
+    'order.girl': '女の子', 'order.addon': '追加オプション',
+    'confirm.cancel': 'キャンセル', 'confirm.ok': 'OK', 'action.delete': '削除',
+    'toast.girlNeeded': '女の子をお選びください。', 'toast.girlTwo': '2:1コースは女の子2人の選択が必要です。',
+    'toast.paidNeeded': '残額を入力してください。', 'toast.orderCreated': '注文を確定しました。',
+    'toast.updated': '保存しました。', 'toast.closed': '締めました。', 'toast.deleted': '削除しました。',
+    'toast.restored': '復元しました。', 'toast.badFile': 'ファイルを読み込めません。',
+    'toast.quota': '保存容量が不足しています。写真を減らすかバックアップしてください。',
+    'toast.photoAdded': '写真を登録しました。', 'toast.saved': '保存しました。',
+    'toast.selectCourse': '先にコースをお選びください。',
+    'sync.ok': '同期済み', 'sync.saving': '保存中', 'sync.offline': 'オフライン',
+    'sync.connecting': '接続中', 'sync.local': 'この端末のみ', 'sync.done': '同期しました。',
+    'sync.last': '最終同期', 'sync.hint': 'タップで今すぐ同期',
+    'sync.localHint': 'この端末にのみ保存中（同期オフ）'
+  },
+  zh: {
+    'app.tagline': '私人水疗 · 房间服务',
+    'nav.orders': '订单列表',
+    'step.1': '选择套餐', 'step.2': '选择女孩', 'step.3': '支付',
+    'menu.title': '选择套餐', 'menu.desc': '请选择套餐和时间。',
+    'menu.options': '选项', 'menu.total': '合计', 'menu.next': '选择女孩',
+    'menu.back': '返回', 'menu.reset': '重置', 'menu.selected': '已选择', 'menu.best': '热门',
+    'menu.needs2': '需要2位女孩', 'menu.noOptions': '暂无选项。',
+    'menu.empty': '暂无套餐。',
+    'menu.course': '套餐', 'menu.addon': '加购',
+    'unit.min': '{n}分钟', 'unit.thb': '฿',
+    'girls.title': '选择女孩', 'girls.desc': '请选择为您服务的女孩。',
+    'girls.free': '空闲', 'girls.busy': '服务中', 'girls.remaining': '剩余时间',
+    'girls.startsIn': '{t} 后开始', 'girls.queued': '预约等待',
+    'girls.selected': '已选择的女孩', 'girls.none': '尚未选择',
+    'girls.pick1': '请选择1位女孩', 'girls.pick2': '请选择2位女孩（2:1套餐）',
+    'girls.full': '2位女孩已选好',
+    'pay.title': '选择支付方式', 'pay.desc': '请输入支付方式和金额。',
+    'pay.recordOnly': '实际付款在前台完成，此处仅作记录。',
+    'pay.cash': '现金', 'pay.card': '银行卡', 'pay.wechat': '微信支付', 'pay.alipay': '支付宝',
+    'pay.remaining': '剩余金额', 'pay.full': '全额', 'pay.paid': '已付清',
+    'pay.change': '找零', 'pay.confirm': '确认订单', 'pay.summary': '订单内容',
+    'pay.needFull': '还有未付金额，请检查支付金额。',
+    'done.title': '订单已确认', 'done.sub': '计时已开始，祝您愉快。',
+    'done.orderNo': '订单号', 'done.start': '开始', 'done.end': '预计结束',
+    'done.new': '新订单', 'done.orders': '订单列表', 'done.remaining': '剩余时间',
+    'done.hint': '可在订单列表中延长时间、更换女孩或提前结束。',
+    'orders.revenue': '今日已完成金额',
+    'orders.title': '订单列表 · 状态', 'orders.all': '全部', 'orders.active': '进行中',
+    'orders.closed': '已完成', 'orders.empty': '暂无订单。',
+    'orders.edit': '修改', 'orders.early': '提前结束', 'orders.complete': '完成',
+    'orders.timeUp': '时间到', 'orders.detail': '订单详情',
+    'status.active': '进行中', 'status.done': '已完成', 'status.early': '提前结束',
+    'status.queued': '预约等待',
+    'order.course': '套餐', 'order.options': '选项', 'order.girls': '女孩',
+    'order.payment': '支付', 'order.total': '合计', 'order.duration': '时间',
+    'order.start': '开始', 'order.end': '预计结束', 'order.language': '语言',
+    'order.girl': '女孩', 'order.addon': '加购选项',
+    'confirm.cancel': '取消', 'confirm.ok': '确定', 'action.delete': '删除',
+    'toast.girlNeeded': '请选择女孩。', 'toast.girlTwo': '2:1套餐需要选择2位女孩。',
+    'toast.paidNeeded': '请填写剩余金额。', 'toast.orderCreated': '订单已确认。',
+    'toast.updated': '已保存。', 'toast.closed': '已完成。', 'toast.deleted': '已删除。',
+    'toast.restored': '已恢复。', 'toast.badFile': '无法读取该文件。',
+    'toast.quota': '存储空间不足，请减少照片或先备份。',
+    'toast.photoAdded': '照片已添加。', 'toast.saved': '已保存。',
+    'toast.selectCourse': '请先选择套餐。',
+    'sync.ok': '已同步', 'sync.saving': '保存中', 'sync.offline': '离线',
+    'sync.connecting': '连接中', 'sync.local': '仅本机', 'sync.done': '已同步。',
+    'sync.last': '上次同步', 'sync.hint': '点击立即同步',
+    'sync.localHint': '仅保存在本机（同步已关闭）'
+  }
+};
+
+/* ------------------------------------------------------------- seed data */
+function seedData() {
+  const L = (ko, en, ja, zh) => ({ ko: ko, en: en, ja: ja, zh: zh });
+  return {
+    version: 1,
+    lang: 'ko',
+    settings: {
+      shopName: 'A1 Spa',
+      tagline: L('프라이빗 스파 · 룸 서비스', 'Private Spa · Room Service', 'プライベートスパ・ルームサービス', '私人水疗 · 房间服务'),
+      girlsLabel: L('아가씨', 'Girls', '女の子', '女孩')
+    },
+    sections: [
+      {
+        id: 'sec_std', name: L('스탠다드 룸', 'Standard Room', 'スタンダードルーム', '标准房'),
+        sub: L('샤워 · B2B · BJ', 'Shower · B2B · BJ', 'シャワー・B2B・フェラ', '洗澡 · B2B · 口交'),
+        art: 'bed', badge: ''
+      },
+      {
+        id: 'sec_nuru', name: L('일본식 누루매트', 'Standard B2B Nuru Mat', '日本式ヌルジェルマット', '中式气垫床nuru按摩'),
+        sub: L('누루젤 · 매트 플레이', 'Nuru gel · mat play', 'ヌルジェル・マットプレイ', 'nuru 凝胶 · 气垫床'),
+        art: 'mat', badge: 'best'
+      },
+      {
+        id: 'sec_jac', name: L('VIP 자쿠지 버블욕조룸', 'VIP Jacuzzi Room', 'VIP ジャグジールーム', 'VIP 按摩浴缸房'),
+        sub: L('자쿠지 · 버블욕조', 'Jacuzzi · bubble tub', 'ジャグジー・バブルバス', '按摩浴缸 · 泡泡浴'),
+        art: 'jacuzzi', badge: ''
+      },
+      {
+        id: 'sec_vipnuru', name: L('VIP 일본식 누루매트', 'VIP B2B Nuru Mat', 'VIP 日本式ヌルジェルマット', 'VIP 中式气垫床 nuru 按摩'),
+        sub: L('VIP 룸 · 누루젤 매트', 'VIP room · nuru gel mat', 'VIPルーム・ヌルジェルマット', 'VIP房 · nuru 气垫床'),
+        art: 'mat2', badge: 'best'
+      },
+      {
+        id: 'sec_3some', name: L('VIP 자쿠지 2대1 쓰리썸', 'VIP Jacuzzi Spa 2:1 3some', 'VIP ジャグジー 2:1 女の子2人', 'VIP 按摩浴缸房 2:1 双飞'),
+        sub: L('2S OK! · 여자 2명', '2S OK! · 2 girls', '2S OK! · 女の子2人', '2S OK! · 2位女孩'),
+        art: 'jacuzzi2', badge: 'best'
+      }
+    ],
+    items: [
+      {
+        id: 'std_hj', sectionId: 'sec_std', badge: '',
+        name: L('30분 핸플', '30min Handjob', '30分 手コキ', '30分钟 手交'),
+        desc: L('가볍게 즐기는 기본 코스', 'A light, simple session', '気軽に楽しむベーシックコース', '轻松基础套餐'),
+        requires2: false, addonId: '',
+        rows: [{ min: 30, shots: null, price: 2000 }]
+      },
+      {
+        id: 'std_full', sectionId: 'sec_std', badge: '',
+        name: L('샤워 + B2B + BJ + 연애', 'Shower + B2B + BJ + Full', 'シャワー + B2B + フェラ + フルサービス', '洗澡 + B2B + 口交 + 全面服务'),
+        desc: L('샤워부터 풀 서비스까지', 'Everything from shower to full service', 'シャワーからフルサービスまで', '从洗澡到全面服务的完整体验'),
+        requires2: false, addonId: '',
+        rows: [
+          { min: 40, shots: 1, price: 2400 },
+          { min: 60, shots: 1, price: 2600 },
+          { min: 60, shots: 2, price: 3600 },
+          { min: 90, shots: 1, price: 3200 },
+          { min: 90, shots: 2, price: 4200 }
+        ]
+      },
+      {
+        id: 'nuru_std', sectionId: 'sec_nuru', badge: '',
+        name: L('스탠다드 누루매트', 'Standard Nuru Mat', 'スタンダード ヌルジェルマット', '标准 nuru 气垫床'),
+        desc: L('B2B + 누루젤 매트 플레이', 'B2B + nuru gel mat play', 'B2B + ヌルジェルマットプレイ', 'B2B + nuru 凝胶气垫床'),
+        requires2: false, addonId: '',
+        rows: [
+          { min: 60, shots: 1, price: 3400 },
+          { min: 60, shots: 2, price: 4400 },
+          { min: 90, shots: 1, price: 4000 },
+          { min: 90, shots: 2, price: 5000 }
+        ]
+      },
+      {
+        id: 'vip_jac', sectionId: 'sec_jac', badge: '',
+        name: L('VIP 자쿠지 버블욕조', 'VIP Jacuzzi Bubble Tub', 'VIP ジャグジーバブルバス', 'VIP 按摩浴缸泡泡浴'),
+        desc: L('샤워 + B2B + BJ + 연애', 'Shower + B2B + BJ + Full', 'シャワー + B2B + フェラ + フルサービス', '洗澡 + B2B + 口交 + 全面服务'),
+        requires2: false, addonId: '',
+        rows: [
+          { min: 60, shots: 1, price: 3000 },
+          { min: 60, shots: 2, price: 4000 },
+          { min: 90, shots: 1, price: 3800 },
+          { min: 90, shots: 2, price: 4800 }
+        ]
+      },
+      {
+        id: 'vip_nuru', sectionId: 'sec_vipnuru', badge: '',
+        name: L('VIP 누루매트', 'VIP Nuru Mat', 'VIP ヌルジェルマット', 'VIP nuru 气垫床'),
+        desc: L('VIP 룸 + 누루젤 매트 플레이', 'VIP room + nuru gel mat play', 'VIPルーム + ヌルジェルマットプレイ', 'VIP房 + nuru 凝胶气垫床'),
+        requires2: false, addonId: '',
+        rows: [
+          { min: 60, shots: 1, price: 3800 },
+          { min: 60, shots: 2, price: 4800 },
+          { min: 90, shots: 1, price: 4600 },
+          { min: 90, shots: 2, price: 5600 }
+        ]
+      },
+      {
+        id: 'vip_3some', sectionId: 'sec_3some', badge: '',
+        name: L('VIP 자쿠지 2대1 쓰리썸', 'VIP Jacuzzi 2:1 3some', 'VIP ジャグジー 2:1 3P', 'VIP 按摩浴缸 2:1 双飞'),
+        desc: L('여자 2명 · 2S OK!', 'Two girls · 2S OK!', '女の子2人・2S OK!', '2位女孩 · 2S OK!'),
+        requires2: true, addonId: 'opt_3some_nuru',
+        rows: [
+          { min: 60, shots: null, price: 6500 },
+          { min: 90, shots: null, price: 7500 }
+        ]
+      }
+    ],
+    options: [
+      { id: 'opt_stocking', name: L('스타킹', 'Stocking', 'ストッキング', '丝袜'), price: 300, addon: false },
+      { id: 'opt_anal', name: L('Anal', 'Anal', 'アナル', '后入'), price: 1000, addon: false },
+      { id: 'opt_couple', name: L('Couple', 'Couple', 'カップル', '情侣'), price: 1000, addon: false },
+      { id: 'opt_cosplay', name: L('코스프레', 'Cosplay', 'コスプレ', '角色扮演'), price: 500, addon: false },
+      { id: 'opt_3some_nuru', name: L('VIP 쓰리썸 누루매트', 'VIP 3some Nuru Mat', 'VIP 3P ヌルジェルマット', 'VIP 双飞 nuru 气垫床'), price: 1000, addon: true }
+    ],
+    girls: [
+      { id: 'g1', name: 'Mina', photo: null, hue: 332 },
+      { id: 'g2', name: 'Nana', photo: null, hue: 18 },
+      { id: 'g3', name: 'Ploy', photo: null, hue: 168 },
+      { id: 'g4', name: 'Fah', photo: null, hue: 265 },
+      { id: 'g5', name: 'Aom', photo: null, hue: 205 },
+      { id: 'g6', name: 'Jin', photo: null, hue: 88 }
+    ],
+    orders: [],
+    seq: 1
+  };
+}
+
+/* customer-facing labels of menu / order data */
+function tr(obj) {
+  if (!obj) return '';
+  if (typeof obj === 'string') return obj;
+  return obj[S.lang] || obj.ko || obj.en || '';
+}
+function t(key) {
+  const pack = T[S.lang] || T.ko;
+  return (pack[key] !== undefined ? pack[key] : (T.ko[key] !== undefined ? T.ko[key] : key));
+}
+function durLabel(min) {
+  return t('unit.min').replace('{n}', String(min));
+}
+
+
+/* ==========================================================================
+   Core: state, storage, formatting, timers, modal & confirm helpers
+   ========================================================================== */
+const STORE_KEY = 'spa_order_pos_v1';
+let S = null;
+let D = null;               /* draft order in progress */
+let VIEW = 'menu';          /* menu | girls | pay | done */
+let LAST_ORDER_ID = '';
+let ORDERS_FILTER = 'active';
+let ADMIN_TAB = 'menu';
+
+/* ------------------------------------------------------------------ state */
+function deepMerge(base, over) {
+  if (Array.isArray(base)) return Array.isArray(over) ? over : base;
+  if (base && typeof base === 'object') {
+    if (!over || typeof over !== 'object') return base;
+    const out = {};
+    Object.keys(base).forEach(function (k) { out[k] = deepMerge(base[k], over[k]); });
+    Object.keys(over).forEach(function (k) { if (!(k in out)) out[k] = over[k]; });
+    return out;
+  }
+  return (over === undefined || over === null) ? base : over;
+}
+
+function loadState() {
+  const seed = seedData();
+  let raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
+  if (!raw) { S = seed; return; }
+  try {
+    const parsed = JSON.parse(raw);
+    S = deepMerge(seed, parsed);
+    if (!Array.isArray(S.orders)) S.orders = [];
+    if (!S.seq) S.seq = (S.orders.length + 1);
+  } catch (e) {
+    S = seed;
+  }
+}
+
+let saveTimer = null;
+function save(silent) {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
+    if (typeof syncAfterSave === 'function') syncAfterSave(silent === true);
+    return true;
+  } catch (e) {
+    toast(t('toast.quota'), 'err');
+    return false;
+  }
+}
+function saveSoon() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () { saveTimer = null; save(true); }, 250);
+}
+
+/* ------------------------------------------------------------- formatting */
+function fmt(n) {
+  const v = Math.round(Number(n) || 0);
+  return v.toLocaleString('en-US');
+}
+function money(n) { return '฿' + fmt(n); }
+function numOr(v, d) { const n = Number(v); return isFinite(n) ? n : (d || 0); }
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function fmtClock(ts) {
+  const d = new Date(ts);
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function fmtClockSec(ts) {
+  const d = new Date(ts);
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+function fmtDay(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function fmtDur(ms) {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return h + ':' + pad2(m) + ':' + pad2(s);
+  return pad2(m) + ':' + pad2(s);
+}
+function esc(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function orderNo(o) { return '#' + String(o.no).padStart(3, '0'); }
+function orderNoPad(n) { return '#' + String(n).padStart(3, '0'); }
+function langFlag(code) {
+  if (!T[code]) return '';
+  return '<img class="flag flag-s" src="' + flagSVG(code) + '" alt="">';
+}
+function langLabel(code) {
+  const l = LANGS.filter(function (x) { return x.code === code; })[0];
+  return l ? l.label : code;
+}
+
+/* ---------------------------------------------------------------- lookups */
+function getItem(id) {
+  for (let i = 0; i < S.items.length; i++) if (S.items[i].id === id) return S.items[i];
+  return null;
+}
+function getSection(id) {
+  for (let i = 0; i < S.sections.length; i++) if (S.sections[i].id === id) return S.sections[i];
+  return null;
+}
+function getOption(id) {
+  for (let i = 0; i < S.options.length; i++) if (S.options[i].id === id) return S.options[i];
+  return null;
+}
+function getGirl(id) {
+  for (let i = 0; i < S.girls.length; i++) if (S.girls[i].id === id) return S.girls[i];
+  return null;
+}
+function getOrder(id) {
+  for (let i = 0; i < S.orders.length; i++) if (S.orders[i].id === id) return S.orders[i];
+  return null;
+}
+function girlIndex(gid) {
+  for (let i = 0; i < S.girls.length; i++) if (S.girls[i].id === gid) return i;
+  return -1;
+}
+function girlNumber(gid) {
+  const i = girlIndex(gid);
+  return i < 0 ? '--' : pad2(i + 1);
+}
+
+/* ------------------------------------------------------- girl availability */
+function entryActive(e, at) { return e.startAt <= at && e.endAt > at; }
+
+function girlBusyUntil(gid, at) {
+  at = at || Date.now();
+  let until = 0;
+  S.orders.forEach(function (o) {
+    if (o.status !== 'active') return;
+    (o.girls || []).forEach(function (e) {
+      if (e.id === gid && entryActive(e, at) && e.endAt > until) until = e.endAt;
+    });
+  });
+  return until;
+}
+function girlNextStart(gid, at) {
+  at = at || Date.now();
+  let next = 0;
+  S.orders.forEach(function (o) {
+    if (o.status !== 'active') return;
+    (o.girls || []).forEach(function (e) {
+      if (e.id === gid && e.startAt > at && (!next || e.startAt < next)) next = e.startAt;
+    });
+  });
+  return next;
+}
+/* earliest moment this girl could start a new session (stacks after all bookings) */
+function girlFreeAt(gid, at) {
+  at = at || Date.now();
+  let free = at;
+  S.orders.forEach(function (o) {
+    if (o.status !== 'active') return;
+    (o.girls || []).forEach(function (e) {
+      if (e.id === gid && e.endAt > free) free = e.endAt;
+    });
+  });
+  return free;
+}
+function orderEnd(o) {
+  let end = 0;
+  (o.girls || []).forEach(function (e) { if (e.endAt > end) end = e.endAt; });
+  return end;
+}
+function orderStart(o) {
+  let st = Infinity;
+  (o.girls || []).forEach(function (e) { if (e.startAt < st) st = e.startAt; });
+  if (!isFinite(st)) st = o.createdAt;
+  return st;
+}
+function orderRemain(o) {
+  if (o.status !== 'active') return 0;
+  return Math.max(0, orderEnd(o) - Date.now());
+}
+function orderIsQueued(o) {
+  return o.status === 'active' && orderStart(o) > Date.now() + 500;
+}
+function activeOrders() {
+  return S.orders.filter(function (o) { return o.status === 'active'; });
+}
+function orderTotal(o) {
+  if (o.status !== 'active' && o.charged !== undefined && o.charged !== null) return o.charged;
+  return o.total;
+}
+
+/* ------------------------------------------------------------------ draft */
+function newDraft() {
+  return {
+    itemId: '', rowIdx: 0, optIds: [], addon: false,
+    girlIds: [], payments: { cash: '', card: '', wechat: '', alipay: '' }
+  };
+}
+function draftItem() { return D ? getItem(D.itemId) : null; }
+function draftRow() {
+  const it = draftItem();
+  if (!it || !it.rows.length) return null;
+  return it.rows[Math.min(D.rowIdx, it.rows.length - 1)];
+}
+function draftBase() {
+  const r = draftRow();
+  return r ? numOr(r.price) : 0;
+}
+function draftOptionsTotal() {
+  let sum = 0;
+  D.optIds.forEach(function (id) { const o = getOption(id); if (o) sum += numOr(o.price); });
+  if (D.addon && draftItem() && draftItem().addonId) {
+    const a = getOption(draftItem().addonId);
+    if (a) sum += numOr(a.price);
+  }
+  return sum;
+}
+function draftTotal() { return draftBase() + draftOptionsTotal(); }
+function draftMinutes() { const r = draftRow(); return r ? numOr(r.min, 60) : 60; }
+function draftPaid() {
+  const p = D.payments;
+  return numOr(p.cash) + numOr(p.card) + numOr(p.wechat) + numOr(p.alipay);
+}
+function draftRemain() { return draftTotal() - draftPaid(); }
+
+/* --------------------------------------------------------------- graphics */
+function icon(name, size) {
+  const sz = size || 16;
+  const paths = {
+    receipt: '<path d="M5 2.5h11v15l-2.2-1.6L11.6 17l-2.3-1.6L7 17l-2-1.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'
+      + '<path d="M8 6.5h5M8 9.5h5M8 12.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+    gear: '<circle cx="10" cy="10" r="2.9" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+      + '<path d="M10 1.9v2.2M10 15.9v2.2M1.9 10h2.2M15.9 10h2.2M4.3 4.3l1.6 1.6M14.1 14.1l1.6 1.6M15.7 4.3l-1.6 1.6M5.9 14.1l-1.6 1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+    spark: '<path d="M10 2.5l1.9 5.1 5.1 1.9-5.1 1.9L10 16.5l-1.9-5.1L3 9.5l5.1-1.9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+    clock: '<circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 5.6V10l3 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+    check: '<path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+  };
+  return '<svg class="ic" width="' + sz + '" height="' + sz + '" viewBox="0 0 20 20" aria-hidden="true">' + (paths[name] || '') + '</svg>';
+}
+
+function artIcon(kind) {
+  const ac = 'rgba(255,255,255,.9)';
+  const soft = 'rgba(255,255,255,.16)';
+  const open = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">';
+  if (kind === 'bed') {
+    return open
+      + '<rect x="10" y="26" width="10" height="56" rx="5" fill="' + ac + '" opacity=".8"/>'
+      + '<rect x="18" y="44" width="72" height="22" rx="7" fill="' + ac + '" opacity=".92"/>'
+      + '<rect x="18" y="66" width="72" height="10" rx="4" fill="' + ac + '" opacity=".34"/>'
+      + '<rect x="24" y="35" width="26" height="11" rx="5.5" fill="' + ac + '"/>'
+      + '<rect x="18" y="56" width="72" height="6" fill="#e3b478" opacity=".9"/>'
+      + '<path d="M24 80v5M84 80v5" stroke="' + ac + '" stroke-width="2" stroke-linecap="round" opacity=".55"/>'
+      + '<path d="M8 90h84" stroke="' + ac + '" stroke-width="1.4" opacity=".18"/>'
+      + '</svg>';
+  }
+  if (kind === 'mat' || kind === 'mat2') {
+    return open
+      + '<rect x="14" y="36" width="72" height="42" rx="12" fill="' + ac + '" opacity=".14"/>'
+      + '<rect x="14" y="36" width="72" height="42" rx="12" fill="none" stroke="' + ac + '" stroke-width="2.2" opacity=".9"/>'
+      + '<path d="M22 48c6-4 12 4 18 0s12 4 18 0 12 4 18 0 8 2 10 0" fill="none" stroke="' + ac + '" stroke-width="1.8" opacity=".6"/>'
+      + '<path d="M22 58c6-4 12 4 18 0s12 4 18 0 12 4 18 0 8 2 10 0" fill="none" stroke="' + ac + '" stroke-width="1.8" opacity=".5"/>'
+      + '<path d="M22 68c6-4 12 4 18 0s12 4 18 0 12 4 18 0 8 2 10 0" fill="none" stroke="' + ac + '" stroke-width="1.8" opacity=".4"/>'
+      + '<circle cx="74" cy="26" r="2.6" fill="' + ac + '" opacity=".7"/>'
+      + '<circle cx="32" cy="24" r="1.8" fill="' + ac + '" opacity=".5"/>'
+      + '<circle cx="46" cy="19" r="1.4" fill="' + ac + '" opacity=".4"/>'
+      + '</svg>';
+  }
+  return open
+    + '<rect x="12" y="44" width="76" height="34" rx="15" fill="' + ac + '" opacity=".14"/>'
+    + '<rect x="12" y="44" width="76" height="34" rx="15" fill="none" stroke="' + ac + '" stroke-width="2.2" opacity=".9"/>'
+    + '<ellipse cx="50" cy="52" rx="30" ry="5" fill="' + ac + '" opacity=".3"/>'
+    + '<circle cx="34" cy="53" r="3.4" fill="none" stroke="' + ac + '" stroke-width="1.6" opacity=".85"/>'
+    + '<circle cx="50" cy="49" r="2.4" fill="none" stroke="' + ac + '" stroke-width="1.6" opacity=".75"/>'
+    + '<circle cx="66" cy="53" r="4" fill="none" stroke="' + ac + '" stroke-width="1.6" opacity=".8"/>'
+    + '<path d="M18 70h64" stroke="' + ac + '" stroke-width="1.8" opacity=".5"/>'
+    + (kind === 'jacuzzi2'
+      ? '<circle cx="40" cy="24" r="6.5" fill="' + ac + '" opacity=".35"/><circle cx="60" cy="24" r="6.5" fill="' + ac + '" opacity=".35"/>'
+      : '<circle cx="50" cy="22" r="7" fill="' + ac + '" opacity=".3"/>')
+    + '<circle cx="50" cy="22" r="13" fill="' + ac + '" opacity=".08"/>'
+    + '</svg>';
+}
+
+function avatarSVG(hue, name, size) {
+  size = size || 400;
+  const h = numOr(hue, 320);
+  const initials = String(name || '?').trim().slice(0, 2).toUpperCase();
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 200 200">'
+    + '<defs>'
+    + '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
+    + '<stop offset="0" stop-color="hsl(' + h + ',26%,22%)"/><stop offset="1" stop-color="hsl(' + ((h + 30) % 360) + ',24%,11%)"/>'
+    + '</linearGradient>'
+    + '<linearGradient id="sil" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" stop-color="hsl(' + h + ',38%,76%)"/><stop offset="1" stop-color="hsl(' + h + ',30%,52%)"/>'
+    + '</linearGradient>'
+    + '<linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" stop-color="hsl(' + h + ',24%,16%)"/><stop offset="1" stop-color="hsl(' + h + ',22%,9%)"/>'
+    + '</linearGradient>'
+    + '<radialGradient id="spot" cx="50%" cy="18%" r="65%"><stop offset="0" stop-color="hsl(' + h + ',55%,55%)" stop-opacity=".35"/><stop offset="1" stop-color="hsl(' + h + ',55%,40%)" stop-opacity="0"/></radialGradient>'
+    + '</defs>'
+    + '<rect width="200" height="200" fill="url(#bg)"/>'
+    + '<rect width="200" height="200" fill="url(#spot)"/>'
+    + '<circle cx="100" cy="104" r="70" fill="rgba(255,255,255,.045)" stroke="rgba(255,255,255,.13)" stroke-width="1.2"/>'
+    + '<path d="M30 200c0-34 30-54 70-54s70 20 70 54z" fill="url(#sil)" opacity=".95"/>'
+    + '<path d="M88 132h24v22H88z" fill="hsl(' + h + ',32%,62%)"/>'
+    + '<ellipse cx="100" cy="98" rx="26" ry="31" fill="url(#sil)"/>'
+    + '<path d="M73 100c-3-32 13-46 27-46s30 14 27 46c0 0-3-20-27-20s-27 20-27 20z" fill="url(#hair)"/>'
+    + '<path d="M74 94c-8 22-9 42-3 54l12-5c-5-14-5-33-2-45zM126 94c8 22 9 42 3 54l-12-5c5-14 5-33 2-45z" fill="url(#hair)"/>'
+    + '<path d="M52 200c4-22 22-38 48-40-20 8-30 22-32 40z" fill="rgba(255,255,255,.06)"/>'
+    + '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function girlPhoto(g) {
+  if (g && g.photo) return g.photo;
+  return avatarSVG(g ? g.hue : 320, g ? g.name : '?', 400);
+}
+
+/* ------------------------------------------------------------------ toast */
+function toast(msg, kind) {
+  const wrap = document.getElementById('toastWrap');
+  if (!wrap) return;
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(function () {
+    el.style.transition = 'opacity .25s';
+    el.style.opacity = '0';
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
+  }, 2600);
+}
+
+/* ------------------------------------------------------------------ modal */
+function openModal(html, cls) {
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = '<div class="modal-back" data-action="close-modal"></div><div class="modal' + (cls ? ' ' + cls : '') + '">' + html + '</div>';
+  root.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  const root = document.getElementById('modalRoot');
+  root.classList.remove('open');
+  root.innerHTML = '';
+  document.body.style.overflow = '';
+  if (typeof syncAfterModalClose === 'function') syncAfterModalClose();
+}
+function modalOpen() {
+  return document.getElementById('modalRoot').classList.contains('open');
+}
+
+function confirmBox(opt) {
+  return new Promise(function (resolve) {
+    const root = document.getElementById('confirmRoot');
+    const inputHtml = opt.input
+      ? '<div class="field" style="margin-top:12px"><label>' + esc(opt.input.label) + '</label>'
+        + '<input class="input" id="cfInput" type="' + (opt.input.type || 'text') + '" value="' + esc(opt.input.value === undefined ? '' : opt.input.value) + '"'
+        + (opt.input.min !== undefined ? ' min="' + opt.input.min + '"' : '')
+        + (opt.input.step !== undefined ? ' step="' + opt.input.step + '"' : '') + '>'
+        + (opt.input.hint ? '<div class="hint">' + esc(opt.input.hint) + '</div>' : '') + '</div>'
+      : '';
+    root.innerHTML = '<div class="confirm-back" data-cf="0"></div>'
+      + '<div class="confirm-box" role="dialog" aria-modal="true">'
+      + '<div class="confirm-title">' + esc(opt.title || '') + '</div>'
+      + '<div class="confirm-msg">' + esc(opt.msg || '') + '</div>'
+      + inputHtml
+      + '<div class="confirm-actions">'
+      + '<button class="btn" data-cf="0">' + esc(opt.cancel || t('confirm.cancel')) + '</button>'
+      + '<button class="btn ' + (opt.danger ? 'btn-danger' : 'btn-primary') + '" data-cf="1">' + esc(opt.ok || t('confirm.ok')) + '</button>'
+      + '</div></div>';
+    root.classList.add('open');
+    function done(val) {
+      root.classList.remove('open');
+      root.innerHTML = '';
+      resolve(val);
+    }
+    root.querySelectorAll('[data-cf]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.getAttribute('data-cf') === '1') {
+          const inp = document.getElementById('cfInput');
+          done({ ok: true, value: inp ? inp.value : null });
+        } else done(null);
+      });
+    });
+    const inp = document.getElementById('cfInput');
+    if (inp) { inp.focus(); inp.select(); }
+  });
+}
+
+/* ------------------------------------------------------------ tick engine */
+let lastStatusSig = '';
+function statusSignature() {
+  const now = Date.now();
+  const parts = [];
+  S.orders.forEach(function (o) {
+    if (o.status !== 'active') return;
+    const rem = orderEnd(o) - now;
+    parts.push(o.id + ':' + (rem > 0 ? '1' : '0') + ':' + (orderStart(o) > now ? 'q' : 'a'));
+    (o.girls || []).forEach(function (e) { parts.push(e.id + (e.endAt > now ? '1' : '0')); });
+  });
+  return parts.join('|');
+}
+function tick() {
+  const now = Date.now();
+  document.querySelectorAll('[data-rem]').forEach(function (el) {
+    const o = getOrder(el.getAttribute('data-rem'));
+    if (!o) return;
+    if (o.status !== 'active') { el.textContent = fmtClock(orderEnd(o)); return; }
+    const rem = Math.max(0, orderEnd(o) - now);
+    el.textContent = fmtDur(rem);
+    el.classList.toggle('up', rem <= 0);
+  });
+  document.querySelectorAll('[data-rem-inline]').forEach(function (el) {
+    const o = getOrder(el.getAttribute('data-rem-inline'));
+    if (!o) return;
+    if (o.status !== 'active') { el.textContent = t('status.done'); return; }
+    if (orderStart(o) > now) { el.textContent = t('girls.startsIn').replace('{t}', fmtDur(orderStart(o) - now)); return; }
+    const rem = Math.max(0, orderEnd(o) - now);
+    el.textContent = (rem <= 0 ? t('orders.timeUp') : fmtDur(rem));
+    el.classList.toggle('up', rem <= 0);
+  });
+  document.querySelectorAll('[data-grem]').forEach(function (el) {
+    const gid = el.getAttribute('data-grem');
+    const until = girlBusyUntil(gid, now);
+    if (until > now) { el.textContent = fmtDur(until - now); }
+    else { el.textContent = t('girls.free'); }
+  });
+  document.querySelectorAll('[data-otrem]').forEach(function (el) {
+    const parts = el.getAttribute('data-otrem').split('|');
+    const o = getOrder(parts[0]);
+    if (!o) return;
+    let entry = null;
+    (o.girls || []).forEach(function (e) { if (e.id === parts[1]) entry = e; });
+    if (!entry || o.status !== 'active') return;
+    const rem = Math.max(0, entry.endAt - now);
+    if (entry.startAt > now) el.textContent = fmtDur(entry.startAt - now) + ' ' + t('girls.queued');
+    else el.textContent = rem <= 0 ? t('orders.timeUp') : fmtDur(rem);
+    el.classList.toggle('up', rem <= 0 && entry.startAt <= now);
+  });
+  document.querySelectorAll('[data-gstate]').forEach(function (el) {
+    const gid = el.getAttribute('data-gstate');
+    const until = girlBusyUntil(gid, now);
+    const busy = until > now;
+    el.className = 'girl-state ' + (busy ? 'state-busy' : 'state-free');
+    el.innerHTML = '<span class="dot"></span>' + (busy ? esc(t('girls.busy')) + ' · ' + fmtDur(until - now) : esc(t('girls.free')));
+  });
+  const sig = statusSignature();
+  if (sig !== lastStatusSig) {
+    lastStatusSig = sig;
+    updateBadge();
+    if (modalOpen() && document.getElementById('ordersBody')) renderOrdersBody();
+    if (modalOpen() && document.getElementById('orderDetailBody')) refreshOrderDetail();
+    if (VIEW === 'girls') renderView();
+    if (VIEW === 'done') renderView();
+  }
+}
+function updateBadge() {
+  const b = document.getElementById('ordersBadge');
+  if (b) b.textContent = String(activeOrders().length);
+}
+
+
+/* ==========================================================================
+   Customer-facing views: menu -> girls -> payment -> confirmation
+   ========================================================================== */
+function renderHeader() {
+  document.getElementById('shopName').textContent = S.settings.shopName || 'A1 Spa';
+  document.getElementById('shopTagline').textContent = tr(S.settings.tagline) || t('app.tagline');
+  document.documentElement.lang = S.lang === 'zh' ? 'zh-CN' : (S.lang === 'ja' ? 'ja' : (S.lang === 'en' ? 'en' : 'ko'));
+  const bar = document.getElementById('langBar');
+  bar.innerHTML = LANGS.map(function (l) {
+    return '<button class="lang-btn' + (l.code === S.lang ? ' active' : '') + '" data-lang="' + l.code + '"'
+      + ' aria-pressed="' + (l.code === S.lang ? 'true' : 'false') + '">'
+      + '<img class="flag" src="' + flagSVG(l.code) + '" alt="">'
+      + '<span class="lang-full">' + esc(l.label) + '</span><span class="lang-short">' + l.code.toUpperCase() + '</span></button>';
+  }).join('');
+  const ol = document.querySelector('.orders-btn .orders-label');
+  if (ol) ol.textContent = t('nav.orders');
+  const oi = document.getElementById('ordersIcon');
+  if (oi) oi.innerHTML = icon('receipt', 16);
+  const ai = document.getElementById('adminIcon');
+  if (ai) ai.innerHTML = icon('gear', 17);
+  if (typeof renderSyncBadge === 'function') renderSyncBadge();
+  updateBadge();
+}
+
+function stepperHTML(step) {
+  const steps = [
+    { n: 1, key: 'step.1', id: 'menu' },
+    { n: 2, key: 'step.2', id: 'girls' },
+    { n: 3, key: 'step.3', id: 'pay' }
+  ];
+  const idx = { menu: 0, girls: 1, pay: 2 }[step];
+  let out = '';
+  steps.forEach(function (s, i) {
+    if (i) out += '<div class="step-sep"></div>';
+    const cls = i === idx ? 'active' : (i < idx ? 'done' : '');
+    out += '<div class="step ' + cls + '"><span class="step-num">' + (i < idx ? '✓' : s.n) + '</span>'
+      + '<span class="step-label">' + esc(t(s.key)) + '</span></div>';
+  });
+  return '<div class="stepper">' + out + '</div>';
+}
+
+function cartHTML(step) {
+  const it = draftItem();
+  const row = draftRow();
+  let kicker = t('step.' + (step === 'menu' ? 1 : step === 'girls' ? 2 : 3));
+  let main = '';
+  if (step === 'menu') {
+    main = it ? esc(tr(it.name)) + (row ? '<span class="sep">·</span>' + esc(durLabel(row.min)) + (row.shots ? ' · ' + row.shots + 'S' : '') : '')
+      : '<span style="color:var(--muted)">' + esc(t('menu.desc')) + '</span>';
+  } else if (step === 'girls') {
+    const names = D.girlIds.map(function (id) { const g = getGirl(id); return g ? g.name : ''; }).filter(Boolean);
+    main = names.length ? esc(names.join(' · ')) : '<span style="color:var(--muted)">' + esc(t('girls.none')) + '</span>';
+  } else {
+    const parts = [];
+    if (numOr(D.payments.cash)) parts.push(t('pay.cash') + ' ' + money(D.payments.cash));
+    if (numOr(D.payments.card)) parts.push(t('pay.card') + ' ' + money(D.payments.card));
+    if (numOr(D.payments.wechat)) parts.push(t('pay.wechat') + ' ' + money(D.payments.wechat));
+    if (numOr(D.payments.alipay)) parts.push(t('pay.alipay') + ' ' + money(D.payments.alipay));
+    main = parts.length ? esc(parts.join(' · ')) : '<span style="color:var(--muted)">' + esc(t('pay.desc')) + '</span>';
+  }
+  const total = draftTotal();
+  let actions = '';
+  if (step === 'menu') {
+    actions = '<button class="btn btn-sm" data-action="reset-draft">' + esc(t('menu.reset')) + '</button>'
+      + '<button class="btn btn-primary" data-action="next" ' + (it ? '' : 'disabled') + '>' + esc(t('menu.next')) + ' →</button>';
+  } else if (step === 'girls') {
+    actions = '<button class="btn" data-action="back-step">← ' + esc(t('menu.back')) + '</button>'
+      + '<button class="btn btn-primary" data-action="to-pay">' + esc(t('step.3')) + ' →</button>';
+  } else {
+    actions = '<button class="btn" data-action="back-step">← ' + esc(t('menu.back')) + '</button>'
+      + '<button class="btn btn-primary" data-action="confirm-order" id="cartConfirm">' + esc(t('pay.confirm')) + '</button>';
+  }
+  return '<div class="cart-bar"><div class="cart-inner">'
+    + '<div class="cart-info"><div class="cart-kicker">' + esc(kicker) + '</div><div class="cart-main">' + main + '</div></div>'
+    + '<div class="cart-total"><div class="k">' + esc(t('menu.total')) + '</div><div class="v">' + money(total) + '</div></div>'
+    + '<div class="cart-actions">' + actions + '</div></div></div>';
+}
+
+/* -------------------------------------------------------------- menu view */
+function itemCardHTML(it, sec) {
+  const sel = D.itemId === it.id;
+  const rows = it.rows.map(function (r, i) {
+    const active = sel && D.rowIdx === i;
+    return '<button class="price-chip' + (active ? ' active' : '') + '" data-item-row="' + it.id + ':' + i + '">'
+      + '<span class="dur">' + esc(durLabel(r.min)) + (r.shots ? ' · ' + r.shots + 'S' : '') + '</span>'
+      + '<span class="thb">' + money(r.price) + '</span></button>';
+  }).join('');
+  let addon = '';
+  if (it.addonId) {
+    const a = getOption(it.addonId);
+    if (a) {
+      addon = '<label class="addon-row" data-addon-wrap>' +
+        '<input type="checkbox" data-addon="1" ' + (sel && D.addon ? 'checked' : '') + ' ' + (sel ? '' : 'disabled') + '>' +
+        '<span>' + esc(t('menu.addon')) + ' · ' + esc(tr(a.name)) + '</span>' +
+        '<span class="thb">+' + money(a.price) + '</span></label>';
+    }
+  }
+  return '<div class="item-card' + (sel ? ' selected' : '') + '" data-item="' + it.id + '" role="button" tabindex="0" aria-pressed="' + (sel ? 'true' : 'false') + '">'
+    + '<div class="item-art art-' + sec.art + '">' + artIcon(sec.art) + '</div>'
+    + '<div class="item-body">'
+    + '<div class="item-top"><div class="item-name">' + esc(tr(it.name)) + '</div>'
+    + (it.badge ? '<span class="item-badge ' + (it.badge === 'best' ? '' : 'gold') + '">' + esc(t('menu.best')) + '</span>' : '')
+    + '</div>'
+    + '<div class="item-desc">' + esc(tr(it.desc)) + '</div>'
+    + (it.requires2 ? '<div class="item-needs">✦ ' + esc(t('menu.needs2')) + '</div>' : '')
+    + '<div class="price-rows">' + rows + '</div>'
+    + addon
+    + '</div></div>';
+}
+
+function menuSummaryHTML() {
+  const it = draftItem();
+  const row = draftRow();
+  const lines = [];
+  if (it && row) {
+    lines.push([tr(it.name) + ' · ' + durLabel(row.min) + (row.shots ? ' · ' + row.shots + 'S' : ''), money(row.price)]);
+    D.optIds.forEach(function (id) {
+      const o = getOption(id); if (o) lines.push([tr(o.name), money(o.price)]);
+    });
+    if (D.addon && it.addonId) {
+      const a = getOption(it.addonId); if (a) lines.push([tr(a.name), money(a.price)]);
+    }
+  }
+  let body = lines.length
+    ? lines.map(function (l) {
+      return '<div class="sum-line"><dt>' + esc(l[0]) + '</dt><dd>' + l[1] + '</dd></div>';
+    }).join('')
+    : '<div class="empty-note">' + esc(t('menu.desc')) + '</div>';
+  return '<div class="panel sum-card"><div class="panel-head"><div class="panel-title">' + esc(t('pay.summary')) + '</div></div>'
+    + '<dl>' + body + '</dl>'
+    + '<div class="sum-total"><span class="sum-total-label">' + esc(t('menu.total')) + '</span>'
+    + '<span class="sum-total-value">' + money(draftTotal()) + '</span></div></div>';
+}
+
+function optionsPanelHTML() {
+  const opts = S.options.filter(function (o) { return !o.addon; });
+  const rows = opts.map(function (o) {
+    const on = D.optIds.indexOf(o.id) >= 0;
+    return '<label class="opt-row' + (on ? ' on' : '') + '"><input type="checkbox" data-opt="' + o.id + '" ' + (on ? 'checked' : '') + '>'
+      + '<span class="opt-name">' + esc(tr(o.name)) + '</span>'
+      + '<span class="opt-price">+' + money(o.price) + '</span></label>';
+  }).join('');
+  return '<div class="panel"><div class="panel-head"><div class="panel-title">✦ ' + esc(t('menu.options')) + '</div>'
+    + '<div class="panel-count">' + D.optIds.length + '</div></div>'
+    + '<div class="panel-body">' + (rows || '<div class="empty-note">' + esc(t('menu.noOptions')) + '</div>') + '</div></div>';
+}
+
+function buildMenu() {
+  let html = stepperHTML('menu') + '<div class="view" style="padding:0"><section class="step-body">'
+    + '<div class="step-head"><h1 class="step-title">' + esc(t('menu.title')) + '</h1>'
+    + '<p class="step-desc">' + esc(t('menu.desc')) + '</p></div>';
+
+  const blocks = [];
+  S.sections.forEach(function (sec) {
+    const items = S.items.filter(function (i) { return i.sectionId === sec.id; });
+    if (!items.length) return;
+    const cards = items.map(function (it) { return itemCardHTML(it, sec); }).join('');
+    blocks.push('<div class="section-block"><div class="section-head">'
+      + '<div class="section-name">' + esc(tr(sec.name)) + '</div>'
+      + (sec.badge === 'best' ? '<span class="section-badge">' + esc(t('menu.best')) + '</span>' : '')
+      + '<div class="section-sub">' + esc(tr(sec.sub)) + '</div></div>'
+      + '<div class="item-grid' + (items.length > 1 ? ' two' : '') + '">' + cards + '</div></div>');
+  });
+
+  if (!blocks.length) blocks.push('<div class="orders-empty">' + esc(t('menu.empty')) + '</div>');
+  html += '<div class="menu-layout"><div class="menu-main">' + blocks.join('') + '</div>'
+    + '<aside class="side">' + optionsPanelHTML() + menuSummaryHTML() + '</aside></div>';
+  html += '</section></div>' + cartHTML('menu');
+  return html;
+}
+
+/* ------------------------------------------------------------- girls view */
+function girlCardHTML(g) {
+  const picked = D.girlIds.indexOf(g.id) >= 0;
+  const it = draftItem();
+  const limit = it && it.requires2 ? 2 : 1;
+  const dim = !picked && D.girlIds.length >= limit;
+  return '<button class="girl-card' + (picked ? ' selected' : '') + (dim ? ' dimmed' : '') + '" data-girl="' + g.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">'
+    + '<div class="girl-photo"><img src="' + girlPhoto(g) + '" alt="' + esc(g.name) + '" loading="lazy">'
+    + '<span class="girl-num">' + girlNumber(g.id) + '</span>'
+    + '<span class="girl-pick">✓</span></div>'
+    + '<div class="girl-info"><span class="girl-name">' + esc(g.name) + '</span></div>'
+    + '<div class="girl-state state-free" data-gstate="' + g.id + '"><span class="dot"></span>' + esc(t('girls.free')) + '</div>'
+    + '</button>';
+}
+
+function buildGirls() {
+  const it = draftItem();
+  const limit = it && it.requires2 ? 2 : 1;
+  const names = D.girlIds.map(function (id) { const g = getGirl(id); return g ? g.name : ''; }).filter(Boolean);
+  let hint = t('girls.pick1');
+  if (it && it.requires2) hint = t('girls.pick2');
+  if (D.girlIds.length >= limit) hint = t('girls.full');
+
+  let html = stepperHTML('girls') + '<div class="view" style="padding:0"><section class="step-body">'
+    + '<div class="step-head"><h1 class="step-title">' + esc(t('girls.title')) + '</h1>'
+    + '<p class="step-desc">' + esc(tr(it ? it.name : '') ) + ' · ' + esc(durLabel(draftMinutes())) + ' — ' + esc(t('girls.desc')) + '</p></div>';
+
+  html += '<div class="girls-bar" style="margin:0 0 14px">'
+    + '<div><div class="cart-kicker">' + esc(t('girls.selected')) + '</div>'
+    + '<div class="sel-list" style="margin-top:5px">'
+    + (names.length ? names.map(function (n) { return '<span class="sel-chip">✦ ' + esc(n) + '</span>'; }).join('') : '<span style="font-size:12.5px;color:var(--muted2)">' + esc(t('girls.none')) + '</span>')
+    + '</div></div>'
+    + '<div style="font-size:12.5px;color:' + (D.girlIds.length >= limit ? 'var(--green)' : 'var(--gold2)') + ';font-weight:600">'
+    + esc(hint) + ' (' + D.girlIds.length + '/' + limit + ')</div></div>';
+
+  html += '<div class="girl-grid">' + S.girls.map(girlCardHTML).join('') + '</div>';
+  html += '<p class="hint" style="margin-top:12px">● ' + esc(t('girls.free')) + ' &nbsp;·&nbsp; ● ' + esc(t('girls.busy')) + ' — ' + esc(t('girls.remaining')) + '</p>';
+  html += '</section></div>' + cartHTML('girls');
+  return html;
+}
+
+/* --------------------------------------------------------------- pay view */
+function paySummaryHTML() {
+  const it = draftItem();
+  const row = draftRow();
+  const girls = D.girlIds.map(function (id) { const g = getGirl(id); return g ? g.name : ''; }).filter(Boolean);
+  const lines = [];
+  if (it && row) {
+    lines.push([t('order.course'), tr(it.name)]);
+    lines.push([t('order.duration'), durLabel(row.min) + (row.shots ? ' · ' + row.shots + 'S' : '')]);
+    lines.push([t('order.girls'), girls.join(', ') || '—']);
+    D.optIds.forEach(function (id) {
+      const o = getOption(id); if (o) lines.push([tr(o.name), '+' + money(o.price)]);
+    });
+    if (D.addon && it.addonId) {
+      const a = getOption(it.addonId); if (a) lines.push([tr(a.name), '+' + money(a.price)]);
+    }
+  }
+  return '<div class="panel pay-total"><div class="panel-head"><div class="panel-title">' + esc(t('pay.summary')) + '</div></div>'
+    + '<dl style="margin:0;padding:8px 14px 10px">' + lines.map(function (l) {
+      return '<div class="sum-line"><dt>' + esc(l[0]) + '</dt><dd>' + esc(l[1]) + '</dd></div>';
+    }).join('') + '</dl>'
+    + (row ? '<div class="sum-total"><span class="sum-total-label">' + esc(t('menu.total')) + '</span><span class="sum-total-value">' + money(draftTotal()) + '</span></div>' : '')
+    + '</div>';
+}
+
+function buildPay() {
+  const methods = [
+    { id: 'cash', label: 'pay.cash', icon: '💵' },
+    { id: 'card', label: 'pay.card', icon: '💳' },
+    { id: 'wechat', label: 'pay.wechat', icon: '🟢' },
+    { id: 'alipay', label: 'pay.alipay', icon: '🔵' }
+  ];
+  const grid = '<div class="pay-grid">' + methods.map(function (m) {
+    const val = D.payments[m.id];
+    return '<div class="pay-method' + (numOr(val) ? ' on' : '') + '" data-paybox="' + m.id + '">'
+      + '<div class="pay-method-head"><span class="pay-icon">' + m.icon + '</span>'
+      + '<span class="pay-label">' + esc(t(m.label)) + '</span></div>'
+      + '<div class="pay-input-row">'
+      + '<input class="pay-input" id="pay_' + m.id + '" data-pay="' + m.id + '" inputmode="numeric" autocomplete="off"'
+      + ' aria-label="' + esc(t(m.label)) + '" placeholder="0" value="' + esc(val === '' ? '' : val) + '">'
+      + '<button class="pay-fill" data-fill="' + m.id + '">' + esc(t('pay.full')) + '</button>'
+      + '</div></div>';
+  }).join('') + '</div>';
+
+  let html = stepperHTML('pay') + '<div class="view" style="padding:0"><section class="step-body">'
+    + '<div class="step-head"><h1 class="step-title">' + esc(t('pay.title')) + '</h1>'
+    + '<p class="step-desc">' + esc(t('pay.desc')) + '</p>'
+    + '<div class="step-note">ℹ ' + esc(t('pay.recordOnly')) + '</div></div>'
+    + '<div class="pay-layout"><div>' + grid
+    + '<div class="remain-box" id="payRemainBox"><div><div class="remain-label">' + esc(t('pay.remaining')) + '</div>'
+    + '<div class="remain-value" id="payRemain">' + money(draftRemain()) + '</div></div>'
+    + '<div id="payRemainHint" style="font-size:12px;color:var(--muted);text-align:right;max-width:150px"></div></div>'
+    + '</div><aside class="side">' + paySummaryHTML() + '</aside></div>'
+    + '</section></div>' + cartHTML('pay');
+  return html;
+}
+
+function updatePayState() {
+  const total = draftTotal();
+  const paid = draftPaid();
+  const remain = total - paid;
+  const box = document.getElementById('payRemainBox');
+  const val = document.getElementById('payRemain');
+  const hint = document.getElementById('payRemainHint');
+  if (!box || !val) return;
+  box.classList.remove('ok', 'over');
+  if (remain > 0) {
+    val.textContent = money(remain);
+    if (hint) hint.textContent = '';
+  } else if (remain === 0) {
+    box.classList.add('ok');
+    val.textContent = money(0) + ' ✓';
+    if (hint) hint.textContent = t('pay.paid');
+  } else {
+    box.classList.add('over');
+    val.textContent = t('pay.change') + ' ' + money(-remain);
+    if (hint) hint.textContent = '';
+  }
+  ['cash', 'card', 'wechat', 'alipay'].forEach(function (m) {
+    const w = document.querySelector('[data-paybox="' + m + '"]');
+    if (w) w.classList.toggle('on', numOr(D.payments[m]) > 0);
+  });
+  const btn = document.getElementById('cartConfirm');
+  if (btn) btn.disabled = remain > 0 || !D.girlIds.length;
+}
+
+/* ---------------------------------------------------------------- done */
+function buildDone() {
+  const o = getOrder(LAST_ORDER_ID) || S.orders[0];
+  if (!o) { VIEW = 'menu'; return buildMenu(); }
+  const girls = (o.girls || []).map(function (e) {
+    const g = getGirl(e.id);
+    return '<span class="ticket-girl"><img src="' + girlPhoto(g || { name: e.name, hue: 320 }) + '" alt="">'
+      + esc(e.name || (g ? g.name : '')) + '</span>';
+  }).join('');
+  return '<div class="view"><div class="done-wrap">'
+    + '<div class="done-icon">✓</div>'
+    + '<h1 class="done-title">' + esc(t('done.title')) + '</h1>'
+    + '<p class="done-sub">' + esc(t('done.sub')) + '</p>'
+    + '<div class="ticket"><div class="ticket-top"><span class="ticket-no">' + esc(t('done.orderNo')) + ' ' + orderNo(o) + '</span>'
+    + '<span style="font-size:12px;color:var(--muted)">' + langFlag(o.lang) + ' ' + esc(langLabel(o.lang)) + '</span></div>'
+    + '<div class="ticket-body">'
+    + '<div class="ticket-course">' + esc(tr(o.itemName)) + '</div>'
+    + '<div class="ticket-meta">' + esc(durLabel(o.minutes)) + (o.shots ? ' · ' + o.shots + 'S' : '')
+    + (o.options && o.options.length ? ' · ' + o.options.map(function (x) { return esc(tr(x.name)); }).join(', ') : '')
+    + (o.addon ? ' · ' + esc(tr(o.addon.name)) : '') + '</div>'
+    + (girls ? '<div class="ticket-girls">' + girls + '</div>' : '')
+    + '<div class="ticket-timer"><div><div class="lbl">' + esc(t('done.remaining')) + '</div>'
+    + '<div class="val" data-rem="' + o.id + '">' + fmtDur(orderRemain(o)) + '</div></div>'
+    + '<div style="text-align:right;font-size:12px;color:var(--muted);line-height:1.6">'
+    + esc(t('done.start')) + ' ' + fmtClock(orderStart(o)) + '<br>'
+    + esc(t('done.end')) + ' ' + fmtClock(orderEnd(o)) + '<br>'
+    + '<span style="color:var(--gold2);font-weight:700">' + money(o.total) + '</span></div></div>'
+    + '</div></div>'
+    + '<div class="done-actions">'
+    + '<button class="btn btn-primary btn-lg" data-action="new-order">' + esc(t('done.new')) + '</button>'
+    + '<button class="btn btn-lg" data-action="orders">' + esc(t('done.orders')) + '</button>'
+    + '</div>'
+    + '<p class="hint" style="margin-top:16px">' + esc(t('done.hint')) + '</p>'
+    + '</div></div>';
+}
+
+/* ------------------------------------------------------------- dispatcher */
+function renderView() {
+  const app = document.getElementById('view');
+  let html = '';
+  if (VIEW === 'menu') html = buildMenu();
+  else if (VIEW === 'girls') html = buildGirls();
+  else if (VIEW === 'pay') html = buildPay();
+  else if (VIEW === 'done') html = buildDone();
+
+  /* cart bar lives inside html; extract it to a fixed element */
+  const m = html.match(/<div class="cart-bar">[\s\S]*?<\/div><\/div><\/div>$/);
+  let bar = '';
+  if (m) { bar = m[0]; html = html.slice(0, m.index); }
+  app.innerHTML = html;
+  let barEl = document.getElementById('cartBar');
+  if (bar) {
+    if (!barEl) {
+      barEl = document.createElement('div');
+      barEl.id = 'cartBar';
+      document.body.appendChild(barEl);
+    }
+    barEl.innerHTML = bar;
+  } else if (barEl) {
+    barEl.innerHTML = '';
+  }
+  if (VIEW === 'pay') updatePayState();
+}
+
+
+/* ==========================================================================
+   Orders: list, detail, modification, early finish / close
+   ========================================================================== */
+let CURRENT_ORDER_ID = '';
+let EDIT_ID = '';
+let E = null;
+
+function statusTagHTML(o) {
+  if (o.status === 'early') return '<span class="mini-tag tag-early">' + esc(t('status.early')) + '</span>';
+  if (o.status === 'done') return '<span class="mini-tag tag-done">' + esc(t('status.done')) + '</span>';
+  if (orderStart(o) > Date.now() + 500) return '<span class="mini-tag tag-queued">' + esc(t('status.queued')) + '</span>';
+  if (orderEnd(o) <= Date.now()) return '<span class="mini-tag tag-up">' + esc(t('orders.timeUp')) + '</span>';
+  return '<span class="mini-tag tag-active">● ' + esc(t('status.active')) + '</span>';
+}
+
+function payText(o) {
+  return (o.payments || []).filter(function (p) { return numOr(p.amount) > 0; }).map(function (p) {
+    return t('pay.' + p.method) + ' ' + fmt(p.amount);
+  }).join(' · ');
+}
+
+function girlNamesText(o) {
+  return (o.girls || []).map(function (g) { return g.name; }).join(' · ');
+}
+
+function isToday(ts) {
+  const a = new Date(ts), b = new Date();
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function filteredOrders() {
+  if (ORDERS_FILTER === 'active') return S.orders.filter(function (o) { return o.status === 'active'; });
+  if (ORDERS_FILTER === 'closed') return S.orders.filter(function (o) { return o.status !== 'active'; });
+  return S.orders.slice();
+}
+
+function orderRowHTML(o) {
+  const rem = orderRemain(o);
+  const queued = orderIsQueued(o);
+  let remTxt;
+  if (o.status !== 'active') remTxt = '<span class="order-rem done">' + esc(t('status.' + (o.status === 'early' ? 'early' : 'done'))) + ' · ' + fmtClock(o.closedAt || orderEnd(o)) + '</span>';
+  else if (queued) remTxt = '<span class="order-rem">' + esc(t('girls.startsIn').replace('{t}', fmtDur(orderStart(o) - Date.now()))) + '</span>';
+  else if (rem <= 0) remTxt = '<span class="order-rem up">' + esc(t('orders.timeUp')) + '</span>';
+  else remTxt = '<span class="order-rem">' + esc(t('done.remaining')) + ' ' + fmtDur(rem) + '</span>';
+  return '<button class="order-row' + (o.status !== 'active' ? ' closed' : '') + '" data-order="' + o.id + '">'
+    + '<div class="order-time"><span class="no">' + orderNo(o) + '</span>' + fmtClock(o.createdAt) + '</div>'
+    + '<div class="order-main"><div class="order-title">' + esc(tr(o.itemName)) + statusTagHTML(o) + '</div>'
+    + '<div class="order-sub">' + langFlag(o.lang) + ' ' + esc(langLabel(o.lang)) + ' · ' + esc(durLabel(o.minutes))
+    + (o.shots ? ' · ' + o.shots + 'S' : '')
+    + (o.girls && o.girls.length ? ' · ' + esc(girlNamesText(o)) : '')
+    + (o.options && o.options.length ? ' · ' + esc(o.options.map(function (x) { return tr(x.name); }).join(', ')) : '')
+    + (o.addon ? ' · ' + esc(tr(o.addon.name)) : '')
+    + (payText(o) ? ' · ' + esc(payText(o)) : '') + '</div></div>'
+    + '<div class="order-right"><div class="order-amt">' + money(orderTotal(o)) + '</div>' + remTxt + '</div>'
+    + '</button>';
+}
+
+function ordersStatsHTML() {
+  const today = S.orders.filter(function (o) { return isToday(o.createdAt); });
+  const active = S.orders.filter(function (o) { return o.status === 'active'; });
+  const closedToday = today.filter(function (o) { return o.status !== 'active'; });
+  const revenue = closedToday.reduce(function (s, o) { return s + numOr(orderTotal(o)); }, 0);
+  return '<div class="stat-strip" style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:13px">'
+    + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.active')) + '</div><div style="font-size:20px;font-weight:800;color:var(--teal)">' + active.length + '</div></div>'
+    + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.closed')) + '</div><div style="font-size:20px;font-weight:800">' + closedToday.length + '</div></div>'
+    + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.revenue')) + '</div><div style="font-size:20px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums">' + money(revenue) + '</div></div>'
+    + '</div>';
+}
+
+function renderOrdersBody() {
+  const body = document.getElementById('ordersBody');
+  if (!body) return;
+  const list = filteredOrders();
+  const counts = {
+    all: S.orders.length,
+    active: S.orders.filter(function (o) { return o.status === 'active'; }).length,
+    closed: S.orders.filter(function (o) { return o.status !== 'active'; }).length
+  };
+  const filters = [['active', t('orders.active')], ['closed', t('orders.closed')], ['all', t('orders.all')]];
+  let html = ordersStatsHTML()
+    + '<div class="orders-filter">' + filters.map(function (f) {
+      return '<button class="filter-chip' + (ORDERS_FILTER === f[0] ? ' active' : '') + '" data-filter="' + f[0] + '">'
+        + esc(f[1]) + '<span class="n">' + counts[f[0]] + '</span></button>';
+    }).join('') + '</div>';
+  html += '<div class="orders-list">' + (list.length ? list.map(orderRowHTML).join('') : '<div class="orders-empty">' + esc(t('orders.empty')) + '</div>') + '</div>';
+  body.innerHTML = html;
+}
+
+function openOrders(filter) {
+  if (filter) ORDERS_FILTER = filter;
+  openModal('<div class="modal-head"><div class="modal-title">' + icon('receipt', 19) + ' ' + esc(t('orders.title')) + '</div>'
+    + '<button class="modal-close" data-action="close-modal" aria-label="close">✕</button></div>'
+    + '<div class="modal-body" id="ordersBody"></div>'
+    + '<div class="modal-foot"><div class="left"><label class="f-label" style="display:inline-flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0">'
+    + '<input type="date" class="input sm" id="csvDate" value="' + fmtDay(Date.now()) + '">'
+    + '<button class="btn btn-sm" data-action="export-csv-day">CSV</button></label></div>'
+    + '<button class="btn" data-action="new-order-from-orders">' + esc(t('done.new')) + '</button>'
+    + '<button class="btn btn-primary" data-action="close-modal">' + esc(t('confirm.ok')) + '</button></div>', 'wide');
+  renderOrdersBody();
+}
+
+/* ---------------------------------------------------------------- detail */
+function girlEntryHTML(o, e) {
+  const g = getGirl(e.id);
+  const rem = Math.max(0, e.endAt - Date.now());
+  const queued = e.startAt > Date.now() + 500;
+  return '<div class="ot-girl"><img src="' + girlPhoto(g || { name: e.name, hue: 320 }) + '" alt="">'
+    + '<div><div style="font-weight:700">' + esc(g ? g.name : e.name) + '</div>'
+    + '<div style="font-size:11px;color:var(--muted)">' + fmtClock(e.startAt) + ' – ' + fmtClock(e.endAt) + '</div></div>'
+    + '<div class="rem' + (o.status === 'active' && rem <= 0 ? ' up' : '') + '" data-otrem="' + o.id + '|' + e.id + '">'
+    + (o.status !== 'active' ? '' : (queued ? fmtDur(e.startAt - Date.now()) + ' ' + esc(t('girls.queued')) : (rem <= 0 ? esc(t('orders.timeUp')) : fmtDur(rem))))
+    + '</div></div>';
+}
+
+function orderDetailHTML(o) {
+  let optLines = (o.options || []).map(function (x) {
+    return '<div class="ot-line"><span class="k">' + esc(tr(x.name)) + '</span><span class="v">+' + money(x.price) + '</span></div>';
+  }).join('');
+  if (o.addon) optLines += '<div class="ot-line"><span class="k">' + esc(tr(o.addon.name)) + ' <span style="color:var(--muted2)">(' + esc(t('menu.addon')) + ')</span></span><span class="v">+' + money(o.addon.price) + '</span></div>';
+  const payLines = (o.payments || []).map(function (p) {
+    return '<div class="ot-line"><span class="k">' + esc(t('pay.' + p.method)) + '</span><span class="v">' + money(p.amount) + '</span></div>';
+  }).join('');
+  return '<div class="ot-head"><div><div class="ot-course">' + esc(tr(o.itemName)) + '</div>'
+    + '<div class="ot-sub">' + orderNo(o) + ' · ' + statusTagHTML(o) + ' · ' + esc(durLabel(o.minutes + numOr(o.extraMin, 0))) + (o.shots ? ' · ' + o.shots + 'S' : '') + '</div></div>'
+    + '<div class="ot-amount"><div class="k">' + esc(t('order.total')) + '</div><div class="v">' + money(orderTotal(o)) + '</div></div></div>'
+    + '<div class="ot-sec"><div class="ot-sec-title">' + esc(t('order.girls')) + '</div><div class="ot-girls">'
+    + ((o.girls || []).map(function (e) { return girlEntryHTML(o, e); }).join('') || '<span class="hint">—</span>') + '</div></div>'
+    + '<div class="ot-sec"><div class="ot-sec-title">' + esc(t('order.course')) + '</div>'
+    + '<div class="ot-line"><span class="k">' + esc(t('order.start')) + '</span><span class="v">' + fmtClock(orderStart(o)) + '</span></div>'
+    + '<div class="ot-line"><span class="k">' + esc(t('order.end')) + '</span><span class="v">' + fmtClock(orderEnd(o)) + '</span></div>'
+    + '<div class="ot-line"><span class="k">' + esc(t('order.duration')) + '</span><span class="v">' + esc(durLabel(o.minutes)) + (o.extraMin ? ' (+' + esc(durLabel(o.extraMin)) + ')' : '') + '</span></div>'
+    + '<div class="ot-line"><span class="k">' + esc(t('order.language')) + '</span><span class="v">' + langFlag(o.lang) + ' ' + esc(langLabel(o.lang)) + '</span></div>'
+    + (o.closedAt ? '<div class="ot-line"><span class="k">' + esc(t('status.' + (o.status === 'early' ? 'early' : 'done'))) + '</span><span class="v">' + fmtClock(o.closedAt) + '</span></div>' : '')
+    + '</div>'
+    + '<div class="ot-sec"><div class="ot-sec-title">' + esc(t('order.options')) + '</div>'
+    + '<div class="ot-line"><span class="k">' + esc(t('menu.course')) + '</span><span class="v">' + money(o.basePrice) + '</span></div>'
+    + (optLines || '<div class="ot-line"><span class="k">' + esc(t('menu.noOptions')) + '</span><span class="v">—</span></div>')
+    + (o.extraPrice ? '<div class="ot-line"><span class="k">' + esc(t('order.duration')) + ' +' + esc(durLabel(o.extraMin)) + '</span><span class="v">+' + money(o.extraPrice) + '</span></div>' : '')
+    + '</div>'
+    + '<div class="ot-sec"><div class="ot-sec-title">' + esc(t('order.payment')) + '</div>'
+    + (payLines || '<div class="ot-line"><span class="k">—</span><span class="v">' + money(0) + '</span></div>')
+    + '<div class="ot-line"><span class="k"><b>' + esc(t('order.total')) + '</b></span><span class="v" style="color:var(--gold2)"><b>' + money(o.total) + '</b></span></div>'
+    + (o.charged !== null && o.charged !== undefined && numOr(o.charged) !== numOr(o.total)
+      ? '<div class="ot-line"><span class="k">' + esc(t('orders.early')) + ' ' + esc(t('order.total')) + '</span><span class="v" style="color:var(--rose)">' + money(o.charged) + '</span></div>' : '')
+    + '</div>';
+}
+
+function openOrderDetail(id) {
+  CURRENT_ORDER_ID = id;
+  const o = getOrder(id);
+  if (!o) return;
+  let actions = '<button class="btn" data-action="close-modal">' + esc(t('confirm.ok')) + '</button>';
+  if (o.status === 'active') {
+    actions = '<button class="btn btn-danger" data-action="delete-order">' + esc(t('action.delete')) + '</button>'
+      + '<button class="btn" data-action="early-finish">' + esc(t('orders.early')) + '</button>'
+      + '<button class="btn" data-action="edit-order">' + esc(t('orders.edit')) + '</button>'
+      + (orderEnd(o) <= Date.now()
+        ? '<button class="btn btn-primary" data-action="complete-order">' + esc(t('orders.complete')) + '</button>'
+        : '<button class="btn btn-primary" data-action="complete-order">' + esc(t('orders.complete')) + '</button>');
+  } else {
+    actions = '<button class="btn btn-danger" data-action="delete-order">' + esc(t('action.delete')) + '</button>'
+      + '<button class="btn" data-action="edit-order">' + esc(t('orders.edit')) + '</button>'
+      + '<button class="btn btn-primary" data-action="close-modal">' + esc(t('confirm.ok')) + '</button>';
+  }
+  openModal('<div class="modal-head"><div class="modal-title">' + esc(t('orders.detail')) + ' <span class="sub">' + orderNo(o) + '</span></div>'
+    + '<button class="modal-close" data-action="close-modal">✕</button></div>'
+    + '<div class="modal-body" id="orderDetailBody">' + orderDetailHTML(o) + '</div>'
+    + '<div class="modal-foot"><div class="left">' + esc(t('orders.detail')) + ' · ' + esc(t('orders.edit')) + '</div>' + actions + '</div>');
+}
+
+function refreshOrderDetail() {
+  const o = getOrder(CURRENT_ORDER_ID);
+  const body = document.getElementById('orderDetailBody');
+  if (!o || !body) return;
+  body.innerHTML = orderDetailHTML(o);
+  if (o.status !== 'active') {
+    const foot = document.querySelector('.modal .modal-foot');
+    if (foot && !foot.querySelector('[data-action="close-modal"]')) {
+      foot.innerHTML = '<button class="btn btn-danger" data-action="delete-order">' + esc(t('action.delete')) + '</button>'
+        + '<button class="btn" data-action="edit-order">' + esc(t('orders.edit')) + '</button>'
+        + '<button class="btn btn-primary" data-action="close-modal">' + esc(t('confirm.ok')) + '</button>';
+    }
+  }
+}
+
+/* ---------------------------------------------------------------- closing */
+function closeOrderWith(o, status, charged) {
+  o.status = status;
+  o.closedAt = Date.now();
+  o.charged = Math.round(numOr(charged, o.total));
+  save();
+  toast(t('toast.closed'), 'ok');
+  renderOrdersBody();
+  openOrderDetail(o.id);
+}
+
+function earlyFinishFlow() {
+  const o = getOrder(CURRENT_ORDER_ID);
+  if (!o) return;
+  confirmBox({
+    title: t('orders.early') + ' — ' + orderNo(o),
+    msg: (S.lang === 'ko'
+      ? '서비스를 지금 종료하고 아가씨를 대기 상태로 돌립니다.\n정산 금액을 확인해 주세요.'
+      : t('orders.early')),
+    ok: t('orders.early'),
+    danger: true,
+    input: {
+      label: S.lang === 'ko' ? '정산 금액 (฿)' : 'Charged amount (฿)',
+      value: o.total, type: 'number', min: 0, step: 100,
+      hint: S.lang === 'ko' ? '기본값은 주문 금액입니다. 조정 시 수정하세요.' : ''
+    }
+  }).then(function (res) {
+    if (!res) return;
+    closeOrderWith(o, 'early', numOr(res.value, o.total));
+  });
+}
+
+function completeOrderFlow() {
+  const o = getOrder(CURRENT_ORDER_ID);
+  if (!o) return;
+  confirmBox({
+    title: t('orders.complete') + ' — ' + orderNo(o),
+    msg: orderNo(o) + ' · ' + tr(o.itemName) + '\n' + money(o.total),
+    ok: t('orders.complete')
+  }).then(function (res) {
+    if (!res) return;
+    closeOrderWith(o, 'done', o.total);
+  });
+}
+
+function deleteOrderFlow() {
+  const o = getOrder(CURRENT_ORDER_ID);
+  if (!o) return;
+  confirmBox({
+    title: '주문 기록 삭제',
+    msg: orderNo(o) + ' · ' + tr(o.itemName) + '\n삭제하면 되돌릴 수 없습니다.',
+    ok: '삭제', danger: true
+  }).then(function (res) {
+    if (!res) return;
+    S.orders = S.orders.filter(function (x) { return x.id !== o.id; });
+    save();
+    toast(t('toast.deleted'));
+    closeModal();
+    if (document.getElementById('ordersBody')) openOrders(ORDERS_FILTER);
+  });
+}
+
+/* ------------------------------------------------------------------ edit */
+function girlFreeAtExclude(gid, at, orderId) {
+  let free = at;
+  S.orders.forEach(function (o) {
+    if (o.status !== 'active' || o.id === orderId) return;
+    (o.girls || []).forEach(function (e) { if (e.id === gid && e.endAt > free) free = e.endAt; });
+  });
+  return free;
+}
+
+function editStateFromOrder(o) {
+  return {
+    id: o.id,
+    itemId: o.itemId,
+    rowIdx: 0,
+    optIds: (o.options || []).map(function (x) { return x.id; }),
+    addon: !!o.addon,
+    girlIds: (o.girls || []).map(function (g) { return g.id; }),
+    extraMin: numOr(o.extraMin, 0),
+    extraPrice: numOr(o.extraPrice, 0),
+    payments: {
+      cash: '', card: '', wechat: '', alipay: ''
+    }
+  };
+}
+
+function openOrderEdit(id) {
+  const o = getOrder(id);
+  if (!o) return;
+  EDIT_ID = id;
+  E = editStateFromOrder(o);
+  const it = getItem(o.itemId);
+  if (it) {
+    let best = 0, bestDiff = 1e9;
+    it.rows.forEach(function (r, i) {
+      const d = Math.abs(r.min - o.minutes) + (r.shots === o.shots ? 0 : 0.5);
+      if (d < bestDiff) { bestDiff = d; best = i; }
+    });
+    E.rowIdx = best;
+  }
+  (o.payments || []).forEach(function (p) { if (E.payments[p.method] !== undefined) E.payments[p.method] = p.amount; });
+
+  openModal('<div class="modal-head"><div class="modal-title">' + esc(t('orders.edit')) + ' <span class="sub">' + orderNo(o) + '</span></div>'
+    + '<button class="modal-close" data-action="close-modal">✕</button></div>'
+    + '<div class="modal-body" id="editBody">' + editFormHTML(o) + '</div>'
+    + '<div class="modal-foot"><div class="left" id="editTotalLabel"></div>'
+    + '<button class="btn" data-action="close-modal">' + esc(t('confirm.cancel')) + '</button>'
+    + '<button class="btn btn-primary" data-action="save-edit">' + esc(t('toast.saved')) + '</button></div>');
+  updateEditTotals();
+}
+
+function editFormHTML(o) {
+  const it = getItem(E.itemId) || S.items[0];
+  const locked = o.status !== 'active';
+  const itemOpts = S.items.map(function (x) {
+    return '<option value="' + x.id + '"' + (x.id === E.itemId ? ' selected' : '') + '>' + esc(tr(x.name)) + ' — ' + esc(tr((getSection(x.sectionId) || {}).name || '')) + '</option>';
+  }).join('');
+  const rowOpts = it.rows.map(function (r, i) {
+    return '<option value="' + i + '"' + (i === E.rowIdx ? ' selected' : '') + '>' + esc(durLabel(r.min)) + (r.shots ? ' · ' + r.shots + 'S' : '') + ' — ' + money(r.price) + '</option>';
+  }).join('');
+  const optRows = S.options.filter(function (x) { return !x.addon; }).map(function (x) {
+    const on = E.optIds.indexOf(x.id) >= 0;
+    return '<label class="opt-row' + (on ? ' on' : '') + '"><input type="checkbox" data-eopt="' + x.id + '" ' + (on ? 'checked' : '') + ' ' + (locked ? 'disabled' : '') + '>'
+      + '<span class="opt-name">' + esc(tr(x.name)) + '</span><span class="opt-price">+' + money(x.price) + '</span></label>';
+  }).join('');
+  const girls = S.girls.map(function (g) {
+    const on = E.girlIds.indexOf(g.id) >= 0;
+    return '<label class="opt-row' + (on ? ' on' : '') + '"><input type="checkbox" data-egirl="' + g.id + '" ' + (on ? 'checked' : '') + ' ' + (locked ? 'disabled' : '') + '>'
+      + '<span class="opt-name">' + esc(g.name) + ' <span style="color:var(--muted2);font-size:11px">#' + girlNumber(g.id) + '</span></span></label>';
+  }).join('');
+
+  let addonHtml = '';
+  if (it.addonId) {
+    const a = getOption(it.addonId);
+    if (a) addonHtml = '<label class="opt-row' + (E.addon ? ' on' : '') + '" style="margin-top:4px"><input type="checkbox" data-eaddon="1" ' + (E.addon ? 'checked' : '') + ' ' + (locked ? 'disabled' : '') + '>'
+      + '<span class="opt-name">' + esc(tr(a.name)) + '</span><span class="opt-price">+' + money(a.price) + '</span></label>';
+  }
+
+  const payFields = ['cash', 'card', 'wechat', 'alipay'].map(function (m) {
+    return '<div class="field" style="margin-bottom:8px"><label>' + esc(t('pay.' + m)) + '</label>'
+      + '<input class="input" data-epay="' + m + '" inputmode="numeric" value="' + esc(E.payments[m] === 0 ? '' : E.payments[m]) + '"></div>';
+  }).join('');
+
+  return '<div class="step-note" style="margin:0 0 12px">' + (locked
+    ? '완료된 주문입니다. 결제 정보와 정산 금액만 수정할 수 있습니다.'
+    : (S.lang === 'ko' ? '진행 중인 주문입니다. 코스·시간·아가씨를 바꾸면 타이머가 다시 계산됩니다.' : t('orders.edit'))) + '</div>'
+    + '<div class="form-grid">'
+    + '<div class="field"><label>' + esc(t('order.course')) + '</label><select class="select" id="eItem" ' + (locked ? 'disabled' : '') + '>' + itemOpts + '</select></div>'
+    + '<div class="field"><label>' + esc(t('order.duration')) + '</label><select class="select" id="eRow" ' + (locked ? 'disabled' : '') + '>' + rowOpts + '</select></div>'
+    + '<div class="field" style="grid-column:1/-1"><label>' + esc(t('menu.options')) + '</label><div style="border:1px solid var(--line);border-radius:11px;padding:4px 8px">' + optRows + addonHtml + '</div></div>'
+    + '<div class="field" style="grid-column:1/-1"><label>' + esc(t('order.girls')) + ' <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">' + esc(t('menu.needs2')) + '</span></label>'
+    + '<div style="border:1px solid var(--line);border-radius:11px;padding:4px 8px;max-height:190px;overflow:auto">' + girls + '</div></div>'
+    + (locked ? '' : '<div class="field"><label>' + (S.lang === 'ko' ? '연장 시간 (분)' : 'Extra minutes') + '</label>'
+      + '<input class="input" id="eExtraMin" type="number" min="0" step="10" value="' + esc(E.extraMin) + '"></div>'
+      + '<div class="field"><label>' + (S.lang === 'ko' ? '연장 금액 (฿)' : 'Extra charge (฿)') + '</label>'
+      + '<input class="input" id="eExtraPrice" type="number" min="0" step="100" value="' + esc(E.extraPrice) + '"></div>')
+    + '</div>'
+    + '<div class="section-label" style="margin-top:12px">' + esc(t('order.payment')) + '<span id="editRemain" class="hint"></span></div>'
+    + '<div class="form-grid">' + payFields + '</div>';
+}
+
+function readEditForm() {
+  const it = document.getElementById('eItem');
+  const row = document.getElementById('eRow');
+  if (it && !it.disabled) { E.itemId = it.value; E.rowIdx = numOr(row.value, 0); }
+  E.optIds = [];
+  document.querySelectorAll('[data-eopt]').forEach(function (cb) { if (cb.checked) E.optIds.push(cb.getAttribute('data-eopt')); });
+  const addon = document.querySelector('[data-eaddon]');
+  if (addon) E.addon = addon.checked;
+  E.girlIds = [];
+  document.querySelectorAll('[data-egirl]').forEach(function (cb) { if (cb.checked) E.girlIds.push(cb.getAttribute('data-egirl')); });
+  const em = document.getElementById('eExtraMin');
+  const ep = document.getElementById('eExtraPrice');
+  if (em) E.extraMin = numOr(em.value, 0);
+  if (ep) E.extraPrice = numOr(ep.value, 0);
+  document.querySelectorAll('[data-epay]').forEach(function (inp) {
+    E.payments[inp.getAttribute('data-epay')] = numOr(inp.value, 0);
+  });
+}
+
+function editTotal() {
+  const it = getItem(E.itemId);
+  const row = it && it.rows[Math.min(E.rowIdx, it.rows.length - 1)];
+  let sum = row ? numOr(row.price) : 0;
+  E.optIds.forEach(function (id) { const o = getOption(id); if (o) sum += numOr(o.price); });
+  if (E.addon && it && it.addonId) { const a = getOption(it.addonId); if (a) sum += numOr(a.price); }
+  sum += numOr(E.extraPrice);
+  return sum;
+}
+
+function updateEditTotals() {
+  const total = editTotal();
+  const paid = numOr(E.payments.cash) + numOr(E.payments.card) + numOr(E.payments.wechat) + numOr(E.payments.alipay);
+  const rem = total - paid;
+  const lab = document.getElementById('editTotalLabel');
+  if (lab) lab.innerHTML = '<span style="color:var(--muted)">' + esc(t('order.total')) + '</span> <b style="color:var(--gold2);font-size:15px;margin-left:6px">' + money(total) + '</b>';
+  const r = document.getElementById('editRemain');
+  if (r) {
+    r.textContent = rem > 0 ? t('pay.remaining') + ' ' + money(rem) : (rem === 0 ? t('pay.paid') : t('pay.change') + ' ' + money(-rem));
+    r.style.color = rem > 0 ? 'var(--red)' : (rem === 0 ? 'var(--green)' : 'var(--gold2)');
+  }
+}
+
+function saveOrderEdit() {
+  const o = getOrder(EDIT_ID);
+  if (!o) return;
+  readEditForm();
+  const locked = o.status !== 'active';
+  const it = getItem(E.itemId);
+  if (!it) return;
+  if (!E.girlIds.length) { toast(t('toast.girlNeeded')); return; }
+  if (it.requires2 && E.girlIds.length !== 2) { toast(t('toast.girlTwo')); return; }
+  const row = it.rows[Math.min(E.rowIdx, it.rows.length - 1)];
+  if (!row) return;
+
+  o.itemId = it.id;
+  o.itemName = Object.assign({}, it.name);
+  o.sectionId = it.sectionId;
+  o.basePrice = numOr(row.price);
+  o.minutes = numOr(row.min);
+  o.shots = row.shots;
+  o.options = E.optIds.map(function (id) {
+    const x = getOption(id);
+    return x ? { id: x.id, name: Object.assign({}, x.name), price: numOr(x.price) } : null;
+  }).filter(Boolean);
+  o.addon = (E.addon && it.addonId && getOption(it.addonId))
+    ? { id: it.addonId, name: Object.assign({}, getOption(it.addonId).name), price: numOr(getOption(it.addonId).price) }
+    : null;
+  o.extraMin = numOr(E.extraMin, 0);
+  o.extraPrice = numOr(E.extraPrice, 0);
+  const totalMin = o.minutes + o.extraMin;
+  o.total = o.basePrice + o.options.reduce(function (s, x) { return s + x.price; }, 0) + (o.addon ? o.addon.price : 0) + o.extraPrice;
+  o.payments = ['cash', 'card', 'wechat', 'alipay'].map(function (m) {
+    return { method: m, amount: numOr(E.payments[m]) };
+  }).filter(function (p) { return p.amount > 0; });
+  if (o.status !== 'active' && (o.charged === null || o.charged === undefined)) o.charged = o.total;
+
+  if (!locked) {
+    const now = Date.now();
+    const oldGirls = {};
+    (o.girls || []).forEach(function (g) { oldGirls[g.id] = g; });
+    const newGirls = [];
+    E.girlIds.forEach(function (gid) {
+      const g = getGirl(gid);
+      if (!g) return;
+      let start;
+      if (oldGirls[gid] && oldGirls[gid].startAt <= now) start = oldGirls[gid].startAt;
+      else start = girlFreeAtExclude(gid, now, o.id);
+      newGirls.push({ id: gid, name: g.name, startAt: start, endAt: start + totalMin * 60000 });
+    });
+    o.girls = newGirls;
+  }
+  save();
+  toast(t('toast.updated'), 'ok');
+  openOrderDetail(o.id);
+  if (document.getElementById('ordersBody')) renderOrdersBody();
+}
+
+/* --------------------------------------------------------------- CSV export */
+function csvCell(v) {
+  const s = String(v === undefined || v === null ? '' : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function exportCSV(day) {
+  const rows = S.orders.filter(function (o) { return !day || fmtDay(o.createdAt) === day; });
+  const head = ['주문번호', '주문일시', '상태', '언어', '구역', '코스', '시간(분)', '연장(분)', '샷', '옵션', '추가옵션', '아가씨', '기본가', '옵션합계', '총액', '정산액', '결제내역', '종료시각'];
+  const lines = [head.join(',')];
+  rows.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (o) {
+    const sec = getSection(o.sectionId);
+    const optTxt = (o.options || []).map(function (x) { return tr(x.name) + '+' + x.price; }).join(' / ');
+    lines.push([
+      orderNo(o), fmtDay(o.createdAt) + ' ' + fmtClockSec(o.createdAt),
+      o.status === 'active' ? '진행중' : (o.status === 'early' ? '조기종료' : '완료'),
+      langLabel(o.lang), sec ? tr(sec.name) : '', tr(o.itemName), o.minutes, numOr(o.extraMin),
+      o.shots === null || o.shots === undefined ? '' : o.shots,
+      optTxt, o.addon ? tr(o.addon.name) + '+' + o.addon.price : '',
+      girlNamesText(o), o.basePrice, (o.options || []).reduce(function (s, x) { return s + numOr(x.price); }, 0) + (o.addon ? numOr(o.addon.price) : 0) + numOr(o.extraPrice),
+      o.total, o.status === 'active' ? '' : numOr(o.charged, o.total), payText(o),
+      o.status === 'active' ? '' : fmtClock(o.closedAt || orderEnd(o))
+    ].map(csvCell).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'spa-orders-' + (day || fmtDay(Date.now())) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+
+/* ==========================================================================
+   Admin: shop info, menu & prices, options, girls & photos, data backup
+   ========================================================================== */
+function openAdmin(tab) {
+  if (tab) ADMIN_TAB = tab;
+  openModal('<div class="modal-head"><div class="modal-title">' + icon('gear', 19) + ' 관리자 설정 <span class="sub">' + esc(S.settings.shopName) + '</span></div>'
+    + '<button class="modal-close" data-action="close-modal">✕</button></div>'
+    + '<div class="admin-tabs" id="adminTabs">'
+    + [['menu', '코스·가격'], ['options', '옵션'], ['girls', '아가씨 · 사진'], ['data', '데이터 · 백업']].map(function (x) {
+      return '<button class="admin-tab' + (ADMIN_TAB === x[0] ? ' active' : '') + '" data-admin-tab="' + x[0] + '">' + x[1] + '</button>';
+    }).join('')
+    + '</div><div class="modal-body" id="adminBody"></div>'
+    + '<div class="modal-foot"><div class="left">변경 내용은 자동 저장됩니다.</div>'
+    + '<button class="btn" data-action="export-json">JSON 백업</button>'
+    + '<button class="btn btn-primary" data-action="close-modal">닫기</button></div>', 'wide');
+  renderAdminBody();
+}
+
+function renderAdminBody() {
+  const body = document.getElementById('adminBody');
+  if (!body) return;
+  document.querySelectorAll('[data-admin-tab]').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-admin-tab') === ADMIN_TAB);
+  });
+  if (ADMIN_TAB === 'menu') body.innerHTML = adminMenuHTML();
+  else if (ADMIN_TAB === 'options') body.innerHTML = adminOptionsHTML();
+  else if (ADMIN_TAB === 'girls') body.innerHTML = adminGirlsHTML();
+  else body.innerHTML = adminDataHTML();
+}
+
+/* ------------------------------------------------------------------- menu */
+const LANG_SHORT = { ko: '한국어', en: 'English', ja: '日本語', zh: '中文' };
+
+function nameFieldsHTML(kind, id, obj, placeholder) {
+  return '<div class="form-grid" style="gap:0 10px">' + LANGS.map(function (l) {
+    return '<div class="field" style="margin-bottom:7px"><label style="text-transform:none;letter-spacing:0">' + esc(LANG_SHORT[l.code]) + '</label>'
+      + '<input class="input sm" data-' + kind + '="' + id + ':' + l.code + '" value="' + esc((obj && obj[l.code]) || '') + '" placeholder="' + esc(placeholder || '') + '"></div>';
+  }).join('') + '</div>';
+}
+
+function adminMenuHTML() {
+  let html = '<div class="section-label">구역 · 코스 <button class="btn btn-sm" data-action="add-section">+ 구역 추가</button></div>';
+  html += S.sections.map(function (sec, si) {
+    const items = S.items.filter(function (i) { return i.sectionId === sec.id; });
+    let inner = items.map(function (it) { return adminItemHTML(it, sec); }).join('');
+    return '<div class="menu-edit open" style="margin-bottom:12px">'
+      + '<div class="menu-edit-head"><span style="font-size:13px;color:var(--muted2)">#' + (si + 1) + '</span>'
+      + '<span class="nm">' + esc(tr(sec.name)) + '</span>'
+      + '<span class="pr">' + items.length + '개 코스</span><span class="chev">▾</span></div>'
+      + '<div class="menu-edit-body">'
+      + '<div class="section-label" style="margin-top:10px">구역 이름</div>'
+      + nameFieldsHTML('sec-name', sec.id, sec.name)
+      + '<div class="section-label" style="margin:2px 0 6px">부제 (4개 언어)</div>'
+      + nameFieldsHTML('sec-sub', sec.id, sec.sub)
+      + '<div class="form-grid"><div class="field"><label>아이콘</label><select class="select" data-sec-art="' + sec.id + '">'
+      + [['bed', '스탠다드 룸'], ['mat', '누루매트'], ['jacuzzi', '자쿠지'], ['mat2', 'VIP 누루'], ['jacuzzi2', '자쿠지 2:1']].map(function (a) {
+        return '<option value="' + a[0] + '"' + (sec.art === a[0] ? ' selected' : '') + '>' + a[1] + '</option>';
+      }).join('') + '</select></div></div>'
+      + '<div class="field"><label>BEST 표시</label><select class="select" data-sec-badge="' + sec.id + '">'
+      + '<option value=""' + (sec.badge ? '' : ' selected') + '>없음</option>'
+      + '<option value="best"' + (sec.badge === 'best' ? ' selected' : '') + '>BEST / 인기</option></select></div>'
+      + inner
+      + '<div class="row" style="margin-top:8px"><button class="btn btn-sm" data-action="add-item" data-sec="' + sec.id + '">+ 코스 추가</button>'
+      + '<button class="btn btn-sm btn-danger" data-action="del-section" data-sec="' + sec.id + '">구역 삭제</button></div>'
+      + '</div></div>';
+  }).join('');
+  html += '<p class="hint">가격은 태국 바트(฿) 기준입니다. 각 시간/샷 조합이 하나의 선택 버튼이 됩니다.</p>';
+  return html;
+}
+
+function adminItemHTML(it, sec) {
+  const rows = it.rows.map(function (r, i) {
+    return '<div class="price-row">'
+      + '<input class="input" type="number" min="0" step="10" data-row-min="' + it.id + ':' + i + '" value="' + numOr(r.min) + '" title="분">'
+      + '<input class="input" type="number" min="0" max="9" data-row-shots="' + it.id + ':' + i + '" value="' + (r.shots === null || r.shots === undefined ? '' : r.shots) + '" placeholder="-" title="샷 수">'
+      + '<input class="input" type="number" min="0" step="100" data-row-price="' + it.id + ':' + i + '" value="' + numOr(r.price) + '" title="가격">'
+      + '<button class="del" data-action="del-row" data-item="' + it.id + '" data-idx="' + i + '" title="행 삭제">✕</button>'
+      + '</div>';
+  }).join('');
+  return '<div class="menu-edit" style="margin:8px 0">'
+    + '<div class="menu-edit-head" data-item-head="' + it.id + '"><span class="nm">' + esc(tr(it.name)) + '</span>'
+    + '<span class="pr">' + it.rows.length + '개 가격 · ' + money(it.rows[0] ? it.rows[0].price : 0) + '~</span><span class="chev">▾</span></div>'
+    + '<div class="menu-edit-body">'
+    + '<div class="form-grid"><div class="field" style="grid-column:1/-1"><label>코스 이름</label>'
+    + nameFieldsHTML('it-name', it.id, it.name) + '</div>'
+    + '<div class="field" style="grid-column:1/-1"><label>설명</label>' + nameFieldsHTML('it-desc', it.id, it.desc) + '</div>'
+    + '<div class="field"><label>BEST 배지</label><select class="select" data-it-badge="' + it.id + '">'
+    + '<option value=""' + (!it.badge ? ' selected' : '') + '>없음</option><option value="best"' + (it.badge === 'best' ? ' selected' : '') + '>BEST</option></select></div>'
+    + '<div class="field"><label>2명 필요</label><select class="select" data-it-req2="' + it.id + '">'
+    + '<option value="0"' + (it.requires2 ? '' : ' selected') + '>1명</option><option value="1"' + (it.requires2 ? ' selected' : '') + '>2명 (2:1)</option></select></div>'
+    + '<div class="field"><label>코스 전용 ADD-ON</label><select class="select" data-it-addon="' + it.id + '">'
+    + '<option value="">없음</option>'
+    + S.options.filter(function (o) { return o.addon; }).map(function (o) {
+        return '<option value="' + o.id + '"' + (it.addonId === o.id ? ' selected' : '') + '>' + esc(tr(o.name)) + ' +' + money(o.price / 1) + '</option>';
+      }).join('')
+    + '</select></div>'
+    + '</div>'
+    + '<div class="section-label" style="margin-top:8px">가격표 <span style="font-size:11px;color:var(--muted2);font-weight:400">분 / 샷 / 가격(฿)</span></div>'
+    + rows
+    + '<div class="row" style="margin-top:6px"><button class="btn btn-sm" data-action="add-row" data-item="' + it.id + '">+ 가격 행</button>'
+    + '<button class="btn btn-sm btn-danger" data-action="del-item" data-item="' + it.id + '">코스 삭제</button></div>'
+    + '</div></div>';
+}
+
+/* ---------------------------------------------------------------- options */
+function adminOptionsHTML() {
+  let html = '<div class="section-label">옵션 리스트 <button class="btn btn-sm" data-action="add-option">+ 옵션 추가</button></div>';
+  html += S.options.map(function (o) {
+    return '<div class="menu-edit open" style="margin-bottom:8px">'
+      + '<div class="menu-edit-head"><span class="nm">' + esc(tr(o.name)) + (o.addon ? ' <span style="font-size:10px;color:var(--rose)">ADD-ON</span>' : '') + '</span>'
+      + '<span class="pr">' + money(o.price) + '</span></div>'
+      + '<div class="menu-edit-body" style="display:block">'
+      + '<div class="form-grid"><div class="field" style="grid-column:1/-1"><label>옵션 이름</label>' + nameFieldsHTML('opt-name', o.id, o.name) + '</div>'
+      + '<div class="field"><label>가격 (฿)</label><input class="input sm" type="number" min="0" step="50" data-opt-price="' + o.id + '" value="' + numOr(o.price) + '"></div>'
+      + '<div class="field"><label>종류</label><select class="select" data-opt-addon="' + o.id + '">'
+      + '<option value="0"' + (o.addon ? '' : ' selected') + '>일반 옵션</option><option value="1"' + (o.addon ? ' selected' : '') + '>코스 전용 ADD-ON</option></select></div>'
+      + '</div><div class="row"><button class="btn btn-sm btn-danger" data-action="del-option" data-opt="' + o.id + '">삭제</button></div>'
+      + '</div></div>';
+  }).join('');
+  html += '<p class="hint">ADD-ON은 2:1 코스(VIP 쓰리썸)에만 표시되는 추가 옵션입니다.</p>';
+  return html;
+}
+
+/* ------------------------------------------------------------------ girls */
+function adminGirlsHTML() {
+  let html = '<div class="section-label">아가씨 · 사진 <button class="btn btn-sm" data-action="add-girl">+ 아가씨 추가</button></div>';
+  html += '<div class="photo-list">' + S.girls.map(function (g) {
+    const busy = girlBusyUntil(g.id) > Date.now();
+    return '<div class="photo-item"><div class="ph"><img src="' + girlPhoto(g) + '" alt="">'
+      + '<span class="girl-num">' + girlNumber(g.id) + '</span>'
+      + (busy ? '<span class="mini-tag tag-active" style="position:absolute;bottom:6px;left:6px">이용 중</span>' : '')
+      + '</div>'
+      + '<div class="nm"><input class="input sm" style="padding:4px 6px;font-size:12px" data-girl-name="' + g.id + '" value="' + esc(g.name) + '"></div>'
+      + '<div class="acts"><button class="btn" data-action="girl-photo" data-gid="' + g.id + '">사진</button>'
+      + (g.photo ? '<button class="btn" data-action="girl-photo-clear" data-gid="' + g.id + '">초기화</button>' : '')
+      + '<button class="btn btn-danger" data-action="del-girl" data-gid="' + g.id + '">삭제</button></div>'
+      + '</div>';
+  }).join('') + '</div>';
+  html += '<p class="hint">사진은 업로드 시 가로/세로 최대 400px JPEG로 자동 압축되어 저장됩니다. 세로 사진(3:4)을 권장합니다.</p>';
+  html += '<div class="data-box" style="margin-top:12px"><h4>빠른 안내</h4><p style="margin:0">사진을 바꾸면 즉시 고객 화면에 반영됩니다. 이용 중인 아가씨는 삭제 전에 주문을 마감해 주세요.</p></div>';
+  return html;
+}
+
+/* ------------------------------------------------------------------- data */
+function adminDataHTML() {
+  const bytes = JSON.stringify(S).length;
+  const photos = S.girls.filter(function (g) { return !!g.photo; }).length;
+  return '<div class="section-label">상점 정보</div>'
+    + '<div class="form-grid"><div class="field"><label>상점 이름</label><input class="input" data-set="shopName" value="' + esc(S.settings.shopName) + '"></div>'
+    + '<div class="field"><label>표시 언어</label><select class="select" data-set="lang">'
+    + LANGS.map(function (l) { return '<option value="' + l.code + '"' + (S.lang === l.code ? ' selected' : '') + '>' + l.flag + ' ' + esc(l.label) + '</option>'; }).join('')
+    + '</select></div></div>'
+    + '<div class="field"><label>부제 (4개 언어)</label>' + nameFieldsHTML('tagline', 'shop', S.settings.tagline) + '</div>'
+    + '<div class="section-label" style="margin-top:14px">저장 · 백업</div>'
+    + '<div class="data-box"><h4>데이터 현황</h4>'
+    + '<div class="kv"><span>저장 키</span><b>' + STORE_KEY + '</b></div>'
+    + '<div class="kv"><span>사용량</span><b>' + (bytes / 1024).toFixed(1) + ' KB</b></div>'
+    + '<div class="kv"><span>주문</span><b>' + S.orders.length + '건 (진행 중 ' + activeOrders().length + ')</b></div>'
+    + '<div class="kv"><span>아가씨 / 사진</span><b>' + S.girls.length + '명 / ' + photos + '장</b></div>'
+    + '<div class="kv"><span>코스 / 옵션</span><b>' + S.items.length + ' / ' + S.options.length + '</b></div>'
+    + '</div>'
+    + '<div class="data-box"><h4>클라우드 동기화</h4>'
+    + '<div class="kv"><span>상태</span><b>' + esc(SYNC_ON ? t(syncStatusInfo().key) : t('sync.local')) + '</b></div>'
+    + '<div class="kv"><span>마지막 동기화</span><b>' + (SYNC_LAST_OK ? fmtClockSec(SYNC_LAST_OK) : '—') + '</b></div>'
+    + '<div class="kv"><span>기기 ID</span><b>' + esc(CLIENT_ID) + '</b></div>'
+    + '<p>주문·타이머·코스·아가씨·사진은 모든 기기가 함께 씁니다. 표시 언어는 기기마다 따로 저장됩니다.</p>'
+    + '<div class="row"><button class="btn" data-action="sync-now">지금 동기화</button></div></div>'
+    + '<div class="data-box"><h4>JSON 백업 / 복원</h4><p>전체 데이터를 파일로 내려받거나, 백업 파일로 되돌립니다. 복원은 현재 데이터를 덮어씁니다.</p>'
+    + '<div class="row"><button class="btn" data-action="export-json">JSON 백업 저장</button>'
+    + '<button class="btn" data-action="import-json">JSON 복원</button>'
+    + '<button class="btn" data-action="export-csv-day">오늘 주문 CSV</button></div></div>'
+    + '<div class="data-box"><h4>초기화</h4><p>코스·가격·아가씨·주문을 모두 처음 상태로 되돌립니다. 먼저 백업하세요.</p>'
+    + '<button class="btn btn-danger" data-action="reset-all">전체 초기화</button></div>';
+}
+
+/* ---------------------------------------------------------------- actions */
+function uid(prefix) {
+  return prefix + '_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+}
+
+function addSection() {
+  const L = function (s) { return { ko: s, en: s, ja: s, zh: s }; };
+  S.sections.push({ id: uid('sec'), name: L('새 구역'), sub: L(''), art: 'bed', badge: '' });
+  save(); renderAdminBody(); toast(t('toast.saved'));
+  renderHeader();
+}
+function delSection(id) {
+  const sec = getSection(id);
+  if (!sec) return;
+  const items = S.items.filter(function (i) { return i.sectionId === id; });
+  confirmBox({
+    title: '구역 삭제',
+    msg: tr(sec.name) + ' 구역과 그 안의 코스 ' + items.length + '개를 삭제합니다.',
+    ok: '삭제', danger: true
+  }).then(function (r) {
+    if (!r) return;
+    S.sections = S.sections.filter(function (s) { return s.id !== id; });
+    S.items = S.items.filter(function (i) { return i.sectionId !== id; });
+    if (!getItem(D.itemId)) D = newDraft();
+    save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+  });
+}
+function addItem(sectionId) {
+  const L = function (s) { return { ko: s, en: s, ja: s, zh: s }; };
+  S.items.push({
+    id: uid('it'), sectionId: sectionId, badge: '',
+    name: L('새 코스'), desc: L(''),
+    requires2: false, addonId: '',
+    rows: [{ min: 60, shots: 1, price: 0 }]
+  });
+  save(); renderAdminBody(); toast(t('toast.saved'));
+}
+function delItem(id) {
+  const it = getItem(id);
+  if (!it) return;
+  confirmBox({ title: '코스 삭제', msg: tr(it.name) + ' 코스를 삭제합니다.', ok: '삭제', danger: true }).then(function (r) {
+    if (!r) return;
+    S.items = S.items.filter(function (x) { return x.id !== id; });
+    if (D.itemId === id) D = newDraft();
+    save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+  });
+}
+function addRow(itemId) {
+  const it = getItem(itemId);
+  if (!it) return;
+  const last = it.rows[it.rows.length - 1] || { min: 60, shots: 1, price: 0 };
+  it.rows.push({ min: last.min, shots: last.shots, price: last.price });
+  save(); renderAdminBody();
+}
+function delRow(itemId, idx) {
+  const it = getItem(itemId);
+  if (!it || it.rows.length <= 1) { toast('가격 행은 최소 1개가 필요합니다.'); return; }
+  it.rows.splice(idx, 1);
+  if (D.itemId === itemId) D.rowIdx = Math.min(D.rowIdx, it.rows.length - 1);
+  save(); renderAdminBody(); renderView();
+}
+function addOption() {
+  const L = function (s) { return { ko: s, en: s, ja: s, zh: s }; };
+  S.options.push({ id: uid('opt'), name: L('새 옵션'), price: 0, addon: false });
+  save(); renderAdminBody();
+}
+function delOption(id) {
+  S.options = S.options.filter(function (o) { return o.id !== id; });
+  D.optIds = D.optIds.filter(function (x) { return x !== id; });
+  S.items.forEach(function (it) { if (it.addonId === id) it.addonId = ''; });
+  save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+}
+function addGirl() {
+  const hue = Math.floor(Math.random() * 360);
+  S.girls.push({ id: uid('g'), name: '새 아가씨', photo: null, hue: hue });
+  save(); renderAdminBody(); renderView();
+}
+function delGirl(id) {
+  const g = getGirl(id);
+  if (!g) return;
+  const busy = S.orders.some(function (o) {
+    return o.status === 'active' && (o.girls || []).some(function (e) { return e.id === id; });
+  });
+  if (busy) { toast('이용 중인 아가씨는 주문을 마감한 뒤 삭제할 수 있습니다.', 'err'); return; }
+  confirmBox({ title: '아가씨 삭제', msg: g.name + ' 을(를) 목록에서 삭제합니다.', ok: '삭제', danger: true }).then(function (r) {
+    if (!r) return;
+    S.girls = S.girls.filter(function (x) { return x.id !== id; });
+    D.girlIds = D.girlIds.filter(function (x) { return x !== id; });
+    save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+  });
+}
+function clearGirlPhoto(id) {
+  const g = getGirl(id);
+  if (!g) return;
+  g.photo = null; save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+}
+
+function handleGirlPhoto(file, gid) {
+  const g = getGirl(gid);
+  if (!g || !file) return;
+  if (!/^image\//.test(file.type)) { toast('이미지 파일만 등록할 수 있습니다.', 'err'); return; }
+  const reader = new FileReader();
+  reader.onload = function () {
+    const img = new Image();
+    img.onload = function () {
+      const max = 400;
+      let w = img.width, h = img.height;
+      const scale = Math.min(1, max / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#14161c';
+      cx.fillRect(0, 0, w, h);
+      cx.drawImage(img, 0, 0, w, h);
+      let q = 0.82;
+      let data = cv.toDataURL('image/jpeg', q);
+      while (data.length > 120000 && q > 0.45) {
+        q -= 0.1;
+        data = cv.toDataURL('image/jpeg', q);
+      }
+      const prev = g.photo;
+      g.photo = data;
+      if (!save()) {
+        g.photo = prev;
+        renderAdminBody();
+        return;
+      }
+      toast(t('toast.photoAdded'), 'ok');
+      renderAdminBody();
+      renderView();
+    };
+    img.onerror = function () { toast('사진을 읽을 수 없습니다.', 'err'); };
+    img.src = reader.result;
+  };
+  reader.onerror = function () { toast('사진을 읽을 수 없습니다.', 'err'); };
+  reader.readAsDataURL(file);
+}
+
+/* ------------------------------------------------------------- backup I/O */
+function exportJSON() {
+  const payload = {
+    app: 'spa-order-pos', version: 1, exportedAt: new Date().toISOString(), data: S
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'spa-order-pos-backup-' + fmtDay(Date.now()) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast(t('toast.saved'), 'ok');
+}
+
+function importJSONFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    let payload;
+    try { payload = JSON.parse(reader.result); } catch (e) { toast(t('toast.badFile'), 'err'); return; }
+    if (!payload || (payload.app && payload.app !== 'spa-order-pos') || !payload.data) { toast(t('toast.badFile'), 'err'); return; }
+    const d = payload.data;
+    if (!Array.isArray(d.items) || !Array.isArray(d.girls) || !Array.isArray(d.orders)) { toast(t('toast.badFile'), 'err'); return; }
+    confirmBox({
+      title: 'JSON 복원',
+      msg: '주문 ' + d.orders.length + '건, 아가씨 ' + d.girls.length + '명, 코스 ' + d.items.length + '개로 현재 데이터를 덮어씁니다.',
+      ok: '복원', danger: true
+    }).then(function (r) {
+      if (!r) return;
+      S = deepMerge(seedData(), d);
+      save();
+      renderHeader();
+      if (VIEW === 'done' && !getOrder(LAST_ORDER_ID)) VIEW = 'menu';
+      renderView();
+      if (modalOpen()) { closeModal(); openAdmin('data'); }
+      toast(t('toast.restored'), 'ok');
+    });
+  };
+  reader.onerror = function () { toast(t('toast.badFile'), 'err'); };
+  reader.readAsText(file);
+}
+
+function resetAll() {
+  confirmBox({
+    title: '전체 초기화',
+    msg: '모든 주문, 아가씨 사진, 가격 수정 내용이 사라집니다.\n계속하려면 확인을 누르세요.',
+    ok: '초기화', danger: true
+  }).then(function (r) {
+    if (!r) return;
+    S = seedData();
+    D = newDraft();
+    VIEW = 'menu';
+    LAST_ORDER_ID = '';
+    save();
+    renderHeader();
+    renderView();
+    closeModal();
+    toast('초기화되었습니다.');
+  });
+}
+
+
+/* ==========================================================================
+   Cloud sync — one shared POS state across every device (Supabase)
+   --------------------------------------------------------------------------
+   · On boot the row `spa_pos_state.id = 1` is pulled; every device renders the
+     same shop, menu, girls, orders and timers.
+   · Every save() writes localStorage at once and upserts the row (typing is
+     debounced, order/status changes go out immediately).
+   · Changes from other devices arrive over Supabase Realtime; a light stamp
+     poll is kept as a safety net (and is the only path when Realtime or the
+     CDN is blocked).
+   · `lang` is device-local: Tablet A can stay Korean while Tablet B shows
+     English, Japanese or Chinese.
+   · Turn sync off for one device with `?nosync=1` or
+     localStorage `spa_order_pos_sync_off_v1 = '1'`.
+   ========================================================================== */
+var SYNC_URL = 'https://lplxzetyctzoezanuiie.supabase.co';
+var SYNC_KEY = 'sb_publishable_4ltzMdApfU2pFAsQV8EKZg_xyX4ME2A';
+var SYNC_ROW = 1;
+var SYNC_ENDPOINT = SYNC_URL + '/rest/v1/spa_pos_state';
+var SYNC_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+var SYNC_LS_CLIENT = 'spa_order_pos_client_v1';
+var SYNC_LS_OFF = 'spa_order_pos_sync_off_v1';
+var SYNC_PULL_MS = 2500;      /* polling while Realtime is not connected */
+var SYNC_SAFE_MS = 20000;     /* safety-net poll while Realtime is connected */
+
+var CLIENT_ID = (function () {
+  var id = '';
+  try { id = localStorage.getItem(SYNC_LS_CLIENT) || ''; } catch (e) { id = ''; }
+  if (!id) {
+    id = 'dev-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    try { localStorage.setItem(SYNC_LS_CLIENT, id); } catch (e) { /* private mode */ }
+  }
+  return id;
+})();
+
+var SYNC_ON = true;          /* cloud sync allowed on this device */
+var SYNC_READY = false;      /* first successful pull finished */
+var SYNC_STATE = 'boot';     /* boot | ok | saving | offline | local */
+var SYNC_LAST_OK = 0;        /* ms of last successful push/pull */
+var SYNC_REALTIME = false;   /* Realtime channel subscribed */
+var syncPushTimer = null;
+var syncPollTimer = null;
+var syncRetryTimer = null;
+var syncKickTimer = null;
+var syncPushing = false;
+var syncDirty = false;
+var syncSkipped = '';        /* JSON we already pushed or adopted */
+var syncRecent = [];         /* stamps pushed/adopted recently, newest first */
+var syncMuted = false;       /* true while a remote state is being applied */
+var syncRtTried = false;
+var syncBootTimer = null;
+var PENDING_REMOTE = false;  /* remote change waiting for the open modal to close */
+
+/* ------------------------------------------------------------- utilities */
+function syncOffFlag() {
+  var off = '';
+  try { off = localStorage.getItem(SYNC_LS_OFF) || ''; } catch (e) { off = ''; }
+  if (off === '1') return true;
+  try {
+    return /(?:^|[?&])nosync=1(?:&|$)/.test(String(location.search || ''));
+  } catch (e) { return false; }
+}
+
+function syncHeaders() {
+  return { 'apikey': SYNC_KEY, 'Authorization': 'Bearer ' + SYNC_KEY };
+}
+
+function syncPostHeaders() {
+  return {
+    'apikey': SYNC_KEY,
+    'Authorization': 'Bearer ' + SYNC_KEY,
+    'Content-Type': 'application/json',
+    'Prefer': 'resolution=merge-duplicates,return=minimal'
+  };
+}
+
+function syncNewStamp() {
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+}
+
+/* the shared part of the state — everything except the device-local language */
+function syncPayload() {
+  return {
+    schema: 1,
+    version: S.version,
+    settings: S.settings,
+    sections: S.sections,
+    items: S.items,
+    options: S.options,
+    girls: S.girls,
+    orders: S.orders,
+    seq: S.seq,
+    updatedAt: S.updatedAt || 0,
+    stamp: S.stamp || '',
+    clientId: CLIENT_ID
+  };
+}
+
+function syncJson() {
+  try { return JSON.stringify(syncPayload()); } catch (e) { return ''; }
+}
+
+function syncRemember(stamp) {
+  if (!stamp) return;
+  var i = syncRecent.indexOf(stamp);
+  if (i >= 0) syncRecent.splice(i, 1);
+  syncRecent.unshift(stamp);
+  if (syncRecent.length > 12) syncRecent.length = 12;
+}
+
+function syncSaveLocal() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------------------------------------------------------------- badge */
+function syncStatusInfo() {
+  if (!SYNC_ON) return { cls: 'local', key: 'sync.local' };
+  if (SYNC_STATE === 'saving') return { cls: 'saving', key: 'sync.saving' };
+  if (SYNC_STATE === 'offline') return { cls: 'offline', key: 'sync.offline' };
+  if (SYNC_STATE === 'boot') return { cls: 'boot', key: 'sync.connecting' };
+  return { cls: 'ok', key: 'sync.ok' };
+}
+
+function renderSyncBadge() {
+  var el = document.getElementById('syncBadge');
+  if (!el) return;
+  var info = syncStatusInfo();
+  var label = t(info.key);
+  el.className = 'sync-badge ' + info.cls;
+  if (!el.firstChild) {
+    el.innerHTML = '<span class="sync-dot"></span><span class="sync-txt"></span>';
+  }
+  var txt = el.querySelector('.sync-txt');
+  if (txt) txt.textContent = label;
+  var title = t('sync.hint');
+  if (!SYNC_ON) title = t('sync.localHint');
+  else if (SYNC_LAST_OK) title = t('sync.last') + ' ' + fmtClockSec(SYNC_LAST_OK);
+  el.setAttribute('title', title);
+  el.setAttribute('aria-label', label);
+}
+
+function setSyncState(st) {
+  if (SYNC_STATE === st) return;
+  SYNC_STATE = st;
+  renderSyncBadge();
+}
+
+/* ------------------------------------------------------- applying remote */
+function syncAdopt(data) {
+  if (!data || typeof data !== 'object') return false;
+  if (!Array.isArray(data.sections) || !Array.isArray(data.girls) || !Array.isArray(data.items)) return false;
+  var stamp = String(data.stamp || '');
+  if (stamp && syncRecent.indexOf(stamp) >= 0) return false;   /* our echo / duplicate */
+  var lang = S.lang;
+  var next = deepMerge(seedData(), data);
+  next.lang = (lang && T[lang]) ? lang : next.lang;
+  if (!Array.isArray(next.orders)) next.orders = [];
+  if (!next.seq) next.seq = next.orders.length + 1;
+  if (stamp) syncRemember(stamp);
+  S = next;
+  syncSkipped = syncJson();
+  syncSaveLocal();
+  SYNC_LAST_OK = Date.now();
+  setSyncState('ok');
+  if (modalOpen()) {
+    PENDING_REMOTE = true;          /* re-render once the modal closes */
+    updateBadge();
+  } else {
+    renderHeader();
+    renderView();
+  }
+  return true;
+}
+
+/* Called by closeModal(): apply a remote change that arrived mid-dialog. */
+function syncAfterModalClose() {
+  if (!PENDING_REMOTE) return;
+  PENDING_REMOTE = false;
+  renderApp();
+}
+
+/* ---------------------------------------------------------------- pushing */
+function syncSchedule(delay) {
+  if (!SYNC_ON) return;
+  syncDirty = true;
+  if (syncPushTimer) clearTimeout(syncPushTimer);
+  syncPushTimer = setTimeout(function () {
+    syncPushTimer = null;
+    syncFlush(false);
+  }, delay === undefined ? 80 : delay);
+}
+
+/* save() hook: silent === true means the debounced typing path */
+function syncAfterSave(silent) {
+  if (!SYNC_ON || syncMuted) return;
+  syncSchedule(silent ? 400 : 80);
+}
+
+function syncFlush(force) {
+  if (!SYNC_ON || !SYNC_READY || syncPushing) return;
+  var json = syncJson();
+  if (!force && json && json === syncSkipped) { syncDirty = false; return; }
+  S.stamp = syncNewStamp();
+  S.updatedAt = Date.now();
+  var payload = syncPayload();
+  json = JSON.stringify(payload);
+  syncRemember(S.stamp);
+  syncSaveLocal();
+  syncDirty = false;
+  syncPushing = true;
+  setSyncState('saving');
+  fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+    method: 'POST',
+    headers: syncPostHeaders(),
+    body: JSON.stringify([{ id: SYNC_ROW, data: payload }])
+  }).then(function (r) {
+    syncPushing = false;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    syncSkipped = json;
+    SYNC_LAST_OK = Date.now();
+    setSyncState('ok');
+    if (syncDirty) syncSchedule(120);
+  }).catch(function () {
+    syncPushing = false;
+    syncDirty = true;
+    setSyncState('offline');
+    if (syncRetryTimer) clearTimeout(syncRetryTimer);
+    syncRetryTimer = setTimeout(function () {
+      syncRetryTimer = null;
+      syncFlush(true);
+    }, 2500);
+  });
+}
+
+/* ---------------------------------------------------------------- pulling */
+function syncPull() {
+  return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
+    headers: syncHeaders(),
+    cache: 'no-store'
+  }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (rows) {
+    if (!Array.isArray(rows) || !rows.length) return 'empty';
+    var d = rows[0] ? rows[0].data : null;
+    if (!d || typeof d !== 'object' || !Array.isArray(d.sections)) return 'empty';
+    SYNC_LAST_OK = Date.now();
+    if (String(d.stamp || '') === String(S.stamp || '') && d.stamp) return 'same';
+    return syncAdopt(d) ? 'adopted' : 'same';
+  });
+}
+
+function syncPollOnce() {
+  if (!SYNC_ON || !SYNC_READY || syncPushing) return;
+  var q = '?id=eq.' + SYNC_ROW + '&select=' + encodeURIComponent('data->>stamp');
+  fetch(SYNC_ENDPOINT + q, { headers: syncHeaders(), cache: 'no-store' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (rows) {
+      if (!Array.isArray(rows) || !rows.length) return;
+      var st = String(rows[0].stamp || '');
+      if (SYNC_STATE === 'offline') setSyncState('ok');
+      if (!st) return;
+      if (st === String(S.stamp || '')) { SYNC_LAST_OK = Date.now(); return; }
+      if (syncRecent.indexOf(st) >= 0) return;
+      syncPull().catch(function () { /* next poll retries */ });
+    })
+    .catch(function () { setSyncState('offline'); });
+}
+
+function syncSchedulePoll(delay) {
+  if (!SYNC_ON) return;
+  if (syncPollTimer) clearTimeout(syncPollTimer);
+  var wait = delay === undefined ? (SYNC_REALTIME ? SYNC_SAFE_MS : SYNC_PULL_MS) : delay;
+  syncPollTimer = setTimeout(function () {
+    syncPollTimer = null;
+    syncPollOnce();
+    syncSchedulePoll();
+  }, wait);
+}
+
+/* -------------------------------------------------------------- realtime */
+function syncSubscribe() {
+  if (!SYNC_ON || !window.supabase || !window.supabase.createClient) return;
+  try {
+    var client = window.supabase.createClient(SYNC_URL, SYNC_KEY);
+    var ch = client.channel('pos-' + CLIENT_ID);
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'spa_pos_state' }, function (p) {
+      if (!p || !p.new || !p.new.data) return;
+      if (Number(p.new.id) !== SYNC_ROW) return;
+      if (!SYNC_ON) return;
+      if (syncAdopt(p.new.data) && SYNC_REALTIME) syncSchedulePoll(SYNC_SAFE_MS);
+    });
+    ch.subscribe(function (status) {
+      var was = SYNC_REALTIME;
+      SYNC_REALTIME = (status === 'SUBSCRIBED');
+      if (SYNC_REALTIME !== was) syncSchedulePoll();
+    });
+  } catch (e) { /* polling keeps working */ }
+}
+
+function syncStartRealtime() {
+  if (!SYNC_ON || syncRtTried || !SYNC_READY) return;
+  syncRtTried = true;
+  if (window.supabase && window.supabase.createClient) { syncSubscribe(); return; }
+  try {
+    var s = document.createElement('script');
+    s.src = SYNC_CDN;
+    s.async = true;
+    s.onload = function () { syncSubscribe(); };
+    s.onerror = function () { /* Realtime unavailable → polling only */ };
+    (document.head || document.body).appendChild(s);
+  } catch (e) { /* polling only */ }
+}
+
+/* ------------------------------------------------------------------- boot */
+function syncKick() {
+  if (!SYNC_ON) return;
+  if (syncKickTimer) return;
+  syncKickTimer = setTimeout(function () { syncKickTimer = null; }, 1500);
+  if (!SYNC_READY) return;
+  syncPollOnce();
+}
+
+function syncStart() {
+  SYNC_ON = !syncOffFlag();
+  if (!SYNC_ON) { SYNC_STATE = 'local'; renderSyncBadge(); return; }
+  renderSyncBadge();
+  syncPull().then(function (res) {
+    SYNC_READY = true;
+    setSyncState('ok');
+    if (res === 'empty') { syncFlush(true); }
+    else if (syncDirty) { syncSchedule(60); }
+    syncSchedulePoll();
+    syncStartRealtime();
+  }).catch(function () {
+    setSyncState('offline');
+    if (!syncBootTimer) {
+      syncBootTimer = setTimeout(function () {
+        syncBootTimer = null;
+        syncStart();
+      }, 3000);
+    }
+  });
+}
+
+function syncBoot() {
+  syncStart();
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (syncDirty) syncFlush(false); }
+    else syncKick();
+  });
+  window.addEventListener('focus', syncKick);
+  window.addEventListener('online', function () { if (!SYNC_READY) syncStart(); else syncKick(); });
+}
+
+/* "지금 동기화" — pull first, then push anything this device changed */
+function syncNow() {
+  if (!SYNC_ON) { toast(t('sync.localHint')); return; }
+  syncPull().then(function (res) {
+    SYNC_READY = true;
+    if (res === 'empty' || syncDirty) syncFlush(true);
+    setSyncState('ok');
+    toast(t('sync.done'), 'ok');
+    syncSchedulePoll();
+    syncStartRealtime();
+  }).catch(function () {
+    setSyncState('offline');
+    toast(t('sync.offline'), 'err');
+  });
+}
+
+
+/* ==========================================================================
+   Events & boot
+   ========================================================================== */
+function renderApp() {
+  renderHeader();
+  renderView();
+  updateBadge();
+}
+
+function setLang(code) {
+  if (!T[code]) return;
+  S.lang = code;
+  save();
+  renderHeader();
+  renderView();
+  if (document.getElementById('ordersBody')) renderOrdersBody();
+}
+
+function createOrder() {
+  const it = draftItem();
+  const row = draftRow();
+  if (!it || !row) { toast(t('toast.selectCourse')); return; }
+  const need = it.requires2 ? 2 : 1;
+  if (D.girlIds.length < need) { toast(it.requires2 ? t('toast.girlTwo') : t('toast.girlNeeded')); return; }
+  if (draftRemain() > 0) { toast(t('toast.paidNeeded')); return; }
+
+  const now = Date.now();
+  const minutes = numOr(row.min, 60);
+  const girls = D.girlIds.map(function (gid) {
+    const g = getGirl(gid);
+    const start = girlFreeAt(gid, now);
+    return { id: gid, name: g ? g.name : '', startAt: start, endAt: start + minutes * 60000 };
+  });
+  const options = D.optIds.map(function (id) {
+    const o = getOption(id);
+    return o ? { id: o.id, name: Object.assign({}, o.name), price: numOr(o.price) } : null;
+  }).filter(Boolean);
+  let addon = null;
+  if (D.addon && it.addonId) {
+    const a = getOption(it.addonId);
+    if (a) addon = { id: a.id, name: Object.assign({}, a.name), price: numOr(a.price) };
+  }
+  const payments = ['cash', 'card', 'wechat', 'alipay'].map(function (m) {
+    return { method: m, amount: numOr(D.payments[m]) };
+  }).filter(function (p) { return p.amount > 0; });
+
+  const o = {
+    id: uid('o'), no: S.seq++, createdAt: now, lang: S.lang,
+    itemId: it.id, itemName: Object.assign({}, it.name), sectionId: it.sectionId,
+    minutes: minutes, shots: row.shots, basePrice: numOr(row.price),
+    options: options, addon: addon, girls: girls, payments: payments,
+    total: draftTotal(), status: 'active', charged: null,
+    extraMin: 0, extraPrice: 0
+  };
+  S.orders.unshift(o);
+  save();
+  LAST_ORDER_ID = o.id;
+  D = newDraft();
+  VIEW = 'done';
+  renderApp();
+  window.scrollTo(0, 0);
+  toast(t('toast.orderCreated'), 'ok');
+}
+
+function newOrder() {
+  D = newDraft();
+  VIEW = 'menu';
+  renderApp();
+  window.scrollTo(0, 0);
+}
+
+/* ------------------------------------------------------------ click logic */
+function closestAction(el) {
+  let n = el;
+  while (n && n !== document.body) {
+    if (n.getAttribute && n.getAttribute('data-action')) return n;
+    n = n.parentNode;
+  }
+  return null;
+}
+
+function onClick(e) {
+  const tgt = e.target;
+
+  /* language */
+  const langBtn = tgt.closest ? tgt.closest('[data-lang]') : null;
+  if (langBtn) { setLang(langBtn.getAttribute('data-lang')); return; }
+
+  /* price chip (inside item card) */
+  const chip = tgt.closest ? tgt.closest('[data-item-row]') : null;
+  if (chip) {
+    const parts = chip.getAttribute('data-item-row').split(':');
+    const it = getItem(parts[0]);
+    if (it) {
+      const idx = numOr(parts[1], 0);
+      if (D.itemId !== it.id) {
+        D.itemId = it.id; D.optIds = []; D.addon = false; D.girlIds = [];
+      }
+      D.rowIdx = Math.min(idx, it.rows.length - 1);
+      renderView();
+    }
+    return;
+  }
+
+  /* addon toggle area — don't change course selection */
+  if (tgt.closest && tgt.closest('[data-addon-wrap]')) return;
+
+  /* item card */
+  const card = tgt.closest ? tgt.closest('[data-item]') : null;
+  if (card) {
+    const it = getItem(card.getAttribute('data-item'));
+    if (it) {
+      if (D.itemId === it.id) {
+        /* already selected: keep it, just focus */
+      } else {
+        D.itemId = it.id; D.rowIdx = 0; D.optIds = []; D.addon = false; D.girlIds = [];
+      }
+      renderView();
+    }
+    return;
+  }
+
+  /* girl card */
+  const girl = tgt.closest ? tgt.closest('[data-girl]') : null;
+  if (girl) {
+    const id = girl.getAttribute('data-girl');
+    if (getGirl(id)) toggleGirl(id);
+    return;
+  }
+
+  /* payment quick fill */
+  const fill = tgt.closest ? tgt.closest('[data-fill]') : null;
+  if (fill) {
+    const m = fill.getAttribute('data-fill');
+    const total = draftTotal();
+    let other = 0;
+    ['cash', 'card', 'wechat', 'alipay'].forEach(function (k) { if (k !== m) other += numOr(D.payments[k]); });
+    const rest = Math.max(0, total - other);
+    D.payments[m] = rest ? String(rest) : '';
+    const inp = document.getElementById('pay_' + m);
+    if (inp) inp.value = D.payments[m];
+    updatePayState();
+    return;
+  }
+
+  /* admin accordion */
+  const toggle = tgt.closest ? tgt.closest('.menu-edit-head') : null;
+  if (toggle && toggle.parentNode.classList.contains('menu-edit')) {
+    toggle.parentNode.classList.toggle('open');
+    return;
+  }
+
+  /* order row */
+  const row = tgt.closest ? tgt.closest('[data-order]') : null;
+  if (row) { openOrderDetail(row.getAttribute('data-order')); return; }
+
+  /* filter */
+  const filter = tgt.closest ? tgt.closest('[data-filter]') : null;
+  if (filter) { ORDERS_FILTER = filter.getAttribute('data-filter'); renderOrdersBody(); return; }
+
+  /* admin tab */
+  const at = tgt.closest ? tgt.closest('[data-admin-tab]') : null;
+  if (at) { ADMIN_TAB = at.getAttribute('data-admin-tab'); renderAdminBody(); return; }
+
+  /* actions */
+  const act = closestAction(tgt);
+  if (!act) return;
+  const a = act.getAttribute('data-action');
+  switch (a) {
+    case 'close-modal': {
+      const wasAdmin = !!document.getElementById('adminBody');
+      closeModal();
+      if (wasAdmin) renderView();
+      break;
+    }
+    case 'admin': openAdmin(ADMIN_TAB); break;
+    case 'orders': openOrders(ORDERS_FILTER); break;
+    case 'next':
+      if (!D.itemId) { toast(t('toast.selectCourse')); return; }
+      VIEW = 'girls'; renderView(); window.scrollTo(0, 0);
+      break;
+    case 'back-step':
+      VIEW = VIEW === 'pay' ? 'girls' : 'menu';
+      renderView(); window.scrollTo(0, 0);
+      break;
+    case 'to-pay': {
+      const it = draftItem();
+      const need = it && it.requires2 ? 2 : 1;
+      if (D.girlIds.length < need) { toast(it && it.requires2 ? t('toast.girlTwo') : t('toast.girlNeeded')); return; }
+      VIEW = 'pay'; renderView(); window.scrollTo(0, 0);
+      break;
+    }
+    case 'reset-draft': D = newDraft(); VIEW = 'menu'; renderView(); window.scrollTo(0, 0); break;
+    case 'sync-now': syncNow(); break;
+    case 'confirm-order': createOrder(); break;
+    case 'new-order': newOrder(); break;
+    case 'new-order-from-orders': closeModal(); newOrder(); break;
+    case 'order-detail': openOrderDetail(act.getAttribute('data-id')); break;
+    case 'edit-order': openOrderEdit(CURRENT_ORDER_ID); break;
+    case 'save-edit': saveOrderEdit(); break;
+    case 'early-finish': earlyFinishFlow(); break;
+    case 'complete-order': completeOrderFlow(); break;
+    case 'delete-order': deleteOrderFlow(); break;
+    case 'export-json': exportJSON(); break;
+    case 'import-json': {
+      const f = document.getElementById('importFile');
+      if (f) { f.value = ''; f.click(); }
+      break;
+    }
+    case 'export-csv-day': {
+      const d = document.getElementById('csvDate');
+      exportCSV(d && d.value ? d.value : fmtDay(Date.now()));
+      break;
+    }
+    case 'reset-all': resetAll(); break;
+    case 'add-section': addSection(); break;
+    case 'del-section': delSection(act.getAttribute('data-sec')); break;
+    case 'add-item': addItem(act.getAttribute('data-sec')); break;
+    case 'del-item': delItem(act.getAttribute('data-item')); break;
+    case 'add-row': addRow(act.getAttribute('data-item')); break;
+    case 'del-row': delRow(act.getAttribute('data-item'), numOr(act.getAttribute('data-idx'), 0)); break;
+    case 'add-option': addOption(); break;
+    case 'del-option': delOption(act.getAttribute('data-opt')); break;
+    case 'add-girl': addGirl(); break;
+    case 'del-girl': delGirl(act.getAttribute('data-gid')); break;
+    case 'girl-photo': {
+      const inp = document.getElementById('girlFile');
+      if (inp) { inp.value = ''; inp.setAttribute('data-girl', act.getAttribute('data-gid')); inp.click(); }
+      break;
+    }
+    case 'girl-photo-clear': clearGirlPhoto(act.getAttribute('data-gid')); break;
+  }
+}
+
+function toggleGirl(id) {
+  const it = draftItem();
+  const limit = it && it.requires2 ? 2 : 1;
+  const i = D.girlIds.indexOf(id);
+  if (i >= 0) D.girlIds.splice(i, 1);
+  else {
+    if (D.girlIds.length >= limit) {
+      if (limit === 1) D.girlIds = [id];
+      else { toast(t('girls.full')); return; }
+    } else D.girlIds.push(id);
+  }
+  renderView();
+}
+
+/* ------------------------------------------------------------- input logic */
+function onInput(e) {
+  const el = e.target;
+  if (!el || !el.getAttribute) return;
+
+  if (el.hasAttribute('data-pay')) {
+    const m = el.getAttribute('data-pay');
+    const digits = String(el.value).replace(/[^\d]/g, '');
+    D.payments[m] = digits;
+    updatePayState();
+    return;
+  }
+  if (el.hasAttribute('data-epay')) {
+    const m = el.getAttribute('data-epay');
+    E.payments[m] = numOr(String(el.value).replace(/[^\d]/g, ''), 0);
+    updateEditTotals();
+    return;
+  }
+  if (el.hasAttribute('data-eopt') || el.hasAttribute('data-egirl')) return; /* change event */
+
+  if (el.hasAttribute('data-epay')) return;
+
+  const id = el.getAttribute('data-sec-name');
+  if (id) { const k = id.split(':')[1]; const s = getSection(id.split(':')[0]); if (s) { s.name[k] = el.value; saveSoon(); } return; }
+  const sub = el.getAttribute('data-sec-sub');
+  if (sub) { const p2 = sub.split(':'); const s = getSection(p2[0]); if (s) { s.sub[p2[1]] = el.value; saveSoon(); } return; }
+  const iname = el.getAttribute('data-it-name');
+  if (iname) { const p = iname.split(':'); const it = getItem(p[0]); if (it) { it.name[p[1]] = el.value; saveSoon(); } return; }
+  const idesc = el.getAttribute('data-it-desc');
+  if (idesc) { const p = idesc.split(':'); const it = getItem(p[0]); if (it) { it.desc[p[1]] = el.value; saveSoon(); } return; }
+  const oname = el.getAttribute('data-opt-name');
+  if (oname) { const p = oname.split(':'); const o = getOption(p[0]); if (o) { o.name[p[1]] = el.value; saveSoon(); } return; }
+  const objj = el.getAttribute('data-tagline');
+  if (objj) { const k = objj.split(':')[1]; S.settings.tagline[k] = el.value; saveSoon(); renderHeader(); return; }
+  const gname = el.getAttribute('data-girl-name');
+  if (gname) { const g = getGirl(gname); if (g) { g.name = el.value; saveSoon(); } return; }
+  const shop = el.getAttribute('data-set');
+  if (shop === 'shopName') { S.settings.shopName = el.value; saveSoon(); renderHeader(); return; }
+
+  const rmin = el.getAttribute('data-row-min');
+  if (rmin) { const p = rmin.split(':'); const it = getItem(p[0]); if (it && it.rows[p[1]]) { it.rows[p[1]].min = Math.max(1, numOr(el.value, 1)); saveSoon(); renderView(); } return; }
+  const rsh = el.getAttribute('data-row-shots');
+  if (rsh) { const p = rsh.split(':'); const it = getItem(p[0]); if (it && it.rows[p[1]]) { it.rows[p[1]].shots = el.value === '' ? null : Math.max(0, numOr(el.value, 0)); saveSoon(); renderView(); } return; }
+  const rpr = el.getAttribute('data-row-price');
+  if (rpr) { const p = rpr.split(':'); const it = getItem(p[0]); if (it && it.rows[p[1]]) { it.rows[p[1]].price = Math.max(0, numOr(el.value, 0)); saveSoon(); renderView(); } return; }
+  const opr = el.getAttribute('data-opt-price');
+  if (opr) { const o = getOption(opr); if (o) { o.price = Math.max(0, numOr(el.value, 0)); saveSoon(); renderView(); } return; }
+
+  if (el.id === 'eExtraMin' || el.id === 'eExtraPrice') {
+    readEditForm(); updateEditTotals(); return;
+  }
+}
+
+function onChange(e) {
+  const el = e.target;
+
+  if (el.id === 'importFile') { importJSONFile(el.files && el.files[0]); return; }
+  if (el.id === 'girlFile') {
+    const gid = el.getAttribute('data-girl');
+    handleGirlPhoto(el.files && el.files[0], gid);
+    return;
+  }
+  if (el.hasAttribute('data-opt')) {
+    const id = el.getAttribute('data-opt');
+    const i = D.optIds.indexOf(id);
+    if (el.checked && i < 0) D.optIds.push(id);
+    if (!el.checked && i >= 0) D.optIds.splice(i, 1);
+    renderView();
+    return;
+  }
+  if (el.hasAttribute('data-addon')) {
+    D.addon = el.checked;
+    renderView();
+    return;
+  }
+  if (el.hasAttribute('data-eopt')) {
+    readEditForm(); updateEditTotals();
+    const lab = el.closest('.opt-row'); if (lab) lab.classList.toggle('on', el.checked);
+    return;
+  }
+  if (el.hasAttribute('data-egirl')) {
+    readEditForm();
+    const lab = el.closest('.opt-row'); if (lab) lab.classList.toggle('on', el.checked);
+    return;
+  }
+  if (el.hasAttribute('data-eaddon')) {
+    readEditForm(); updateEditTotals();
+    const lab = el.closest('.opt-row'); if (lab) lab.classList.toggle('on', el.checked);
+    return;
+  }
+  if (el.id === 'eItem') {
+    readEditForm();
+    E.itemId = el.value; E.rowIdx = 0;
+    const o = getOrder(EDIT_ID);
+    const body = document.getElementById('editBody');
+    if (body && o) body.innerHTML = editFormHTML(o);
+    updateEditTotals();
+    return;
+  }
+  if (el.id === 'eRow') {
+    readEditForm(); updateEditTotals(); return;
+  }
+  const art = el.getAttribute('data-sec-art');
+  if (art) { const s = getSection(art); if (s) { s.art = el.value; save(); renderView(); } return; }
+  const sb = el.getAttribute('data-sec-badge');
+  if (sb) { const s = getSection(sb); if (s) { s.badge = el.value; save(); renderAdminBody(); renderView(); } return; }
+  const ib = el.getAttribute('data-it-badge');
+  if (ib) { const it = getItem(ib); if (it) { it.badge = el.value; save(); renderAdminBody(); renderView(); } return; }
+  const ir = el.getAttribute('data-it-req2');
+  if (ir) {
+    const it = getItem(ir);
+    if (it) {
+      it.requires2 = el.value === '1';
+      if (it.requires2 && D.itemId === it.id && D.girlIds.length > 2) D.girlIds = D.girlIds.slice(0, 2);
+      save(); renderAdminBody(); renderView();
+      toast(it.requires2 ? '2:1 코스 설정: 아가씨 2명을 선택해야 합니다.' : '1:1 코스로 변경되었습니다.');
+    }
+    return;
+  }
+  const ia = el.getAttribute('data-it-addon');
+  if (ia) {
+    const it = getItem(ia);
+    if (it) { it.addonId = el.value; save(); renderAdminBody(); renderView(); }
+    return;
+  }
+  const oa = el.getAttribute('data-opt-addon');
+  if (oa) { const o = getOption(oa); if (o) { o.addon = el.value === '1'; save(); renderAdminBody(); } return; }
+  const ds = el.getAttribute('data-set');
+  if (ds === 'lang') { setLang(el.value); save(); return; }
+}
+
+/* -------------------------------------------------------------- keyboard */
+function onKeydown(e) {
+  if (e.key === 'Escape') {
+    const cf = document.getElementById('confirmRoot');
+    if (cf && cf.classList.contains('open')) {
+      const cancel = cf.querySelector('[data-cf="0"]');
+      if (cancel) cancel.click();
+      return;
+    }
+    if (modalOpen()) closeModal();
+    return;
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('data-item')) {
+    e.preventDefault();
+    e.target.click();
+  }
+}
+
+/* ------------------------------------------------------------------- boot */
+function boot() {
+  loadState();
+  if (S.lang && T[S.lang]) document.documentElement.lang = S.lang;
+  D = newDraft();
+  VIEW = 'menu';
+  renderApp();
+  document.addEventListener('click', onClick);
+  document.addEventListener('input', onInput);
+  document.addEventListener('change', onChange);
+  document.addEventListener('keydown', onKeydown);
+  setInterval(tick, 1000);
+  setTimeout(tick, 60);
+  if (typeof syncBoot === 'function') syncBoot();
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+
+</script>
+</body>
+</html>
