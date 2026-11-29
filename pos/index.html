@@ -2241,8 +2241,30 @@ function statusSignature() {
   });
   return parts.join('|');
 }
+function autoFinishExpiredOrders(now) {
+  if (!S || !Array.isArray(S.orders)) return false;
+  if (typeof SYNC_ON !== 'undefined' && SYNC_ON && typeof SYNC_READY !== 'undefined' && !SYNC_READY) return false;
+  let changed = false;
+  S.orders.forEach(function (o) {
+    if (o && o.status === 'active' && orderEnd(o) <= now) {
+      o.status = 'done';
+      o.endedAt = orderEnd(o);
+      changed = true;
+    }
+  });
+  if (changed) {
+    save();
+    updateBadge();
+    if (modalOpen() && document.getElementById('ordersBody')) renderOrdersBody();
+    if (modalOpen() && document.getElementById('orderDetailBody')) refreshOrderDetail();
+    if (VIEW === 'girls' || VIEW === 'done') renderView();
+  }
+  return changed;
+}
 function tick() {
   const now = Date.now();
+  if (typeof soundCheckOrders === 'function') soundCheckOrders(now);
+  autoFinishExpiredOrders(now);
   document.querySelectorAll('[data-rem]').forEach(function (el) {
     const o = getOrder(el.getAttribute('data-rem'));
     if (!o) return;
@@ -2291,7 +2313,6 @@ function tick() {
     if (typeof closeGirlPhoto === 'function' && !girlIsIn(getGirl(lb.getAttribute('data-gid')))) closeGirlPhoto();
     else if (typeof updateGirlLightboxState === 'function') updateGirlLightboxState();
   }
-  if (typeof soundCheckOrders === 'function') soundCheckOrders(now);
   const sig = statusSignature();
   if (sig !== lastStatusSig) {
     lastStatusSig = sig;
