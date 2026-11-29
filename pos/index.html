@@ -1707,32 +1707,48 @@ function idbLoad(key, cb) {
     } catch (e) { cb(null); }
   });
 }
+let PHOTO_CACHE = { rev: 0, girls: {}, sections: {} };
+function photoCacheExtract(st) {
+  if (!st || typeof st !== 'object') return;
+  (st.girls || []).forEach(function (g) {
+    if (!g || !g.id) return;
+    if (g.photo) PHOTO_CACHE.girls[g.id] = g.photo;
+    else if (g.hasPhoto === false) delete PHOTO_CACHE.girls[g.id];
+  });
+  (st.sections || []).forEach(function (s) {
+    if (!s || !s.id) return;
+    if (s.photo) PHOTO_CACHE.sections[s.id] = s.photo;
+    else if (s.hasPhoto === false) delete PHOTO_CACHE.sections[s.id];
+  });
+  if (numOr(st.photoRev, 0) > PHOTO_CACHE.rev) PHOTO_CACHE.rev = numOr(st.photoRev, 0);
+}
+function photoCacheApply(st) {
+  if (!st || typeof st !== 'object') return;
+  (st.girls || []).forEach(function (g) {
+    if (!g || !g.id) return;
+    if (!g.photo && PHOTO_CACHE.girls[g.id] && g.hasPhoto !== false) g.photo = PHOTO_CACHE.girls[g.id];
+  });
+  (st.sections || []).forEach(function (s) {
+    if (!s || !s.id) return;
+    if (!s.photo && PHOTO_CACHE.sections[s.id] && s.hasPhoto !== false) s.photo = PHOTO_CACHE.sections[s.id];
+  });
+}
 function slimLocalCache() {
   try {
     const slim = JSON.parse(JSON.stringify(S));
-    slim._slimPhotos = true;
-    (slim.girls || []).forEach(function (g) { if (g.photo) g.photo = null; });
-    (slim.sections || []).forEach(function (s) { if (s.photo) s.photo = null; });
+    (slim.girls || []).forEach(function (g) { g.hasPhoto = !!g.photo; if (g.photo) g.photo = null; });
+    (slim.sections || []).forEach(function (s) { s.hasPhoto = !!s.photo; if (s.photo) s.photo = null; });
     localStorage.setItem(STORE_KEY, JSON.stringify(slim));
     return true;
   } catch (e) { return false; }
 }
 function save(silent) {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-  idbSave(STORE_KEY, S);
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(S));
-    if (typeof syncAfterSave === 'function') syncAfterSave(silent === true);
-    return true;
-  } catch (e) {
-    if (typeof SYNC_ON !== 'undefined' && SYNC_ON) {
-      slimLocalCache();
-      if (typeof syncAfterSave === 'function') syncAfterSave(silent === true);
-      return true;
-    }
-    toast(t('toast.quota'), 'err');
-    return false;
-  }
+  photoCacheExtract(S);
+  idbSave(STORE_KEY + '_photos', PHOTO_CACHE);
+  slimLocalCache();
+  if (typeof syncAfterSave === 'function') syncAfterSave(silent === true);
+  return true;
 }
 function saveSoon() {
   if (saveTimer) clearTimeout(saveTimer);
@@ -4112,6 +4128,9 @@ function handleRoomPhoto(file, secId) {
       }
       const prev = sec.photo;
       sec.photo = data;
+      sec.hasPhoto = true;
+      S.photoRev = numOr(S.photoRev, 1) + 1;
+      if (typeof syncPushPhotos === 'function') syncPushPhotos();
       if (!save()) {
         sec.photo = prev;
         renderAdminBody();
@@ -4132,6 +4151,9 @@ function clearRoomPhoto(id) {
   const sec = getSection(id);
   if (!sec) return;
   sec.photo = null;
+  sec.hasPhoto = false;
+  S.photoRev = numOr(S.photoRev, 1) + 1;
+  if (typeof syncPushPhotos === 'function') syncPushPhotos();
   save(); renderAdminBody(); renderView();
   toast(al('기본 사진으로 돌아갔습니다.', 'Back to the default photo.'));
 }
@@ -4464,7 +4486,11 @@ function clearGirlPhoto(id) {
     ok: al('초기화', 'Reset'), cancel: al('취소', 'Cancel'), danger: true
   }).then(function (r) {
     if (!r) return;
-    g.photo = null; save(); renderAdminBody(); renderView(); toast(al('초기화되었습니다.', 'Photo reset.'));
+    g.photo = null;
+    g.hasPhoto = false;
+    S.photoRev = numOr(S.photoRev, 1) + 1;
+    if (typeof syncPushPhotos === 'function') syncPushPhotos();
+    save(); renderAdminBody(); renderView(); toast(al('초기화되었습니다.', 'Photo reset.'));
   });
 }
 
@@ -4498,6 +4524,9 @@ function handleGirlPhoto(file, gid) {
       }
       const prev = g.photo;
       g.photo = data;
+      g.hasPhoto = true;
+      S.photoRev = numOr(S.photoRev, 1) + 1;
+      if (typeof syncPushPhotos === 'function') syncPushPhotos();
       if (!save()) {
         g.photo = prev;
         renderAdminBody();
@@ -4610,8 +4639,10 @@ var SYNC_URL = 'https://lplxzetyctzoezanuiie.supabase.co';
 var SYNC_KEY = 'sb_publishable_4ltzMdApfU2pFAsQV8EKZg_xyX4ME2A';
 var SYNC_ROW = (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP.row) ? CURRENT_SHOP.row : 1;
 var SYNC_BACKUP_ROW = 100 + SYNC_ROW;
+var SYNC_PHOTO_ROW = 200 + SYNC_ROW;
 var syncKnownPhotoCount = 0;
 var syncAllowZeroPhotos = false;
+var syncPhotosPulling = false;
 var SYNC_LS_BAK_TS = 'spa_pos_last_bak_' + SYNC_ROW;
 var SYNC_LS_BAK_PH = 'spa_pos_last_bak_ph_' + SYNC_ROW;
 var SYNC_ENDPOINT = SYNC_URL + '/rest/v1/spa_pos_state';
@@ -4676,22 +4707,83 @@ function syncNewStamp() {
   return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
 }
 
-/* the shared part of the state — everything except the device-local language */
+/* the shared part of the state — lightweight (~15KB), photos live in SYNC_PHOTO_ROW */
 function syncPayload() {
+  var lightGirls = (S.girls || []).map(function (g) {
+    var c = Object.assign({}, g);
+    c.hasPhoto = !!g.photo || !!g.hasPhoto;
+    c.photo = null;
+    return c;
+  });
+  var lightSections = (S.sections || []).map(function (s) {
+    var c = Object.assign({}, s);
+    c.hasPhoto = !!s.photo || !!s.hasPhoto;
+    c.photo = null;
+    return c;
+  });
   return {
-    schema: 1,
+    schema: 2,
     version: S.version,
+    photoRev: numOr(S.photoRev, 1),
     settings: S.settings,
-    sections: S.sections,
+    sections: lightSections,
     items: S.items,
     options: S.options,
-    girls: S.girls,
+    girls: lightGirls,
     orders: S.orders,
     seq: S.seq,
+    checkSeq: S.checkSeq,
     updatedAt: S.updatedAt || 0,
     stamp: S.stamp || '',
     clientId: CLIENT_ID
   };
+}
+
+function syncPushPhotos() {
+  if (!SYNC_ON) return;
+  if (typeof photoCacheExtract === 'function') photoCacheExtract(S);
+  var gMap = {};
+  var sMap = {};
+  (S.girls || []).forEach(function (g) { if (g && g.id && g.photo) gMap[g.id] = g.photo; });
+  (S.sections || []).forEach(function (s) { if (s && s.id && s.photo) sMap[s.id] = s.photo; });
+  var doc = { rev: numOr(S.photoRev, 1), girls: gMap, sections: sMap };
+  PHOTO_CACHE = { rev: doc.rev, girls: gMap, sections: sMap };
+  if (typeof idbSave === 'function') idbSave(STORE_KEY + '_photos', PHOTO_CACHE);
+  fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+    method: 'POST',
+    headers: syncPostHeaders(),
+    body: JSON.stringify([{ id: SYNC_PHOTO_ROW, data: doc }])
+  }).catch(function () {});
+}
+
+function syncPullPhotos() {
+  if (!SYNC_ON || syncPhotosPulling) return Promise.resolve(false);
+  syncPhotosPulling = true;
+  return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_PHOTO_ROW + '&select=data', {
+    headers: syncHeaders(),
+    cache: 'no-store'
+  }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (rows) {
+    syncPhotosPulling = false;
+    var doc = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
+    if (!doc || typeof doc !== 'object') return false;
+    PHOTO_CACHE = {
+      rev: numOr(doc.rev, 1),
+      girls: (doc.girls && typeof doc.girls === 'object') ? doc.girls : {},
+      sections: (doc.sections && typeof doc.sections === 'object') ? doc.sections : {}
+    };
+    if (typeof idbSave === 'function') idbSave(STORE_KEY + '_photos', PHOTO_CACHE);
+    if (typeof photoCacheApply === 'function') photoCacheApply(S);
+    if (typeof slimLocalCache === 'function') slimLocalCache();
+    if (modalOpen() && document.getElementById('adminBody')) renderAdminBody();
+    renderView();
+    return true;
+  }).catch(function () {
+    syncPhotosPulling = false;
+    return false;
+  });
 }
 
 function syncJson() {
@@ -4714,10 +4806,10 @@ function syncPhotoCount(d) {
   return n;
 }
 
-function syncMaybeBackup(payload) {
-  if (!SYNC_ON || !payload) return;
-  var ph = syncPhotoCount(payload);
-  var ord = Array.isArray(payload.orders) ? payload.orders.length : 0;
+function syncMaybeBackup() {
+  if (!SYNC_ON || !S) return;
+  var ph = syncPhotoCount(S);
+  var ord = Array.isArray(S.orders) ? S.orders.length : 0;
   if (ph === 0 && ord === 0) return;
   var lastTs = 0, lastPh = 0;
   try {
@@ -4733,27 +4825,15 @@ function syncMaybeBackup(payload) {
   fetch(SYNC_ENDPOINT + '?on_conflict=id', {
     method: 'POST',
     headers: syncPostHeaders(),
-    body: JSON.stringify([{ id: SYNC_BACKUP_ROW, data: payload }])
+    body: JSON.stringify([{ id: SYNC_BACKUP_ROW, data: S }])
   }).catch(function () {});
 }
 
 function syncSaveLocal() {
-  if (typeof idbSave === 'function') idbSave(STORE_KEY, S);
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(S));
-    return true;
-  } catch (e) {
-    /* local budget full: drop the photo blobs from this device's cache only —
-       the cloud row still holds them and the next pull brings them back */
-    try {
-      var slim = JSON.parse(JSON.stringify(S));
-      slim._slimPhotos = true;
-      (slim.girls || []).forEach(function (g) { if (g.photo) g.photo = null; });
-      (slim.sections || []).forEach(function (s) { if (s.photo) s.photo = null; });
-      localStorage.setItem(STORE_KEY, JSON.stringify(slim));
-      return true;
-    } catch (e2) { return false; }
-  }
+  if (typeof photoCacheExtract === 'function') photoCacheExtract(S);
+  if (typeof idbSave === 'function') idbSave(STORE_KEY + '_photos', PHOTO_CACHE);
+  if (typeof slimLocalCache === 'function') return slimLocalCache();
+  return false;
 }
 
 /* ---------------------------------------------------------------- badge */
@@ -4803,6 +4883,17 @@ function syncAdopt(data) {
   if (!Array.isArray(next.orders)) next.orders = [];
   if (!next.seq) next.seq = next.orders.length + 1;
   if (stamp) syncRemember(stamp);
+  var embeddedPh = syncPhotoCount(next);
+  if (embeddedPh > 0 && typeof photoCacheExtract === 'function') {
+    photoCacheExtract(next);
+    if (typeof syncPushPhotos === 'function') syncPushPhotos();
+  }
+  if (typeof photoCacheApply === 'function') photoCacheApply(next);
+  var needPhotoPull = (numOr(next.photoRev, 0) > numOr(PHOTO_CACHE.rev, 0));
+  if (!needPhotoPull) {
+    (next.girls || []).forEach(function (g) { if (g && g.hasPhoto && !g.photo) needPhotoPull = true; });
+    (next.sections || []).forEach(function (s) { if (s && s.hasPhoto && !s.photo) needPhotoPull = true; });
+  }
   var prevActiveCount = (S && Array.isArray(S.orders)) ? S.orders.filter(function (o) { return o.status === 'active'; }).length : 0;
   var nextActiveCount = next.orders.filter(function (o) { return o.status === 'active'; }).length;
   S = next;
@@ -4811,6 +4902,7 @@ function syncAdopt(data) {
   syncSaveLocal();
   SYNC_LAST_OK = Date.now();
   setSyncState('ok');
+  if (needPhotoPull) syncPullPhotos();
   if (SYNC_READY && nextActiveCount > prevActiveCount && typeof playAlarm === 'function') playAlarm('order');
   if (modalOpen()) {
     PENDING_REMOTE = true;          /* re-render once the modal closes */
@@ -4892,11 +4984,11 @@ function syncFlush(force) {
     syncPushing = false;
     if (!r.ok) throw new Error('HTTP ' + r.status);
     syncSkipped = json;
-    syncKnownPhotoCount = syncPhotoCount(payload);
+    syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
     syncAllowZeroPhotos = false;
     SYNC_LAST_OK = Date.now();
     setSyncState('ok');
-    syncMaybeBackup(payload);
+    syncMaybeBackup();
     if (syncDirty) syncSchedule(120);
   }).catch(function () {
     syncPushing = false;
@@ -5026,20 +5118,15 @@ function syncStart() {
 
 function syncBoot() {
   if (typeof idbLoad === 'function') {
-    idbLoad(STORE_KEY, function (cached) {
-      if (!cached || typeof cached !== 'object' || !Array.isArray(cached.sections)) return;
-      var curPh = syncPhotoCount(S);
-      var idbPh = syncPhotoCount(cached);
-      if ((S && S._slimPhotos && idbPh > 0) || (idbPh > curPh && numOr(cached.updatedAt, 0) >= numOr(S && S.updatedAt, 0))) {
-        var lang = S.lang;
-        var next = deepMerge(seedData(), cached);
-        delete next._slimPhotos;
-        next.lang = (lang && T[lang]) ? lang : next.lang;
-        S = next;
-        syncKnownPhotoCount = Math.max(syncKnownPhotoCount, idbPh);
-        renderHeader();
-        renderView();
-      }
+    idbLoad(STORE_KEY + '_photos', function (pc) {
+      if (!pc || typeof pc !== 'object') return;
+      PHOTO_CACHE = {
+        rev: numOr(pc.rev, 0),
+        girls: (pc.girls && typeof pc.girls === 'object') ? pc.girls : {},
+        sections: (pc.sections && typeof pc.sections === 'object') ? pc.sections : {}
+      };
+      if (typeof photoCacheApply === 'function') photoCacheApply(S);
+      renderView();
     });
   }
   syncStart();
@@ -5080,6 +5167,9 @@ function syncRestoreFromBackup() {
         next.lang = (lang && T[lang]) ? lang : next.lang;
         S = next;
         syncKnownPhotoCount = Math.max(syncKnownPhotoCount, ph);
+        if (typeof photoCacheExtract === 'function') photoCacheExtract(S);
+        S.photoRev = numOr(S.photoRev, 1) + 1;
+        if (typeof syncPushPhotos === 'function') syncPushPhotos();
         syncSaveLocal();
         SYNC_READY = true;
         syncFlush(true);
