@@ -3206,7 +3206,7 @@ function adminGirlsHTML() {
     + al('출근 <b>' + onDuty + '명</b> · 퇴근 <b>' + (S.girls.length - onDuty) + '명</b>',
       'On shift <b>' + onDuty + '</b> · Off shift <b>' + (S.girls.length - onDuty) + '</b>')
     + ' — ' + al('손님 화면(아가씨 선택)에는 <b>출근 중인 아가씨만 출근 순서대로</b> 나옵니다.',
-      'the customer staff screen shows <b>only staff on shift, in check-in order</b>.') + '</div>';
+      'the customer staff screen shows <b>only staff on shift, in check-in order.</b>') + '</div>';
   html += '<div class="photo-list">' + S.girls.map(function (g) {
     const busy = girlBusyUntil(g.id) > Date.now();
     const on = girlIsIn(g);
