@@ -816,6 +816,18 @@ body.girl-lb-open{overflow:hidden}
 
 /* --------------------------------------------------- admin language pill */
 .admin-head .modal-title{flex:1 1 auto;overflow:hidden}
+/* ----------------------------------------------------------- sound alarm */
+.sound-btn{font-size:15px}
+.sound-btn.on{border-color:var(--gold-line);background:var(--gold-soft)}
+.sound-chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--txt);cursor:pointer;user-select:none}
+.sound-chk input{accent-color:var(--gold);width:15px;height:15px}
+.sound-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sound-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.sound-pill.active{border-color:var(--gold-line);background:var(--gold-soft)}
+.sound-pick{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;text-align:left;color:var(--txt);font-size:13px;font-weight:600}
+.sound-pick .dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--muted2);flex:0 0 auto}
+.sound-pill.active .sound-pick .dot{background:var(--gold);border-color:var(--gold)}
+@media(max-width:560px){.sound-grid{grid-template-columns:1fr}}
 .admin-lang{
   display:flex;gap:3px;flex:0 0 auto;padding:3px;border-radius:999px;
   background:rgba(255,255,255,.05);border:1px solid var(--line);
@@ -982,6 +994,7 @@ body.girl-lb-open{overflow:hidden}
           <span class="orders-label">주문 목록 · 현황</span>
           <span class="orders-badge num" id="ordersBadge">0</span>
         </button>
+        <button class="icon-btn sound-btn" id="soundBtn" data-action="toggle-sound" title="알림음" aria-label="알림음">🔊</button>
         <button class="icon-btn" data-action="admin" title="관리자 설정" aria-label="관리자 설정"><span class="ic" id="adminIcon"></span></button>
       </div>
     </header>
@@ -2217,6 +2230,7 @@ function tick() {
     if (typeof closeGirlPhoto === 'function' && !girlIsIn(getGirl(lb.getAttribute('data-gid')))) closeGirlPhoto();
     else if (typeof updateGirlLightboxState === 'function') updateGirlLightboxState();
   }
+  if (typeof soundCheckOrders === 'function') soundCheckOrders(now);
   const sig = statusSignature();
   if (sig !== lastStatusSig) {
     lastStatusSig = sig;
@@ -2231,6 +2245,165 @@ function updateBadge() {
   const b = document.getElementById('ordersBadge');
   if (b) b.textContent = String(activeOrders().length);
 }
+
+
+/* ==========================================================================
+   Sound Alarm (Web Audio API, device-local)
+   - Rings on new order confirmation (local or remote) and when a timer ends.
+   - Settings stay in localStorage per device so counter PCs can ring while
+     customer iPads stay silent.
+   ========================================================================== */
+var SOUND_LS_KEY = 'spa_order_pos_sound_v1';
+var SOUND_PRESETS = [
+  { id: 'chime',  ko: '맑은 차임',  en: 'Clear Chime' },
+  { id: 'bell',   ko: '부드러운 벨', en: 'Soft Bell' },
+  { id: 'double', ko: '더블 딩',    en: 'Double Ding' },
+  { id: 'harp',   ko: '따뜻한 하프', en: 'Warm Harp' },
+  { id: 'alert',  ko: '강조 알림음', en: 'Strong Alert' }
+];
+
+var SOUND = (function () {
+  var def = { enabled: true, soundId: 'chime', onOrder: true, onTimeUp: true };
+  try {
+    var raw = localStorage.getItem(SOUND_LS_KEY);
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        def.enabled = p.enabled !== false;
+        if (SOUND_PRESETS.some(function (x) { return x.id === p.soundId; })) def.soundId = p.soundId;
+        def.onOrder = p.onOrder !== false;
+        def.onTimeUp = p.onTimeUp !== false;
+      }
+    }
+  } catch (e) { /* private mode */ }
+  return def;
+})();
+
+function saveSoundSettings() {
+  try { localStorage.setItem(SOUND_LS_KEY, JSON.stringify(SOUND)); } catch (e) { /* ignore */ }
+}
+
+var soundCtx = null;
+var soundUnlocked = false;
+var soundNotifiedEnd = {};
+var soundEndInit = false;
+
+function getAudioCtx() {
+  if (soundCtx) return soundCtx;
+  var Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  try { soundCtx = new Ctx(); } catch (e) { soundCtx = null; }
+  return soundCtx;
+}
+
+function unlockAudio() {
+  if (soundUnlocked) return;
+  var ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    if (ctx.state === 'suspended') ctx.resume();
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    g.gain.value = 0.0001;
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(0);
+    osc.stop(ctx.currentTime + 0.01);
+    soundUnlocked = true;
+  } catch (e) { /* will retry on next tap */ }
+}
+
+function soundTone(ctx, freq, startOffset, dur, type, vol) {
+  var t0 = ctx.currentTime + startOffset;
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, t0);
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.exponentialRampToValueAtTime(vol || 0.22, t0 + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+
+function playSoundPreset(presetId) {
+  var ctx = getAudioCtx();
+  if (!ctx) return false;
+  try {
+    if (ctx.state === 'suspended') ctx.resume();
+    var id = presetId || SOUND.soundId || 'chime';
+    if (id === 'bell') {
+      soundTone(ctx, 880, 0.00, 0.55, 'sine', 0.24);
+      soundTone(ctx, 1318.5, 0.00, 0.35, 'triangle', 0.09);
+    } else if (id === 'double') {
+      soundTone(ctx, 987.77, 0.00, 0.16, 'sine', 0.22);
+      soundTone(ctx, 1318.5, 0.15, 0.28, 'sine', 0.24);
+    } else if (id === 'harp') {
+      soundTone(ctx, 523.25, 0.00, 0.32, 'triangle', 0.18);
+      soundTone(ctx, 659.25, 0.09, 0.34, 'triangle', 0.18);
+      soundTone(ctx, 783.99, 0.18, 0.42, 'triangle', 0.20);
+      soundTone(ctx, 1046.5, 0.27, 0.50, 'sine', 0.16);
+    } else if (id === 'alert') {
+      soundTone(ctx, 880, 0.00, 0.14, 'triangle', 0.26);
+      soundTone(ctx, 1174.66, 0.16, 0.14, 'triangle', 0.26);
+      soundTone(ctx, 880, 0.34, 0.14, 'triangle', 0.26);
+      soundTone(ctx, 1174.66, 0.50, 0.30, 'triangle', 0.28);
+    } else {
+      /* chime */
+      soundTone(ctx, 659.25, 0.00, 0.26, 'sine', 0.20);
+      soundTone(ctx, 880.00, 0.12, 0.42, 'sine', 0.22);
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+function playAlarm(kind, presetOverride) {
+  if (kind === 'test') return playSoundPreset(presetOverride || SOUND.soundId);
+  if (!SOUND.enabled) return false;
+  if (kind === 'order' && !SOUND.onOrder) return false;
+  if (kind === 'timeup' && !SOUND.onTimeUp) return false;
+  return playSoundPreset(SOUND.soundId);
+}
+
+function soundCheckOrders(now) {
+  if (typeof S === 'undefined' || !Array.isArray(S.orders)) return;
+  if (!soundEndInit) {
+    /* On first tick after load, mark already-expired orders so page refresh stays quiet */
+    S.orders.forEach(function (o) {
+      if (o.status === 'active' && orderEnd(o) <= now) soundNotifiedEnd[o.id] = true;
+    });
+    soundEndInit = true;
+    return;
+  }
+  var ring = false;
+  S.orders.forEach(function (o) {
+    if (o.status !== 'active') {
+      if (soundNotifiedEnd[o.id]) delete soundNotifiedEnd[o.id];
+      return;
+    }
+    if (orderEnd(o) <= now && !soundNotifiedEnd[o.id]) {
+      soundNotifiedEnd[o.id] = true;
+      ring = true;
+    }
+  });
+  if (ring) playAlarm('timeup');
+}
+
+function renderSoundBtn() {
+  var btn = document.getElementById('soundBtn');
+  if (!btn) return;
+  btn.textContent = SOUND.enabled ? '🔊' : '🔇';
+  btn.classList.toggle('on', !!SOUND.enabled);
+  var label = (typeof S !== 'undefined' && S.lang === 'en')
+    ? (SOUND.enabled ? 'Sound Alarm: On' : 'Sound Alarm: Off')
+    : (SOUND.enabled ? '소리 알람 켜짐' : '소리 알람 꺼짐');
+  btn.setAttribute('title', label);
+  btn.setAttribute('aria-label', label);
+  btn.setAttribute('aria-pressed', SOUND.enabled ? 'true' : 'false');
+}
+
 
 
 /* ==========================================================================
@@ -2258,6 +2431,7 @@ function renderHeader() {
   if (ai) ai.innerHTML = icon('gear', 17);
   const ab = document.querySelector('.appbar-right [data-action="admin"]');
   if (ab) { ab.setAttribute('title', t('nav.admin')); ab.setAttribute('aria-label', t('nav.admin')); }
+  if (typeof renderSoundBtn === 'function') renderSoundBtn();
   if (typeof renderSyncBadge === 'function') renderSyncBadge();
   updateBadge();
 }
@@ -3772,6 +3946,26 @@ function adminGirlsHTML() {
   return html;
 }
 
+function adminSoundHTML() {
+  return '<div class="data-box"><h4>' + esc(al('🔔 소리 알람 설정 (이 기기 전용)', '🔔 Sound Alarm (This Device)')) + '</h4>'
+    + '<p>' + esc(al('새 주문이 확정되거나 방 이용 시간이 종료(00:00)되면 알람 소리를 냅니다. 기기마다 따로 켜고 끌 수 있습니다.',
+      'Plays an alarm when a new order is confirmed or a room timer reaches 00:00. Saved per device.')) + '</p>'
+    + '<div class="row" style="margin-bottom:10px">'
+    + '<button class="btn ' + (SOUND.enabled ? 'btn-primary' : '') + '" data-action="toggle-sound">'
+    + (SOUND.enabled ? '🔊 ' + esc(al('알림음 켜짐', 'Sound On')) : '🔇 ' + esc(al('알림음 꺼짐', 'Sound Off'))) + '</button>'
+    + '<label class="sound-chk"><input type="checkbox" data-sound-opt="onOrder"' + (SOUND.onOrder ? ' checked' : '') + '> ' + esc(al('새 주문 접수 시', 'On new order')) + '</label>'
+    + '<label class="sound-chk"><input type="checkbox" data-sound-opt="onTimeUp"' + (SOUND.onTimeUp ? ' checked' : '') + '> ' + esc(al('시간 종료(00:00) 시', 'When timer ends')) + '</label>'
+    + '</div>'
+    + '<div class="sound-grid">' + SOUND_PRESETS.map(function (p) {
+      const active = SOUND.soundId === p.id;
+      return '<div class="sound-pill' + (active ? ' active' : '') + '">'
+        + '<button class="sound-pick" data-action="sound-select" data-sid="' + p.id + '">'
+        + '<span class="dot"></span><span>' + esc(al(p.ko, p.en)) + '</span></button>'
+        + '<button class="btn btn-sm" data-action="sound-test" data-sid="' + p.id + '">' + esc(al('미리 듣기', 'Test')) + '</button>'
+        + '</div>';
+    }).join('') + '</div></div>';
+}
+
 /* ------------------------------------------------------------------- data */
 function adminDataHTML() {
   const bytes = JSON.stringify(S).length;
@@ -3782,6 +3976,7 @@ function adminDataHTML() {
     + LANGS.map(function (l) { return '<option value="' + l.code + '"' + (S.lang === l.code ? ' selected' : '') + '>' + esc(langShort(l.code)) + '</option>'; }).join('')
     + '</select></div></div>'
     + '<div class="field"><label>' + esc(al('부제 (4개 언어)', 'Subtitle (4 languages)')) + '</label>' + nameFieldsHTML('tagline', 'shop', S.settings.tagline) + '</div>'
+    + adminSoundHTML()
     + '<div class="section-label" style="margin-top:14px">' + esc(al('저장 · 백업', 'Storage & Backup')) + '</div>'
     + '<div class="data-box"><h4>' + esc(al('데이터 현황', 'Data Status')) + '</h4>'
     + '<div class="kv"><span>' + esc(al('저장 키', 'Storage key')) + '</span><b>' + STORE_KEY + '</b></div>'
@@ -4230,11 +4425,14 @@ function syncAdopt(data) {
   if (!Array.isArray(next.orders)) next.orders = [];
   if (!next.seq) next.seq = next.orders.length + 1;
   if (stamp) syncRemember(stamp);
+  var prevActiveCount = (S && Array.isArray(S.orders)) ? S.orders.filter(function (o) { return o.status === 'active'; }).length : 0;
+  var nextActiveCount = next.orders.filter(function (o) { return o.status === 'active'; }).length;
   S = next;
   syncSkipped = syncJson();
   syncSaveLocal();
   SYNC_LAST_OK = Date.now();
   setSyncState('ok');
+  if (SYNC_READY && nextActiveCount > prevActiveCount && typeof playAlarm === 'function') playAlarm('order');
   if (modalOpen()) {
     PENDING_REMOTE = true;          /* re-render once the modal closes */
     updateBadge();
@@ -4523,6 +4721,7 @@ function createOrder() {
   VIEW = 'done';
   renderApp();
   window.scrollTo(0, 0);
+  if (typeof playAlarm === 'function') playAlarm('order');
   toast(t('toast.orderCreated'), 'ok');
 }
 
@@ -4773,6 +4972,37 @@ function onClick(e) {
       break;
     }
     case 'sync-now': syncNow(); break;
+    case 'toggle-sound': {
+      if (typeof unlockAudio === 'function') unlockAudio();
+      SOUND.enabled = !SOUND.enabled;
+      saveSoundSettings();
+      renderSoundBtn();
+      if (document.getElementById('adminBody') && ADMIN_TAB === 'data') renderAdminBody();
+      if (SOUND.enabled) {
+        playAlarm('test');
+        toast(S.lang === 'en' ? 'Sound alarm ON' : '소리 알람이 켜졌습니다.', 'ok');
+      } else {
+        toast(S.lang === 'en' ? 'Sound alarm OFF' : '소리 알람이 꺼졌습니다.');
+      }
+      break;
+    }
+    case 'sound-select': {
+      if (typeof unlockAudio === 'function') unlockAudio();
+      const sid = act.getAttribute('data-sid');
+      if (sid) {
+        SOUND.soundId = sid;
+        saveSoundSettings();
+        playAlarm('test', sid);
+        if (document.getElementById('adminBody')) renderAdminBody();
+      }
+      break;
+    }
+    case 'sound-test': {
+      if (typeof unlockAudio === 'function') unlockAudio();
+      const sid = act.getAttribute('data-sid');
+      playAlarm('test', sid || SOUND.soundId);
+      break;
+    }
     case 'confirm-order': createOrder(); break;
     case 'new-order': newOrder(); break;
     case 'new-order-from-orders': closeModal(); newOrder(); break;
@@ -4987,6 +5217,12 @@ function onChange(e) {
   if (oa) { const o = getOption(oa); if (o) { o.addon = el.value === '1'; save(); renderAdminBody(); } return; }
   const ds = el.getAttribute('data-set');
   if (ds === 'lang') { setLang(el.value); save(); return; }
+  const so = el.getAttribute('data-sound-opt');
+  if (so && (so === 'onOrder' || so === 'onTimeUp')) {
+    SOUND[so] = !!el.checked;
+    saveSoundSettings();
+    return;
+  }
 }
 
 /* -------------------------------------------------------------- keyboard */
@@ -5016,6 +5252,7 @@ function boot() {
   VIEW = 'menu';
   renderApp();
   document.addEventListener('click', onClick);
+  document.addEventListener('pointerdown', function () { if (typeof unlockAudio === 'function') unlockAudio(); }, { once: true });
   document.addEventListener('input', onInput);
   document.addEventListener('change', onChange);
   document.addEventListener('keydown', onKeydown);
