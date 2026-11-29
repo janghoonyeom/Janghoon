@@ -749,6 +749,85 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   .tab{padding:12px}
 }
 
+/* ------------------------------------------------- girl photo lightbox */
+/* Step 2: tapping a card shows her photo full screen with name, #turn,
+   live status and the gold job dots, plus the action bar under it. */
+body.girl-lb-open{overflow:hidden}
+.girl-lb{position:fixed;inset:0;z-index:70;display:flex;align-items:stretch;justify-content:center}
+.girl-lb-back{position:absolute;inset:0;background:rgba(3,4,6,.93);backdrop-filter:blur(7px)}
+/* the box itself lets taps fall through to the backdrop, so tapping the empty
+   dark area closes the viewer; only the photo, the bar and ✕ take taps */
+.girl-lb-box{
+  position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;pointer-events:none;
+  width:100%;height:100%;max-height:100vh;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(12px + var(--safe-b));
+  animation:lbIn .2s ease-out;
+}
+.girl-lb-photo img,.girl-lb-foot,.girl-lb-x{pointer-events:auto}
+@keyframes lbIn{from{opacity:.35;transform:scale(.985)}to{opacity:1;transform:none}}
+.girl-lb-x{
+  position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:2;
+  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;
+  color:var(--txt);background:rgba(12,14,18,.78);border:1px solid rgba(255,255,255,.22);
+  backdrop-filter:blur(6px);
+}
+.girl-lb-x:hover{background:rgba(255,255,255,.12)}
+.girl-lb-photo{flex:0 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+.girl-lb-photo img{
+  max-width:92vw;max-height:74vh;width:auto;height:auto;object-fit:contain;
+  border-radius:14px;border:1px solid var(--gold-line);
+  box-shadow:0 26px 70px rgba(0,0,0,.62);background:#0f1117;
+}
+.girl-lb-foot{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:12px 2px 0;max-width:1240px;width:100%;margin:0 auto;
+}
+.girl-lb-meta{min-width:0;display:flex;flex-direction:column;gap:2px}
+.girl-lb-name{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0}
+.girl-lb-name .nm{
+  font-family:var(--serif);font-size:23px;font-weight:600;color:var(--txt);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw;
+}
+.girl-lb-name .lb-num{position:static;background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold2)}
+.girl-lb-state{
+  display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:5px 10px;border-radius:8px;
+  font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;width:fit-content;
+}
+.girl-lb-state.state-free{background:rgba(111,211,156,.12);color:var(--green)}
+.girl-lb-state.state-busy{background:rgba(240,124,124,.12);color:#ffa8a8}
+.girl-lb-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.girl-lb-actions .btn{min-width:112px;justify-content:center}
+.girl-lb-hint{font-size:12px;color:var(--gold2);font-weight:600}
+@media(max-width:640px){
+  .girl-lb-box{padding:10px 11px calc(10px + var(--safe-b))}
+  .girl-lb-photo img{max-height:68vh;max-width:94vw}
+  .girl-lb-foot{gap:9px}
+  .girl-lb-name .nm{font-size:20px}
+  .girl-lb-actions{width:100%;margin-left:0}
+  .girl-lb-actions .btn{flex:1 1 0;min-width:0}
+  .girl-lb-hint{flex:1 1 100%}
+}
+
+/* --------------------------------------------------- admin language pill */
+.admin-head .modal-title{flex:1 1 auto;overflow:hidden}
+.admin-lang{
+  display:flex;gap:3px;flex:0 0 auto;padding:3px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);
+}
+.admin-lang-btn{
+  display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;
+}
+.admin-lang-btn .flag{width:16px;height:11px;border-radius:1px;display:block}
+.admin-lang-btn.active{background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold2);padding:4px 10px}
+@media(max-width:520px){
+  .admin-lang-btn{padding:4px 8px;font-size:11.5px}
+  .admin-lang-btn.active{padding:3px 7px}
+  .admin-head{gap:7px}
+  .admin-head .modal-title{font-size:15.5px;white-space:nowrap;text-overflow:ellipsis}
+  .admin-head .modal-title .sub{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -885,6 +964,8 @@ const T = {
     'girls.pick1': '1명을 선택해 주세요', 'girls.pick2': '2명을 선택해 주세요 (2:1 코스)',
     'girls.full': '2명 모두 선택되었습니다',
     'girls.doneN': '이번 출근 완료 작업 {n}건', 'girls.doneAll': '완료 작업 누적 {n}건',
+    'lb.deselect': '선택 취소', 'lb.release': '선택 해제', 'lb.confirm': '확인', 'lb.close': '닫기',
+    'lb.photo': '사진 크게 보기', 'nav.admin': '관리자 설정',
     'pay.title': '결제 방법 선택', 'pay.desc': '결제 수단과 금액을 입력해 주세요. (기록용)',
     'pay.recordOnly': '실제 결제는 카운터에서 진행되며, 여기에는 기록만 남깁니다.',
     'pay.cash': '현금', 'pay.card': '카드', 'pay.wechat': '위챗페이', 'pay.alipay': '알리페이',
@@ -900,6 +981,10 @@ const T = {
     'orders.closed': '완료', 'orders.empty': '주문이 없습니다.',
     'orders.edit': '수정', 'orders.early': '조기 종료', 'orders.complete': '마감 완료',
     'orders.timeUp': '시간 종료', 'orders.detail': '주문 상세',
+    'orders.clear': '내역 초기화',
+    'orders.clearMsg': '주문 내역 {n}건을 모두 삭제할까요? 아가씨 사진과 메뉴·가격 설정은 그대로 유지됩니다.',
+    'orders.clearActive': '진행 중인 주문 {a}건의 타이머도 함께 사라집니다.',
+    'toast.cleared': '주문 내역이 초기화되었습니다.',
     'status.active': '진행 중', 'status.done': '완료', 'status.early': '조기 종료',
     'status.queued': '예약 대기',
     'order.course': '코스', 'order.options': '옵션', 'order.girls': '아가씨',
@@ -942,6 +1027,8 @@ const T = {
     'girls.pick1': 'Please select 1 girl', 'girls.pick2': 'Please select 2 girls (2:1 course)',
     'girls.full': 'Both girls selected',
     'girls.doneN': '{n} jobs finished this shift', 'girls.doneAll': '{n} jobs finished in total',
+    'lb.deselect': 'Deselect', 'lb.release': 'Deselect', 'lb.confirm': 'Confirm', 'lb.close': 'Close',
+    'lb.photo': 'View photo', 'nav.admin': 'Admin Settings',
     'pay.title': 'Payment Method', 'pay.desc': 'Enter the payment methods and amounts.',
     'pay.recordOnly': 'Actual payment is taken at the counter; this is only a record.',
     'pay.cash': 'Cash', 'pay.card': 'Card', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
@@ -957,6 +1044,10 @@ const T = {
     'orders.closed': 'Completed', 'orders.empty': 'No orders yet.',
     'orders.edit': 'Edit', 'orders.early': 'End Early', 'orders.complete': 'Complete',
     'orders.timeUp': 'Time up', 'orders.detail': 'Order Detail',
+    'orders.clear': 'Clear Orders',
+    'orders.clearMsg': 'Delete all {n} orders? Staff photos and the menu & prices stay as they are.',
+    'orders.clearActive': 'The timers of {a} active order(s) disappear too.',
+    'toast.cleared': 'Order history cleared.',
     'status.active': 'Active', 'status.done': 'Completed', 'status.early': 'Ended early',
     'status.queued': 'Queued',
     'order.course': 'Course', 'order.options': 'Options', 'order.girls': 'Girls',
@@ -999,6 +1090,8 @@ const T = {
     'girls.pick1': '1人をお選びください', 'girls.pick2': '2人をお選びください（2:1コース）',
     'girls.full': '2人とも選択済みです',
     'girls.doneN': '今回の出勤で完了 {n}件', 'girls.doneAll': '完了 累計 {n}件',
+    'lb.deselect': '選択解除', 'lb.release': '選択解除', 'lb.confirm': '確認', 'lb.close': '閉じる',
+    'lb.photo': '写真を大きく見る', 'nav.admin': '管理者設定',
     'pay.title': 'お支払い方法', 'pay.desc': 'お支払い方法と金額をご入力ください。',
     'pay.recordOnly': '実際のお支払いはカウンターで行います。ここには記録のみ残します。',
     'pay.cash': '現金', 'pay.card': 'カード', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
@@ -1014,6 +1107,10 @@ const T = {
     'orders.closed': '完了', 'orders.empty': '注文はありません。',
     'orders.edit': '編集', 'orders.early': '早期終了', 'orders.complete': '完了',
     'orders.timeUp': '時間終了', 'orders.detail': '注文詳細',
+    'orders.clear': '履歴リセット',
+    'orders.clearMsg': '注文履歴 {n}件をすべて削除しますか？女の子の写真とメニュー・価格設定はそのまま残ります。',
+    'orders.clearActive': '進行中の注文 {a}件のタイマーも消えます。',
+    'toast.cleared': '注文履歴をリセットしました。',
     'status.active': '進行中', 'status.done': '完了', 'status.early': '早期終了',
     'status.queued': '予約待ち',
     'order.course': 'コース', 'order.options': 'オプション', 'order.girls': '女の子',
@@ -1056,6 +1153,8 @@ const T = {
     'girls.pick1': '请选择1位女孩', 'girls.pick2': '请选择2位女孩（2:1套餐）',
     'girls.full': '2位女孩已选好',
     'girls.doneN': '本次上班已完成 {n}单', 'girls.doneAll': '累计完成 {n}单',
+    'lb.deselect': '取消选择', 'lb.release': '取消选择', 'lb.confirm': '确定', 'lb.close': '关闭',
+    'lb.photo': '查看照片', 'nav.admin': '管理设置',
     'pay.title': '选择支付方式', 'pay.desc': '请输入支付方式和金额。',
     'pay.recordOnly': '实际付款在前台完成，此处仅作记录。',
     'pay.cash': '现金', 'pay.card': '银行卡', 'pay.wechat': '微信支付', 'pay.alipay': '支付宝',
@@ -1071,6 +1170,10 @@ const T = {
     'orders.closed': '已完成', 'orders.empty': '暂无订单。',
     'orders.edit': '修改', 'orders.early': '提前结束', 'orders.complete': '完成',
     'orders.timeUp': '时间到', 'orders.detail': '订单详情',
+    'orders.clear': '清空记录',
+    'orders.clearMsg': '删除全部 {n} 条订单记录？女孩照片和菜单·价格设置会保留。',
+    'orders.clearActive': '进行中订单 {a} 个的计时也会一起消失。',
+    'toast.cleared': '订单记录已清空。',
     'status.active': '进行中', 'status.done': '已完成', 'status.early': '提前结束',
     'status.queued': '预约等待',
     'order.course': '套餐', 'order.options': '选项', 'order.girls': '女孩',
@@ -1229,9 +1332,12 @@ function tr(obj) {
   if (typeof obj === 'string') return obj;
   return obj[S.lang] || obj.ko || obj.en || '';
 }
-function t(key) {
-  const pack = T[S.lang] || T.ko;
+function tIn(lang, key) {
+  const pack = T[lang] || T.ko;
   return (pack[key] !== undefined ? pack[key] : (T.ko[key] !== undefined ? T.ko[key] : key));
+}
+function t(key) {
+  return tIn(S.lang, key);
 }
 function durLabel(min) {
   return t('unit.min').replace('{n}', String(min));
@@ -1248,6 +1354,7 @@ let VIEW = 'menu';          /* menu | girls | pay | done */
 let LAST_ORDER_ID = '';
 let ORDERS_FILTER = 'active';
 let ADMIN_TAB = 'menu';
+let ADMIN_LANG = 'ko';       /* language of the admin screens only (ko|en) */
 
 /* ------------------------------------------------------------------ state */
 function deepMerge(base, over) {
@@ -1755,6 +1862,12 @@ function tick() {
     el.className = 'girl-state ' + (busy ? 'state-busy' : 'state-free');
     el.innerHTML = '<span class="dot"></span>' + (busy ? esc(t('girls.busy')) + ' · ' + fmtDur(until - now) : esc(t('girls.free')));
   });
+  /* full-screen girl photo popup: live status + drop it when she leaves */
+  const lb = document.getElementById('girlLB');
+  if (lb) {
+    if (typeof closeGirlPhoto === 'function' && !girlIsIn(getGirl(lb.getAttribute('data-gid')))) closeGirlPhoto();
+    else if (typeof updateGirlLightboxState === 'function') updateGirlLightboxState();
+  }
   const sig = statusSignature();
   if (sig !== lastStatusSig) {
     lastStatusSig = sig;
@@ -1794,6 +1907,8 @@ function renderHeader() {
   if (oi) oi.innerHTML = icon('receipt', 16);
   const ai = document.getElementById('adminIcon');
   if (ai) ai.innerHTML = icon('gear', 17);
+  const ab = document.querySelector('.appbar-right [data-action="admin"]');
+  if (ab) { ab.setAttribute('title', t('nav.admin')); ab.setAttribute('aria-label', t('nav.admin')); }
   if (typeof renderSyncBadge === 'function') renderSyncBadge();
   updateBadge();
 }
@@ -2060,6 +2175,89 @@ function buildGirls() {
   return html;
 }
 
+/* ------------------------------------------------- girl photo lightbox */
+/* Tapping a card in step 2 shows her photo full screen. If she was not picked
+   yet she is selected right there (Deselect cancels it); if she was already
+   picked the bar offers Deselect + Close. The ✓ badge on the card still toggles
+   the selection without opening the popup. */
+function girlPhotoLarge(g) {
+  if (g && g.photo) return g.photo;
+  return avatarSVG(g ? g.hue : 320, g ? g.name : '?', 720);
+}
+
+function girlStateText(g) {
+  const until = girlBusyUntil(g.id);
+  if (until > Date.now()) return t('girls.busy') + ' · ' + fmtDur(until - Date.now());
+  return t('girls.free');
+}
+
+function updateGirlLightboxState() {
+  const lb = document.getElementById('girlLB');
+  const el = document.getElementById('girlLBState');
+  if (!lb || !el) return;
+  const g = getGirl(lb.getAttribute('data-gid'));
+  if (!g) return;
+  const busy = girlBusyUntil(g.id) > Date.now();
+  el.className = 'girl-lb-state ' + (busy ? 'state-busy' : 'state-free');
+  el.innerHTML = '<span class="dot"></span>' + esc(girlStateText(g));
+}
+
+function closeGirlPhoto() {
+  const lb = document.getElementById('girlLB');
+  if (lb && lb.parentNode) lb.parentNode.removeChild(lb);
+  document.body.classList.remove('girl-lb-open');
+}
+
+function girlLightboxHTML(g, mode) {
+  const busy = girlBusyUntil(g.id) > Date.now();
+  let actions = '';
+  if (mode === 'sel') {
+    actions = '<button class="btn" data-action="lb-deselect">' + esc(t('lb.deselect')) + '</button>'
+      + '<button class="btn btn-primary" data-action="lb-confirm">' + esc(t('lb.confirm')) + '</button>';
+  } else if (mode === 'release') {
+    actions = '<button class="btn" data-action="lb-deselect">' + esc(t('lb.release')) + '</button>'
+      + '<button class="btn btn-primary" data-action="lb-close">' + esc(t('lb.close')) + '</button>';
+  } else {
+    actions = '<span class="girl-lb-hint">' + esc(t('girls.full')) + '</span>'
+      + '<button class="btn btn-primary" data-action="lb-close">' + esc(t('lb.close')) + '</button>';
+  }
+  return '<div class="girl-lb-back" data-action="lb-close"></div>'
+    + '<div class="girl-lb-box" role="dialog" aria-modal="true" aria-label="' + esc(g.name) + '">'
+    + '<button class="girl-lb-x" data-action="lb-close" aria-label="' + esc(t('lb.close')) + '">✕</button>'
+    + '<div class="girl-lb-photo"><img src="' + girlPhotoLarge(g) + '" alt="' + esc(g.name) + '"></div>'
+    + '<div class="girl-lb-foot">'
+    + '<div class="girl-lb-meta">'
+    + '<div class="girl-lb-name"><span class="nm">' + esc(g.name) + '</span>'
+    + '<span class="girl-num lb-num">#' + pad2(girlTurn(g.id)) + '</span>'
+    + girlDotsHTML(g) + '</div>'
+    + '<div class="girl-lb-state ' + (busy ? 'state-busy' : 'state-free') + '" id="girlLBState">'
+    + '<span class="dot"></span>' + esc(girlStateText(g)) + '</div>'
+    + '</div>'
+    + '<div class="girl-lb-actions">' + actions + '</div>'
+    + '</div></div>';
+}
+
+function openGirlPhoto(gid) {
+  const g = getGirl(gid);
+  if (!g) return;
+  const it = draftItem();
+  const limit = it && it.requires2 ? 2 : 1;
+  let mode;
+  if (D.girlIds.indexOf(gid) >= 0) mode = 'release';
+  else if (D.girlIds.length >= limit && limit > 1) mode = 'full';
+  else { mode = 'sel'; toggleGirl(gid); }
+  let lb = document.getElementById('girlLB');
+  if (!lb) {
+    lb = document.createElement('div');
+    lb.id = 'girlLB';
+    document.body.appendChild(lb);
+  }
+  lb.className = 'girl-lb';
+  lb.setAttribute('data-gid', gid);
+  lb.innerHTML = girlLightboxHTML(g, mode);
+  document.body.classList.add('girl-lb-open');
+}
+
 /* --------------------------------------------------------------- pay view */
 function paySummaryHTML() {
   const it = draftItem();
@@ -2185,6 +2383,7 @@ function buildDone() {
 /* ------------------------------------------------------------- dispatcher */
 function renderView() {
   const app = document.getElementById('view');
+  if (VIEW !== 'girls' && document.getElementById('girlLB')) closeGirlPhoto();
   let html = '';
   if (VIEW === 'menu') html = buildMenu();
   else if (VIEW === 'girls') html = buildGirls();
@@ -2307,9 +2506,37 @@ function openOrders(filter) {
     + '<div class="modal-foot"><div class="left"><label class="f-label" style="display:inline-flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0">'
     + '<input type="date" class="input sm" id="csvDate" value="' + fmtDay(Date.now()) + '">'
     + '<button class="btn btn-sm" data-action="export-csv-day">CSV</button></label></div>'
+    + '<button class="btn btn-sm btn-danger" data-action="clear-orders">' + esc(t('orders.clear')) + '</button>'
     + '<button class="btn" data-action="new-order-from-orders">' + esc(t('done.new')) + '</button>'
     + '<button class="btn btn-primary" data-action="close-modal">' + esc(t('confirm.ok')) + '</button></div>', 'wide');
   renderOrdersBody();
+}
+
+/* ------------------------------------------------ clear the order history */
+/* Removes every order (and the numbering) but leaves staff, photos, courses,
+   options and shop settings exactly as they are. */
+function clearOrdersFlow() {
+  const n = S.orders.length;
+  if (!n) { toast(t('orders.empty')); return; }
+  const active = S.orders.filter(function (o) { return o.status === 'active'; }).length;
+  let msg = t('orders.clearMsg').replace('{n}', String(n));
+  if (active) msg += '\n' + t('orders.clearActive').replace('{a}', String(active));
+  confirmBox({
+    title: t('orders.clear'),
+    msg: msg,
+    ok: t('orders.clear'), danger: true
+  }).then(function (r) {
+    if (!r) return;
+    S.orders = [];
+    S.seq = 1;
+    LAST_ORDER_ID = '';
+    save();                      /* localStorage + cloud sync */
+    if (VIEW === 'done') VIEW = 'menu';
+    renderView();
+    updateBadge();
+    if (document.getElementById('ordersBody')) openOrders(ORDERS_FILTER);
+    toast(t('toast.cleared'));
+  });
 }
 
 /* ---------------------------------------------------------------- detail */
@@ -2692,19 +2919,54 @@ function exportCSV(day) {
 
 /* ==========================================================================
    Admin: shop info, menu & prices, options, girls & photos, data backup
+   The admin screens have their own language pill (한국어 / English) so staff
+   can run the settings in English while the customer screens keep their own
+   language. ADMIN_LANG is device-local: it is never saved or synced.
    ========================================================================== */
-function openAdmin(tab) {
+/* pick the Korean or the English admin wording */
+function al(ko, en) { return ADMIN_LANG === 'en' ? en : ko; }
+
+/* admin-side data label follows the admin language, not the customer one */
+function adminTr(obj) {
+  if (!obj) return '';
+  if (typeof obj === 'string') return obj;
+  return obj[ADMIN_LANG] || obj.ko || obj.en || '';
+}
+
+const LANG_SHORT = { ko: '한국어', en: 'English', ja: '日本語', zh: '中文' };
+const LANG_SHORT_EN = { ko: 'Korean', en: 'English', ja: 'Japanese', zh: 'Chinese' };
+function langShort(code) {
+  return (ADMIN_LANG === 'en' ? LANG_SHORT_EN : LANG_SHORT)[code] || code;
+}
+function pluralEN(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+function adminLangPillHTML() {
+  return '<div class="admin-lang" role="group" aria-label="' + esc(al('관리자 언어', 'Admin language')) + '">'
+    + ['ko', 'en'].map(function (code) {
+      const on = ADMIN_LANG === code;
+      return '<button class="admin-lang-btn' + (on ? ' active' : '') + '" data-action="admin-lang" data-alang="' + code + '"'
+        + ' aria-pressed="' + (on ? 'true' : 'false') + '">'
+        + '<img class="flag" src="' + flagSVG(code) + '" alt="">'
+        + '<span>' + esc(code === 'ko' ? '한국어' : 'English') + '</span></button>';
+    }).join('') + '</div>';
+}
+
+function openAdmin(tab, keepLang) {
   if (tab) ADMIN_TAB = tab;
-  openModal('<div class="modal-head"><div class="modal-title">' + icon('gear', 19) + ' 관리자 설정 <span class="sub">' + esc(S.settings.shopName) + '</span></div>'
+  if (!keepLang) ADMIN_LANG = S.lang === 'en' ? 'en' : 'ko';
+  openModal('<div class="modal-head admin-head"><div class="modal-title">' + icon('gear', 19) + ' '
+    + esc(al('관리자 설정', 'Admin Settings')) + ' <span class="sub">' + esc(S.settings.shopName) + '</span></div>'
+    + adminLangPillHTML()
     + '<button class="modal-close" data-action="close-modal">✕</button></div>'
     + '<div class="admin-tabs" id="adminTabs">'
-    + [['menu', '코스·가격'], ['options', '옵션'], ['girls', '아가씨 · 사진'], ['data', '데이터 · 백업']].map(function (x) {
-      return '<button class="admin-tab' + (ADMIN_TAB === x[0] ? ' active' : '') + '" data-admin-tab="' + x[0] + '">' + x[1] + '</button>';
+    + [['menu', al('코스·가격', 'Menu & Prices')], ['options', al('옵션', 'Options')],
+      ['girls', al('아가씨 · 사진', 'Staff & Photos')], ['data', al('데이터 · 백업', 'Data & Sync')]].map(function (x) {
+      return '<button class="admin-tab' + (ADMIN_TAB === x[0] ? ' active' : '') + '" data-admin-tab="' + x[0] + '">' + esc(x[1]) + '</button>';
     }).join('')
     + '</div><div class="modal-body" id="adminBody"></div>'
-    + '<div class="modal-foot"><div class="left">변경 내용은 자동 저장됩니다.</div>'
-    + '<button class="btn" data-action="export-json">JSON 백업</button>'
-    + '<button class="btn btn-primary" data-action="close-modal">닫기</button></div>', 'wide');
+    + '<div class="modal-foot"><div class="left">' + esc(al('변경 내용은 자동 저장됩니다.', 'Changes are saved automatically.')) + '</div>'
+    + '<button class="btn" data-action="export-json">' + esc(al('JSON 백업', 'Backup JSON')) + '</button>'
+    + '<button class="btn btn-primary" data-action="close-modal">' + esc(al('닫기', 'Close')) + '</button></div>', 'wide');
   renderAdminBody();
 }
 
@@ -2721,77 +2983,91 @@ function renderAdminBody() {
 }
 
 /* ------------------------------------------------------------------- menu */
-const LANG_SHORT = { ko: '한국어', en: 'English', ja: '日本語', zh: '中文' };
-
 function nameFieldsHTML(kind, id, obj, placeholder) {
   return '<div class="form-grid" style="gap:0 10px">' + LANGS.map(function (l) {
-    return '<div class="field" style="margin-bottom:7px"><label style="text-transform:none;letter-spacing:0">' + esc(LANG_SHORT[l.code]) + '</label>'
+    return '<div class="field" style="margin-bottom:7px"><label style="text-transform:none;letter-spacing:0">' + esc(langShort(l.code)) + '</label>'
       + '<input class="input sm" data-' + kind + '="' + id + ':' + l.code + '" value="' + esc((obj && obj[l.code]) || '') + '" placeholder="' + esc(placeholder || '') + '"></div>';
   }).join('') + '</div>';
 }
 
+function artLabelHTML(k) {
+  const M = {
+    standard: ['스탠다드 룸 · 침대', 'Standard room · bed'],
+    mat: ['일본식 누루매트', 'Japanese nuru mat'],
+    jacuzzi: ['VIP 자쿠지 룸', 'VIP Jacuzzi room'],
+    mat2: ['VIP 누루매트', 'VIP nuru mat'],
+    suite: ['VIP 자쿠지 2:1', 'VIP Jacuzzi 2:1']
+  };
+  const m = M[k] || [k, k];
+  return al(m[0], m[1]);
+}
+
 function adminMenuHTML() {
-  let html = '<div class="section-label">구역 · 코스 <button class="btn btn-sm" data-action="add-section">+ 구역 추가</button></div>';
-  html += S.sections.map(function (sec, si) {    const items = S.items.filter(function (i) { return i.sectionId === sec.id; });
+  let html = '<div class="section-label">' + esc(al('구역 · 코스', 'Rooms & Courses'))
+    + ' <button class="btn btn-sm" data-action="add-section">+ ' + esc(al('구역 추가', 'Add Room')) + '</button></div>';
+  html += S.sections.map(function (sec, si) {
+    const items = S.items.filter(function (i) { return i.sectionId === sec.id; });
     let inner = items.map(function (it) { return adminItemHTML(it, sec); }).join('');
     return '<div class="menu-edit open" style="margin-bottom:12px">'
       + '<div class="menu-edit-head"><span style="font-size:13px;color:var(--muted2)">#' + (si + 1) + '</span>'
-      + '<span class="nm">' + esc(tr(sec.name)) + '</span>'
-      + '<span class="pr">' + items.length + '개 코스</span><span class="chev">▾</span></div>'
+      + '<span class="nm">' + esc(adminTr(sec.name)) + '</span>'
+      + '<span class="pr">' + al(items.length + '개 코스', pluralEN(items.length, 'course', 'courses')) + '</span><span class="chev">▾</span></div>'
       + '<div class="menu-edit-body">'
-      + '<div class="section-label" style="margin-top:10px">구역 이름</div>'
+      + '<div class="section-label" style="margin-top:10px">' + esc(al('구역 이름', 'Room name')) + '</div>'
       + nameFieldsHTML('sec-name', sec.id, sec.name)
-      + '<div class="section-label" style="margin:2px 0 6px">부제 (4개 언어)</div>'
+      + '<div class="section-label" style="margin:2px 0 6px">' + esc(al('부제 (4개 언어)', 'Subtitle (4 languages)')) + '</div>'
       + nameFieldsHTML('sec-sub', sec.id, sec.sub)
-      + '<div class="form-grid"><div class="field"><label>방 사진 종류</label><select class="select" data-sec-art="' + sec.id + '">'
-      + [['standard', '스탠다드 룸 · 침대'], ['mat', '일본식 누루매트'], ['jacuzzi', 'VIP 자쿠지 룸'], ['mat2', 'VIP 누루매트'], ['suite', 'VIP 자쿠지 2:1']].map(function (a) {
-        return '<option value="' + a[0] + '"' + (sec.art === a[0] ? ' selected' : '') + '>' + a[1] + '</option>';
+      + '<div class="form-grid"><div class="field"><label>' + esc(al('방 사진 종류', 'Room photo type')) + '</label><select class="select" data-sec-art="' + sec.id + '">'
+      + ['standard', 'mat', 'jacuzzi', 'mat2', 'suite'].map(function (a) {
+        return '<option value="' + a + '"' + (sec.art === a ? ' selected' : '') + '>' + esc(artLabelHTML(a)) + '</option>';
       }).join('') + '</select></div>'
-      + '<div class="field"><label>BEST 표시</label><select class="select" data-sec-badge="' + sec.id + '">'
-      + '<option value=""' + (sec.badge ? '' : ' selected') + '>없음</option>'
-      + '<option value="best"' + (sec.badge === 'best' ? ' selected' : '') + '>BEST / 인기</option></select></div>'
+      + '<div class="field"><label>' + esc(al('BEST 표시', 'Show BEST')) + '</label><select class="select" data-sec-badge="' + sec.id + '">'
+      + '<option value=""' + (sec.badge ? '' : ' selected') + '>' + esc(al('없음', 'None')) + '</option>'
+      + '<option value="best"' + (sec.badge === 'best' ? ' selected' : '') + '>' + esc(al('BEST / 인기', 'BEST / Popular')) + '</option></select></div>'
       + '</div>'
       + roomRowHTML(sec)
       + inner
-      + '<div class="row" style="margin-top:8px"><button class="btn btn-sm" data-action="add-item" data-sec="' + sec.id + '">+ 코스 추가</button>'
-      + '<button class="btn btn-sm btn-danger" data-action="del-section" data-sec="' + sec.id + '">구역 삭제</button></div>'
+      + '<div class="row" style="margin-top:8px"><button class="btn btn-sm" data-action="add-item" data-sec="' + sec.id + '">+ ' + esc(al('코스 추가', 'Add Course')) + '</button>'
+      + '<button class="btn btn-sm btn-danger" data-action="del-section" data-sec="' + sec.id + '">' + esc(al('구역 삭제', 'Delete Room')) + '</button></div>'
       + '</div></div>';
   }).join('');
-  html += '<p class="hint">가격은 태국 바트(฿) 기준입니다. 각 시간/샷 조합이 하나의 선택 버튼이 됩니다.</p>';
+  html += '<p class="hint">' + esc(al('가격은 태국 바트(฿) 기준입니다. 각 시간/샷 조합이 하나의 선택 버튼이 됩니다.',
+    'Prices are in Thai baht (฿). Each duration / shot combination becomes one selectable button.')) + '</p>';
   return html;
 }
 
 function adminItemHTML(it, sec) {
   const rows = it.rows.map(function (r, i) {
     return '<div class="price-row">'
-      + '<input class="input" type="number" min="0" step="10" data-row-min="' + it.id + ':' + i + '" value="' + numOr(r.min) + '" title="분">'
-      + '<input class="input" type="number" min="0" max="9" data-row-shots="' + it.id + ':' + i + '" value="' + (r.shots === null || r.shots === undefined ? '' : r.shots) + '" placeholder="-" title="샷 수">'
-      + '<input class="input" type="number" min="0" step="100" data-row-price="' + it.id + ':' + i + '" value="' + numOr(r.price) + '" title="가격">'
-      + '<button class="del" data-action="del-row" data-item="' + it.id + '" data-idx="' + i + '" title="행 삭제">✕</button>'
+      + '<input class="input" type="number" min="0" step="10" data-row-min="' + it.id + ':' + i + '" value="' + numOr(r.min) + '" title="' + esc(al('분', 'minutes')) + '">'
+      + '<input class="input" type="number" min="0" max="9" data-row-shots="' + it.id + ':' + i + '" value="' + (r.shots === null || r.shots === undefined ? '' : r.shots) + '" placeholder="-" title="' + esc(al('샷 수', 'shots')) + '">'
+      + '<input class="input" type="number" min="0" step="100" data-row-price="' + it.id + ':' + i + '" value="' + numOr(r.price) + '" title="' + esc(al('가격', 'price')) + '">'
+      + '<button class="del" data-action="del-row" data-item="' + it.id + '" data-idx="' + i + '" title="' + esc(al('행 삭제', 'Delete row')) + '">✕</button>'
       + '</div>';
   }).join('');
   return '<div class="menu-edit" style="margin:8px 0">'
-    + '<div class="menu-edit-head" data-item-head="' + it.id + '"><span class="nm">' + esc(tr(it.name)) + '</span>'
-    + '<span class="pr">' + it.rows.length + '개 가격 · ' + money(it.rows[0] ? it.rows[0].price : 0) + '~</span><span class="chev">▾</span></div>'
+    + '<div class="menu-edit-head" data-item-head="' + it.id + '"><span class="nm">' + esc(adminTr(it.name)) + '</span>'
+    + '<span class="pr">' + al(it.rows.length + '개 가격 · ', pluralEN(it.rows.length, 'price', 'prices') + ' · ') + money(it.rows[0] ? it.rows[0].price : 0) + '~</span><span class="chev">▾</span></div>'
     + '<div class="menu-edit-body">'
-    + '<div class="form-grid"><div class="field" style="grid-column:1/-1"><label>코스 이름</label>'
+    + '<div class="form-grid"><div class="field" style="grid-column:1/-1"><label>' + esc(al('코스 이름', 'Course name')) + '</label>'
     + nameFieldsHTML('it-name', it.id, it.name) + '</div>'
-    + '<div class="field" style="grid-column:1/-1"><label>설명</label>' + nameFieldsHTML('it-desc', it.id, it.desc) + '</div>'
-    + '<div class="field"><label>BEST 배지</label><select class="select" data-it-badge="' + it.id + '">'
-    + '<option value=""' + (!it.badge ? ' selected' : '') + '>없음</option><option value="best"' + (it.badge === 'best' ? ' selected' : '') + '>BEST</option></select></div>'
-    + '<div class="field"><label>2명 필요</label><select class="select" data-it-req2="' + it.id + '">'
-    + '<option value="0"' + (it.requires2 ? '' : ' selected') + '>1명</option><option value="1"' + (it.requires2 ? ' selected' : '') + '>2명 (2:1)</option></select></div>'
-    + '<div class="field"><label>코스 전용 ADD-ON</label><select class="select" data-it-addon="' + it.id + '">'
-    + '<option value="">없음</option>'
+    + '<div class="field" style="grid-column:1/-1"><label>' + esc(al('설명', 'Description')) + '</label>' + nameFieldsHTML('it-desc', it.id, it.desc) + '</div>'
+    + '<div class="field"><label>' + esc(al('BEST 배지', 'BEST badge')) + '</label><select class="select" data-it-badge="' + it.id + '">'
+    + '<option value=""' + (!it.badge ? ' selected' : '') + '>' + esc(al('없음', 'None')) + '</option><option value="best"' + (it.badge === 'best' ? ' selected' : '') + '>BEST</option></select></div>'
+    + '<div class="field"><label>' + esc(al('2명 필요', 'Needs 2 girls')) + '</label><select class="select" data-it-req2="' + it.id + '">'
+    + '<option value="0"' + (it.requires2 ? '' : ' selected') + '>' + esc(al('1명', '1 girl')) + '</option><option value="1"' + (it.requires2 ? ' selected' : '') + '>' + esc(al('2명 (2:1)', '2 girls (2:1)')) + '</option></select></div>'
+    + '<div class="field"><label>' + esc(al('코스 전용 ADD-ON', 'Course add-on')) + '</label><select class="select" data-it-addon="' + it.id + '">'
+    + '<option value="">' + esc(al('없음', 'None')) + '</option>'
     + S.options.filter(function (o) { return o.addon; }).map(function (o) {
-        return '<option value="' + o.id + '"' + (it.addonId === o.id ? ' selected' : '') + '>' + esc(tr(o.name)) + ' +' + money(o.price / 1) + '</option>';
+        return '<option value="' + o.id + '"' + (it.addonId === o.id ? ' selected' : '') + '>' + esc(adminTr(o.name)) + ' +' + money(o.price / 1) + '</option>';
       }).join('')
     + '</select></div>'
     + '</div>'
-    + '<div class="section-label" style="margin-top:8px">가격표 <span style="font-size:11px;color:var(--muted2);font-weight:400">분 / 샷 / 가격(฿)</span></div>'
+    + '<div class="section-label" style="margin-top:8px">' + esc(al('가격표', 'Price table'))
+    + ' <span style="font-size:11px;color:var(--muted2);font-weight:400">' + esc(al('분 / 샷 / 가격(฿)', 'min / shots / price (฿)')) + '</span></div>'
     + rows
-    + '<div class="row" style="margin-top:6px"><button class="btn btn-sm" data-action="add-row" data-item="' + it.id + '">+ 가격 행</button>'
-    + '<button class="btn btn-sm btn-danger" data-action="del-item" data-item="' + it.id + '">코스 삭제</button></div>'
+    + '<div class="row" style="margin-top:6px"><button class="btn btn-sm" data-action="add-row" data-item="' + it.id + '">+ ' + esc(al('가격 행', 'Price row')) + '</button>'
+    + '<button class="btn btn-sm btn-danger" data-action="del-item" data-item="' + it.id + '">' + esc(al('코스 삭제', 'Delete Course')) + '</button></div>'
     + '</div></div>';
 }
 
@@ -2799,17 +3075,17 @@ function adminItemHTML(it, sec) {
 function roomRowHTML(sec) {
   return '<div class="room-row">'
     + '<img class="room-thumb" src="' + sectionPhoto(sec) + '" alt="">'
-    + '<div class="room-info"><span class="rk">방 사진 등록 / 초기화</span>'
-    + '<span class="rv">' + (sec.photo ? '등록한 사진 사용 중' : '기본 사진 사용 중') + '</span></div>'
-    + '<button class="btn" data-action="sec-photo" data-sec="' + sec.id + '">사진 등록</button>'
-    + (sec.photo ? '<button class="btn" data-action="sec-photo-clear" data-sec="' + sec.id + '">초기화</button>' : '')
+    + '<div class="room-info"><span class="rk">' + esc(al('방 사진 등록 / 초기화', 'Room photo / reset')) + '</span>'
+    + '<span class="rv">' + esc(sec.photo ? al('등록한 사진 사용 중', 'Custom photo') : al('기본 사진 사용 중', 'Default photo')) + '</span></div>'
+    + '<button class="btn" data-action="sec-photo" data-sec="' + sec.id + '">' + esc(al('사진 등록', 'Upload Photo')) + '</button>'
+    + (sec.photo ? '<button class="btn" data-action="sec-photo-clear" data-sec="' + sec.id + '">' + esc(al('초기화', 'Reset')) + '</button>' : '')
     + '</div>';
 }
 
 function handleRoomPhoto(file, secId) {
   const sec = getSection(secId);
   if (!sec || !file) return;
-  if (!/^image\//.test(file.type)) { toast('이미지 파일만 등록할 수 있습니다.', 'err'); return; }
+  if (!/^image\//.test(file.type)) { toast(al('이미지 파일만 등록할 수 있습니다.', 'Only image files can be uploaded.'), 'err'); return; }
   const reader = new FileReader();
   reader.onload = function () {
     const img = new Image();
@@ -2838,14 +3114,14 @@ function handleRoomPhoto(file, secId) {
         renderAdminBody();
         return;
       }
-      toast('방 사진이 등록되었습니다.', 'ok');
+      toast(al('방 사진이 등록되었습니다.', 'Room photo uploaded.'), 'ok');
       renderAdminBody();
       renderView();
     };
-    img.onerror = function () { toast('사진을 읽을 수 없습니다.', 'err'); };
+    img.onerror = function () { toast(al('사진을 읽을 수 없습니다.', 'Could not read that photo.'), 'err'); };
     img.src = reader.result;
   };
-  reader.onerror = function () { toast('사진을 읽을 수 없습니다.', 'err'); };
+  reader.onerror = function () { toast(al('사진을 읽을 수 없습니다.', 'Could not read that photo.'), 'err'); };
   reader.readAsDataURL(file);
 }
 
@@ -2854,7 +3130,7 @@ function clearRoomPhoto(id) {
   if (!sec) return;
   sec.photo = null;
   save(); renderAdminBody(); renderView();
-  toast('기본 사진으로 돌아갔습니다.');
+  toast(al('기본 사진으로 돌아갔습니다.', 'Back to the default photo.'));
 }
 
 /* ------------------------------------------------------------ check in/out */
@@ -2867,7 +3143,7 @@ function checkInGirl(id) {
   save();
   renderAdminBody();
   renderView();
-  toast(g.name + ' 출근 · 순번 #' + girlTurn(g.id), 'ok');
+  toast(al(g.name + ' 출근 · 순번 #' + girlTurn(g.id), g.name + ' checked in · #' + girlTurn(g.id)), 'ok');
 }
 
 function checkOutGirl(id) {
@@ -2885,68 +3161,78 @@ function checkOutGirl(id) {
     save();
     renderAdminBody();
     renderView();
-    toast(g.name + ' 퇴근 처리되었습니다.');
+    toast(al(g.name + ' 퇴근 처리되었습니다.', g.name + ' is off shift.'));
   };
   if (hasActive) {
     confirmBox({
-      title: '퇴근 처리 — ' + g.name,
-      msg: g.name + ' 은(는) 지금 진행 중인 주문이 있습니다'
-        + (busyUntil > Date.now() ? ' (남은 ' + fmtDur(busyUntil - Date.now()) + ')' : '') + '.\n'
-        + '퇴근 처리하면 손님 화면의 아가씨 목록에서 빠집니다. 주문과 타이머는 그대로 유지됩니다.',
-      ok: '퇴근', danger: true
+      title: al('퇴근 처리 — ' + g.name, 'Check out — ' + g.name),
+      msg: al(g.name + ' 은(는) 지금 진행 중인 주문이 있습니다', g.name + ' has an order in progress')
+        + (busyUntil > Date.now() ? al(' (남은 ' + fmtDur(busyUntil - Date.now()) + ')', ' (' + fmtDur(busyUntil - Date.now()) + ' left)') : '') + '.'
+        + '\n'
+        + al('퇴근 처리하면 손님 화면의 아가씨 목록에서 빠집니다. 주문과 타이머는 그대로 유지됩니다.',
+          'Checking out removes her from the customer staff list. The order and timer stay as they are.'),
+      ok: al('퇴근', 'Check Out'), cancel: al('취소', 'Cancel'), danger: true
     }).then(function (r) { if (r) finish(); });
   } else finish();
 }
 
 /* ---------------------------------------------------------------- options */
 function adminOptionsHTML() {
-  let html = '<div class="section-label">옵션 리스트 <button class="btn btn-sm" data-action="add-option">+ 옵션 추가</button></div>';
+  let html = '<div class="section-label">' + esc(al('옵션 리스트', 'Option List'))
+    + ' <button class="btn btn-sm" data-action="add-option">+ ' + esc(al('옵션 추가', 'Add Option')) + '</button></div>';
   html += S.options.map(function (o) {
     return '<div class="menu-edit open" style="margin-bottom:8px">'
-      + '<div class="menu-edit-head"><span class="nm">' + esc(tr(o.name)) + (o.addon ? ' <span style="font-size:10px;color:var(--rose)">ADD-ON</span>' : '') + '</span>'
+      + '<div class="menu-edit-head"><span class="nm">' + esc(adminTr(o.name)) + (o.addon ? ' <span style="font-size:10px;color:var(--rose)">ADD-ON</span>' : '') + '</span>'
       + '<span class="pr">' + money(o.price) + '</span></div>'
       + '<div class="menu-edit-body" style="display:block">'
-      + '<div class="form-grid"><div class="field" style="grid-column:1/-1"><label>옵션 이름</label>' + nameFieldsHTML('opt-name', o.id, o.name) + '</div>'
-      + '<div class="field"><label>가격 (฿)</label><input class="input sm" type="number" min="0" step="50" data-opt-price="' + o.id + '" value="' + numOr(o.price) + '"></div>'
-      + '<div class="field"><label>종류</label><select class="select" data-opt-addon="' + o.id + '">'
-      + '<option value="0"' + (o.addon ? '' : ' selected') + '>일반 옵션</option><option value="1"' + (o.addon ? ' selected' : '') + '>코스 전용 ADD-ON</option></select></div>'
-      + '</div><div class="row"><button class="btn btn-sm btn-danger" data-action="del-option" data-opt="' + o.id + '">삭제</button></div>'
+      + '<div class="form-grid"><div class="field" style="grid-column:1/-1"><label>' + esc(al('옵션 이름', 'Option name')) + '</label>' + nameFieldsHTML('opt-name', o.id, o.name) + '</div>'
+      + '<div class="field"><label>' + esc(al('가격 (฿)', 'Price (฿)')) + '</label><input class="input sm" type="number" min="0" step="50" data-opt-price="' + o.id + '" value="' + numOr(o.price) + '"></div>'
+      + '<div class="field"><label>' + esc(al('종류', 'Type')) + '</label><select class="select" data-opt-addon="' + o.id + '">'
+      + '<option value="0"' + (o.addon ? '' : ' selected') + '>' + esc(al('일반 옵션', 'Standard option')) + '</option><option value="1"' + (o.addon ? ' selected' : '') + '>' + esc(al('코스 전용 ADD-ON', 'Course add-on')) + '</option></select></div>'
+      + '</div><div class="row"><button class="btn btn-sm btn-danger" data-action="del-option" data-opt="' + o.id + '">' + esc(al('삭제', 'Delete')) + '</button></div>'
       + '</div></div>';
   }).join('');
-  html += '<p class="hint">ADD-ON은 2:1 코스(VIP 쓰리썸)에만 표시되는 추가 옵션입니다.</p>';
+  html += '<p class="hint">' + esc(al('ADD-ON은 2:1 코스(VIP 쓰리썸)에만 표시되는 추가 옵션입니다.',
+    'Add-ons are extra options shown only on the 2:1 course (VIP 3some).')) + '</p>';
   return html;
 }
 
 /* ------------------------------------------------------------------ girls */
 function adminGirlsHTML() {
   const onDuty = S.girls.filter(girlIsIn).length;
-  let html = '<div class="section-label">아가씨 · 사진 <button class="btn btn-sm" data-action="add-girl">+ 아가씨 추가</button></div>';
-  html += '<div class="step-note" style="margin:0 0 12px">출근 <b>' + onDuty + '명</b> · 퇴근 <b>' + (S.girls.length - onDuty) + '명</b>'
-    + ' — 손님 화면(아가씨 선택)에는 <b>출근 중인 아가씨만 출근 순서대로</b> 나옵니다.</div>';
+  let html = '<div class="section-label">' + esc(al('아가씨 · 사진', 'Staff · Photos'))
+    + ' <button class="btn btn-sm" data-action="add-girl">+ ' + esc(al('아가씨 추가', 'Add Staff')) + '</button></div>';
+  html += '<div class="step-note" style="margin:0 0 12px">'
+    + al('출근 <b>' + onDuty + '명</b> · 퇴근 <b>' + (S.girls.length - onDuty) + '명</b>',
+      'On shift <b>' + onDuty + '</b> · Off shift <b>' + (S.girls.length - onDuty) + '</b>')
+    + ' — ' + al('손님 화면(아가씨 선택)에는 <b>출근 중인 아가씨만 출근 순서대로</b> 나옵니다.',
+      'the customer staff screen shows <b>only staff on shift, in check-in order</b>.') + '</div>';
   html += '<div class="photo-list">' + S.girls.map(function (g) {
     const busy = girlBusyUntil(g.id) > Date.now();
     const on = girlIsIn(g);
     const turn = girlTurn(g.id);
     return '<div class="photo-item"><div class="ph"><img src="' + girlPhoto(g) + '" alt="">'
       + '<span class="girl-num">' + girlNumber(g.id) + '</span>'
-      + (busy ? '<span class="mini-tag tag-active" style="position:absolute;bottom:6px;left:6px">이용 중</span>' : '')
+      + (busy ? '<span class="mini-tag tag-active" style="position:absolute;bottom:6px;left:6px">' + esc(al('이용 중', 'Busy')) + '</span>' : '')
       + '</div>'
       + '<div class="nm"><input class="input sm" style="padding:4px 6px;font-size:12px" data-girl-name="' + g.id + '" value="' + esc(g.name) + '"></div>'
       + '<div class="shift-line"><span class="shift-tag ' + (on ? 'in' : 'out') + '">'
-      + (on ? '출근 중 · 순번 #' + turn : '퇴근 (미출근)') + '</span>' + (on ? girlDotsHTML(g) : '') + '</div>'
+      + (on ? esc(al('출근 중 · 순번 #' + turn, 'On Shift · #' + turn)) : esc(al('퇴근 (미출근)', 'Off Shift'))) + '</span>' + (on ? girlDotsHTML(g) : '') + '</div>'
       + '<div class="acts">'
       + (on
-        ? '<button class="btn shift-out" data-action="girl-checkout" data-gid="' + g.id + '">퇴근</button>'
-        : '<button class="btn shift-in" data-action="girl-checkin" data-gid="' + g.id + '">출근</button>')
-      + '<button class="btn" data-action="girl-photo" data-gid="' + g.id + '">사진</button>'
-      + (g.photo ? '<button class="btn" data-action="girl-photo-clear" data-gid="' + g.id + '">초기화</button>' : '')
-      + '<button class="btn btn-danger" data-action="del-girl" data-gid="' + g.id + '">삭제</button></div>'
+        ? '<button class="btn shift-out" data-action="girl-checkout" data-gid="' + g.id + '">' + esc(al('퇴근', 'Check Out')) + '</button>'
+        : '<button class="btn shift-in" data-action="girl-checkin" data-gid="' + g.id + '">' + esc(al('출근', 'Check In')) + '</button>')
+      + '<button class="btn" data-action="girl-photo" data-gid="' + g.id + '">' + esc(al('사진', 'Photo')) + '</button>'
+      + (g.photo ? '<button class="btn" data-action="girl-photo-clear" data-gid="' + g.id + '">' + esc(al('초기화', 'Reset')) + '</button>' : '')
+      + '<button class="btn btn-danger" data-action="del-girl" data-gid="' + g.id + '">' + esc(al('삭제', 'Delete')) + '</button></div>'
       + '</div>';
   }).join('') + '</div>';
-  html += '<p class="hint">사진은 업로드 시 가로/세로 최대 400px JPEG로 자동 압축되어 저장됩니다. 세로 사진(3:4)을 권장합니다.</p>';
-  html += '<div class="data-box" style="margin-top:12px"><h4>출근 · 퇴근 안내</h4><p style="margin:0;line-height:1.55">'
-    + '<b>출근</b>을 누르면 순번이 매겨져 손님 화면 맨 뒤에 붙고, <b>퇴근</b>을 누르면 손님 화면 목록에서 바로 빠집니다.<br>'
-    + '출근/퇴근은 태블릿·PC 모두 실시간으로 함께 반영됩니다. 사진은 바꾸면 즉시 고객 화면에 반영됩니다.</p></div>';
+  html += '<p class="hint">' + esc(al('사진은 업로드 시 가로/세로 최대 720px JPEG로 자동 압축되어 저장됩니다. 세로 사진(3:4)을 권장합니다.',
+    'Photos are compressed to JPEG at max 720px on upload. Portrait (3:4) photos are recommended.')) + '</p>';
+  html += '<div class="data-box" style="margin-top:12px"><h4>' + esc(al('출근 · 퇴근 안내', 'Shift guide')) + '</h4><p style="margin:0;line-height:1.55">'
+    + al('<b>출근</b>을 누르면 순번이 매겨져 손님 화면 맨 뒤에 붙고, <b>퇴근</b>을 누르면 손님 화면 목록에서 바로 빠집니다.<br>출근/퇴근은 태블릿·PC 모두 실시간으로 함께 반영됩니다. 사진은 바꾸면 즉시 고객 화면에 반영됩니다.',
+      '<b>Check In</b> gives her the next turn at the end of the customer list; <b>Check Out</b> removes her from it.<br>Check-in and check-out are shared live across tablet and PC. A new photo shows on the customer screen right away.')
+    + '</p></div>';
   return html;
 }
 
@@ -2954,32 +3240,37 @@ function adminGirlsHTML() {
 function adminDataHTML() {
   const bytes = JSON.stringify(S).length;
   const photos = S.girls.filter(function (g) { return !!g.photo; }).length;
-  return '<div class="section-label">상점 정보</div>'
-    + '<div class="form-grid"><div class="field"><label>상점 이름</label><input class="input" data-set="shopName" value="' + esc(S.settings.shopName) + '"></div>'
-    + '<div class="field"><label>표시 언어</label><select class="select" data-set="lang">'
-    + LANGS.map(function (l) { return '<option value="' + l.code + '"' + (S.lang === l.code ? ' selected' : '') + '>' + l.flag + ' ' + esc(l.label) + '</option>'; }).join('')
+  return '<div class="section-label">' + esc(al('상점 정보', 'Shop Info')) + '</div>'
+    + '<div class="form-grid"><div class="field"><label>' + esc(al('상점 이름', 'Shop name')) + '</label><input class="input" data-set="shopName" value="' + esc(S.settings.shopName) + '"></div>'
+    + '<div class="field"><label>' + esc(al('표시 언어', 'Display language')) + '</label><select class="select" data-set="lang">'
+    + LANGS.map(function (l) { return '<option value="' + l.code + '"' + (S.lang === l.code ? ' selected' : '') + '>' + esc(langShort(l.code)) + '</option>'; }).join('')
     + '</select></div></div>'
-    + '<div class="field"><label>부제 (4개 언어)</label>' + nameFieldsHTML('tagline', 'shop', S.settings.tagline) + '</div>'
-    + '<div class="section-label" style="margin-top:14px">저장 · 백업</div>'
-    + '<div class="data-box"><h4>데이터 현황</h4>'
-    + '<div class="kv"><span>저장 키</span><b>' + STORE_KEY + '</b></div>'
-    + '<div class="kv"><span>사용량</span><b>' + (bytes / 1024).toFixed(1) + ' KB</b></div>'
-    + '<div class="kv"><span>주문</span><b>' + S.orders.length + '건 (진행 중 ' + activeOrders().length + ')</b></div>'
-    + '<div class="kv"><span>아가씨 / 사진</span><b>' + S.girls.length + '명 / ' + photos + '장</b></div>'
-    + '<div class="kv"><span>코스 / 옵션</span><b>' + S.items.length + ' / ' + S.options.length + '</b></div>'
+    + '<div class="field"><label>' + esc(al('부제 (4개 언어)', 'Subtitle (4 languages)')) + '</label>' + nameFieldsHTML('tagline', 'shop', S.settings.tagline) + '</div>'
+    + '<div class="section-label" style="margin-top:14px">' + esc(al('저장 · 백업', 'Storage & Backup')) + '</div>'
+    + '<div class="data-box"><h4>' + esc(al('데이터 현황', 'Data Status')) + '</h4>'
+    + '<div class="kv"><span>' + esc(al('저장 키', 'Storage key')) + '</span><b>' + STORE_KEY + '</b></div>'
+    + '<div class="kv"><span>' + esc(al('사용량', 'Usage')) + '</span><b>' + (bytes / 1024).toFixed(1) + ' KB</b></div>'
+    + '<div class="kv"><span>' + esc(al('주문', 'Orders')) + '</span><b>' + al(S.orders.length + '건 (진행 중 ' + activeOrders().length + ')', S.orders.length + ' (' + activeOrders().length + ' active)') + '</b></div>'
+    + '<div class="kv"><span>' + esc(al('아가씨 / 사진', 'Staff / photos')) + '</span><b>' + al(S.girls.length + '명 / ' + photos + '장', S.girls.length + ' / ' + photos + ' photos') + '</b></div>'
+    + '<div class="kv"><span>' + esc(al('코스 / 옵션', 'Courses / options')) + '</span><b>' + S.items.length + ' / ' + S.options.length + '</b></div>'
     + '</div>'
-    + '<div class="data-box"><h4>클라우드 동기화</h4>'
-    + '<div class="kv"><span>상태</span><b>' + esc(SYNC_ON ? t(syncStatusInfo().key) : t('sync.local')) + '</b></div>'
-    + '<div class="kv"><span>마지막 동기화</span><b>' + (SYNC_LAST_OK ? fmtClockSec(SYNC_LAST_OK) : '—') + '</b></div>'
-    + '<div class="kv"><span>기기 ID</span><b>' + esc(CLIENT_ID) + '</b></div>'
-    + '<p>주문·타이머·코스·아가씨·사진은 모든 기기가 함께 씁니다. 표시 언어는 기기마다 따로 저장됩니다.</p>'
-    + '<div class="row"><button class="btn" data-action="sync-now">지금 동기화</button></div></div>'
-    + '<div class="data-box"><h4>JSON 백업 / 복원</h4><p>전체 데이터를 파일로 내려받거나, 백업 파일로 되돌립니다. 복원은 현재 데이터를 덮어씁니다.</p>'
-    + '<div class="row"><button class="btn" data-action="export-json">JSON 백업 저장</button>'
-    + '<button class="btn" data-action="import-json">JSON 복원</button>'
-    + '<button class="btn" data-action="export-csv-day">오늘 주문 CSV</button></div></div>'
-    + '<div class="data-box"><h4>초기화</h4><p>코스·가격·아가씨·주문을 모두 처음 상태로 되돌립니다. 먼저 백업하세요.</p>'
-    + '<button class="btn btn-danger" data-action="reset-all">전체 초기화</button></div>';
+    + '<div class="data-box"><h4>' + esc(al('클라우드 동기화', 'Cloud Sync')) + '</h4>'
+    + '<div class="kv"><span>' + esc(al('상태', 'Status')) + '</span><b>' + esc(SYNC_ON ? tIn(ADMIN_LANG, syncStatusInfo().key) : tIn(ADMIN_LANG, 'sync.local')) + '</b></div>'
+    + '<div class="kv"><span>' + esc(al('마지막 동기화', 'Last sync')) + '</span><b>' + (SYNC_LAST_OK ? fmtClockSec(SYNC_LAST_OK) : '—') + '</b></div>'
+    + '<div class="kv"><span>' + esc(al('기기 ID', 'Device ID')) + '</span><b>' + esc(CLIENT_ID) + '</b></div>'
+    + '<p>' + esc(al('주문·타이머·코스·아가씨·사진은 모든 기기가 함께 씁니다. 표시 언어는 기기마다 따로 저장됩니다.',
+      'Orders, timers, courses, staff and photos are shared by every device. The display language is saved per device.')) + '</p>'
+    + '<div class="row"><button class="btn" data-action="sync-now">' + esc(al('지금 동기화', 'Sync Now')) + '</button></div></div>'
+    + '<div class="data-box"><h4>' + esc(al('JSON 백업 / 복원', 'JSON Backup / Restore')) + '</h4><p>'
+    + esc(al('전체 데이터를 파일로 내려받거나, 백업 파일로 되돌립니다. 복원은 현재 데이터를 덮어씁니다.',
+      'Download all data as a file, or roll back from a backup file. Restoring overwrites the current data.')) + '</p>'
+    + '<div class="row"><button class="btn" data-action="export-json">' + esc(al('JSON 백업 저장', 'Save JSON Backup')) + '</button>'
+    + '<button class="btn" data-action="import-json">' + esc(al('JSON 복원', 'Restore JSON')) + '</button>'
+    + '<button class="btn" data-action="export-csv-day">' + esc(al('오늘 주문 CSV', "Today's CSV")) + '</button></div></div>'
+    + '<div class="data-box"><h4>' + esc(al('초기화', 'Reset All')) + '</h4><p>'
+    + esc(al('코스·가격·아가씨·주문을 모두 처음 상태로 되돌립니다. 먼저 백업하세요.',
+      'Resets courses, prices, staff and orders to the very first state. Back up first.')) + '</p>'
+    + '<button class="btn btn-danger" data-action="reset-all">' + esc(al('전체 초기화', 'Reset All')) + '</button></div>';
 }
 
 /* ---------------------------------------------------------------- actions */
@@ -2989,8 +3280,8 @@ function uid(prefix) {
 
 function addSection() {
   const L = function (s) { return { ko: s, en: s, ja: s, zh: s }; };
-  S.sections.push({ id: uid('sec'), name: L('새 구역'), sub: L(''), art: 'bed', badge: '' });
-  save(); renderAdminBody(); toast(t('toast.saved'));
+  S.sections.push({ id: uid('sec'), name: L(al('새 구역', 'New Room')), sub: L(''), art: 'bed', badge: '' });
+  save(); renderAdminBody(); toast(al('저장되었습니다.', 'Saved.'));
   renderHeader();
 }
 function delSection(id) {
@@ -2998,35 +3289,40 @@ function delSection(id) {
   if (!sec) return;
   const items = S.items.filter(function (i) { return i.sectionId === id; });
   confirmBox({
-    title: '구역 삭제',
-    msg: tr(sec.name) + ' 구역과 그 안의 코스 ' + items.length + '개를 삭제합니다.',
-    ok: '삭제', danger: true
+    title: al('구역 삭제', 'Delete Room'),
+    msg: al(adminTr(sec.name) + ' 구역과 그 안의 코스 ' + items.length + '개를 삭제합니다.',
+      'Delete ' + adminTr(sec.name) + ' and its ' + items.length + ' course(s).'),
+    ok: al('삭제', 'Delete'), cancel: al('취소', 'Cancel'), danger: true
   }).then(function (r) {
     if (!r) return;
     S.sections = S.sections.filter(function (s) { return s.id !== id; });
     S.items = S.items.filter(function (i) { return i.sectionId !== id; });
     if (!getItem(D.itemId)) D = newDraft();
-    save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+    save(); renderAdminBody(); renderView(); toast(al('삭제되었습니다.', 'Deleted.'));
   });
 }
 function addItem(sectionId) {
   const L = function (s) { return { ko: s, en: s, ja: s, zh: s }; };
   S.items.push({
     id: uid('it'), sectionId: sectionId, badge: '',
-    name: L('새 코스'), desc: L(''),
+    name: L(al('새 코스', 'New Course')), desc: L(''),
     requires2: false, addonId: '',
     rows: [{ min: 60, shots: 1, price: 0 }]
   });
-  save(); renderAdminBody(); toast(t('toast.saved'));
+  save(); renderAdminBody(); toast(al('저장되었습니다.', 'Saved.'));
 }
 function delItem(id) {
   const it = getItem(id);
   if (!it) return;
-  confirmBox({ title: '코스 삭제', msg: tr(it.name) + ' 코스를 삭제합니다.', ok: '삭제', danger: true }).then(function (r) {
+  confirmBox({
+    title: al('코스 삭제', 'Delete Course'),
+    msg: al(adminTr(it.name) + ' 코스를 삭제합니다.', 'Delete the course ' + adminTr(it.name) + '.'),
+    ok: al('삭제', 'Delete'), cancel: al('취소', 'Cancel'), danger: true
+  }).then(function (r) {
     if (!r) return;
     S.items = S.items.filter(function (x) { return x.id !== id; });
     if (D.itemId === id) D = newDraft();
-    save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+    save(); renderAdminBody(); renderView(); toast(al('삭제되었습니다.', 'Deleted.'));
   });
 }
 function addRow(itemId) {
@@ -3038,27 +3334,27 @@ function addRow(itemId) {
 }
 function delRow(itemId, idx) {
   const it = getItem(itemId);
-  if (!it || it.rows.length <= 1) { toast('가격 행은 최소 1개가 필요합니다.'); return; }
+  if (!it || it.rows.length <= 1) { toast(al('가격 행은 최소 1개가 필요합니다.', 'A course needs at least one price row.')); return; }
   it.rows.splice(idx, 1);
   if (D.itemId === itemId) D.rowIdx = Math.min(D.rowIdx, it.rows.length - 1);
   save(); renderAdminBody(); renderView();
 }
 function addOption() {
   const L = function (s) { return { ko: s, en: s, ja: s, zh: s }; };
-  S.options.push({ id: uid('opt'), name: L('새 옵션'), price: 0, addon: false });
+  S.options.push({ id: uid('opt'), name: L(al('새 옵션', 'New Option')), price: 0, addon: false });
   save(); renderAdminBody();
 }
 function delOption(id) {
   S.options = S.options.filter(function (o) { return o.id !== id; });
   D.optIds = D.optIds.filter(function (x) { return x !== id; });
   S.items.forEach(function (it) { if (it.addonId === id) it.addonId = ''; });
-  save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+  save(); renderAdminBody(); renderView(); toast(al('삭제되었습니다.', 'Deleted.'));
 }
 function addGirl() {
   const hue = Math.floor(Math.random() * 360);
-  S.girls.push({ id: uid('g'), name: '새 아가씨', photo: null, hue: hue, checkedIn: false, checkInAt: null, checkInSeq: null });
+  S.girls.push({ id: uid('g'), name: al('새 아가씨', 'New Staff'), photo: null, hue: hue, checkedIn: false, checkInAt: null, checkInSeq: null });
   save(); renderAdminBody(); renderView();
-  toast('추가했습니다. 손님 화면에 보이려면 출근을 눌러 주세요.');
+  toast(al('추가했습니다. 손님 화면에 보이려면 출근을 눌러 주세요.', 'Added. Press Check In to show her on the customer screen.'));
 }
 function delGirl(id) {
   const g = getGirl(id);
@@ -3066,29 +3362,34 @@ function delGirl(id) {
   const busy = S.orders.some(function (o) {
     return o.status === 'active' && (o.girls || []).some(function (e) { return e.id === id; });
   });
-  if (busy) { toast('이용 중인 아가씨는 주문을 마감한 뒤 삭제할 수 있습니다.', 'err'); return; }
-  confirmBox({ title: '아가씨 삭제', msg: g.name + ' 을(를) 목록에서 삭제합니다.', ok: '삭제', danger: true }).then(function (r) {
+  if (busy) { toast(al('이용 중인 아가씨는 주문을 마감한 뒤 삭제할 수 있습니다.', 'A girl with an order in progress can only be deleted after the order is closed.'), 'err'); return; }
+  confirmBox({
+    title: al('아가씨 삭제', 'Delete Staff'),
+    msg: al(g.name + ' 을(를) 목록에서 삭제합니다.', 'Delete ' + g.name + ' from the list.'),
+    ok: al('삭제', 'Delete'), cancel: al('취소', 'Cancel'), danger: true
+  }).then(function (r) {
     if (!r) return;
     S.girls = S.girls.filter(function (x) { return x.id !== id; });
     D.girlIds = D.girlIds.filter(function (x) { return x !== id; });
-    save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+    save(); renderAdminBody(); renderView(); toast(al('삭제되었습니다.', 'Deleted.'));
   });
 }
 function clearGirlPhoto(id) {
   const g = getGirl(id);
   if (!g) return;
-  g.photo = null; save(); renderAdminBody(); renderView(); toast(t('toast.deleted'));
+  g.photo = null; save(); renderAdminBody(); renderView(); toast(al('삭제되었습니다.', 'Deleted.'));
 }
 
 function handleGirlPhoto(file, gid) {
   const g = getGirl(gid);
   if (!g || !file) return;
-  if (file.type && !/^image\//.test(file.type)) { toast('이미지 파일만 등록할 수 있습니다.', 'err'); return; }
+  if (file.type && !/^image\//.test(file.type)) { toast(al('이미지 파일만 등록할 수 있습니다.', 'Only image files can be uploaded.'), 'err'); return; }
   const reader = new FileReader();
   reader.onload = function () {
     const img = new Image();
     img.onload = function () {
-      const max = 400;
+      /* 720px on the long side: crisp in the full-screen photo popup on iPad */
+      const max = 720;
       let w = img.width, h = img.height;
       const scale = Math.min(1, max / Math.max(w, h));
       w = Math.max(1, Math.round(w * scale));
@@ -3101,7 +3402,7 @@ function handleGirlPhoto(file, gid) {
       cx.drawImage(img, 0, 0, w, h);
       let q = 0.82;
       let data = cv.toDataURL('image/jpeg', q);
-      while (data.length > 120000 && q > 0.45) {
+      while (data.length > 140000 && q > 0.45) {
         q -= 0.1;
         data = cv.toDataURL('image/jpeg', q);
       }
@@ -3112,14 +3413,14 @@ function handleGirlPhoto(file, gid) {
         renderAdminBody();
         return;
       }
-      toast(t('toast.photoAdded'), 'ok');
+      toast(tIn(ADMIN_LANG, 'toast.photoAdded'), 'ok');
       renderAdminBody();
       renderView();
     };
-    img.onerror = function () { toast('사진을 읽을 수 없습니다.', 'err'); };
+    img.onerror = function () { toast(al('사진을 읽을 수 없습니다.', 'Could not read that photo.'), 'err'); };
     img.src = reader.result;
   };
-  reader.onerror = function () { toast('사진을 읽을 수 없습니다.', 'err'); };
+  reader.onerror = function () { toast(al('사진을 읽을 수 없습니다.', 'Could not read that photo.'), 'err'); };
   reader.readAsDataURL(file);
 }
 
@@ -3135,7 +3436,7 @@ function exportJSON() {
   document.body.appendChild(a);
   a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-  toast(t('toast.saved'), 'ok');
+  toast(al('저장되었습니다.', 'Saved.'), 'ok');
 }
 
 function importJSONFile(file) {
@@ -3143,14 +3444,15 @@ function importJSONFile(file) {
   const reader = new FileReader();
   reader.onload = function () {
     let payload;
-    try { payload = JSON.parse(reader.result); } catch (e) { toast(t('toast.badFile'), 'err'); return; }
-    if (!payload || (payload.app && payload.app !== 'spa-order-pos') || !payload.data) { toast(t('toast.badFile'), 'err'); return; }
+    try { payload = JSON.parse(reader.result); } catch (e) { toast(tIn(ADMIN_LANG, 'toast.badFile'), 'err'); return; }
+    if (!payload || (payload.app && payload.app !== 'spa-order-pos') || !payload.data) { toast(tIn(ADMIN_LANG, 'toast.badFile'), 'err'); return; }
     const d = payload.data;
-    if (!Array.isArray(d.items) || !Array.isArray(d.girls) || !Array.isArray(d.orders)) { toast(t('toast.badFile'), 'err'); return; }
+    if (!Array.isArray(d.items) || !Array.isArray(d.girls) || !Array.isArray(d.orders)) { toast(tIn(ADMIN_LANG, 'toast.badFile'), 'err'); return; }
     confirmBox({
-      title: 'JSON 복원',
-      msg: '주문 ' + d.orders.length + '건, 아가씨 ' + d.girls.length + '명, 코스 ' + d.items.length + '개로 현재 데이터를 덮어씁니다.',
-      ok: '복원', danger: true
+      title: al('JSON 복원', 'Restore JSON'),
+      msg: al('주문 ' + d.orders.length + '건, 아가씨 ' + d.girls.length + '명, 코스 ' + d.items.length + '개로 현재 데이터를 덮어씁니다.',
+        'This overwrites the current data with ' + d.orders.length + ' orders, ' + d.girls.length + ' staff and ' + d.items.length + ' courses.'),
+      ok: al('복원', 'Restore'), cancel: al('취소', 'Cancel'), danger: true
     }).then(function (r) {
       if (!r) return;
       S = deepMerge(seedData(), d);
@@ -3158,21 +3460,34 @@ function importJSONFile(file) {
       renderHeader();
       if (VIEW === 'done' && !getOrder(LAST_ORDER_ID)) VIEW = 'menu';
       renderView();
-      if (modalOpen()) { closeModal(); openAdmin('data'); }
-      toast(t('toast.restored'), 'ok');
+      if (modalOpen()) { closeModal(); openAdmin('data', true); }
+      toast(al('복원되었습니다.', 'Restored.'), 'ok');
     });
   };
-  reader.onerror = function () { toast(t('toast.badFile'), 'err'); };
+  reader.onerror = function () { toast(tIn(ADMIN_LANG, 'toast.badFile'), 'err'); };
   reader.readAsText(file);
 }
 
+/* Reset All is behind a 4-digit PIN so a stray tap cannot wipe the shop. */
+const RESET_PIN = '0705';
+
 function resetAll() {
   confirmBox({
-    title: '전체 초기화',
-    msg: '모든 주문, 아가씨 사진, 가격 수정 내용이 사라집니다.\n계속하려면 확인을 누르세요.',
-    ok: '초기화', danger: true
+    title: al('전체 초기화', 'Reset All'),
+    msg: al('모든 주문, 아가씨 사진, 가격 수정 내용이 사라집니다.\n계속하려면 비밀번호를 입력하세요.',
+      'All orders, staff photos and price changes are erased.\nEnter the PIN to continue.'),
+    ok: al('초기화', 'Reset'), cancel: al('취소', 'Cancel'), danger: true,
+    input: {
+      label: al('비밀번호를 입력하세요', 'Enter PIN to reset all data'),
+      type: 'password', value: '',
+      hint: al('4자리 숫자', '4-digit PIN')
+    }
   }).then(function (r) {
     if (!r) return;
+    if (String(r.value === undefined || r.value === null ? '' : r.value).trim() !== RESET_PIN) {
+      toast(al('비밀번호가 올바르지 않습니다', 'Incorrect PIN'), 'err');
+      return;
+    }
     S = seedData();
     D = newDraft();
     VIEW = 'menu';
@@ -3181,7 +3496,7 @@ function resetAll() {
     renderHeader();
     renderView();
     closeModal();
-    toast('초기화되었습니다.');
+    toast(al('초기화되었습니다.', 'Reset.'));
   });
 }
 
@@ -3650,9 +3965,9 @@ function closestAction(el) {
 function onClick(e) {
   const tgt = e.target;
 
-  /* language */
+  /* customer language (the admin pill has its own action and never lands here) */
   const langBtn = tgt.closest ? tgt.closest('[data-lang]') : null;
-  if (langBtn) { setLang(langBtn.getAttribute('data-lang')); return; }
+  if (langBtn && !(langBtn.closest && langBtn.closest('.admin-lang'))) { setLang(langBtn.getAttribute('data-lang')); return; }
 
   /* price chip (inside item card) */
   const chip = tgt.closest ? tgt.closest('[data-item-row]') : null;
@@ -3706,11 +4021,19 @@ function onClick(e) {
     return;
   }
 
-  /* girl card */
+  /* girl card ✓ badge: toggle selection only, no photo popup */
+  const pick = tgt.closest ? tgt.closest('.girl-pick') : null;
+  if (pick) {
+    const card = pick.closest('[data-girl]');
+    if (card && getGirl(card.getAttribute('data-girl'))) toggleGirl(card.getAttribute('data-girl'));
+    return;
+  }
+
+  /* girl card: full-screen photo popup (selects her when she is not picked) */
   const girl = tgt.closest ? tgt.closest('[data-girl]') : null;
   if (girl) {
     const id = girl.getAttribute('data-girl');
-    if (getGirl(id)) toggleGirl(id);
+    if (getGirl(id)) openGirlPhoto(id);
     return;
   }
 
@@ -3760,6 +4083,11 @@ function onClick(e) {
       break;
     }
     case 'admin': openAdmin(ADMIN_TAB); break;
+    case 'admin-lang': {
+      const lcode = act.getAttribute('data-alang');
+      if (lcode === 'ko' || lcode === 'en') { ADMIN_LANG = lcode; openAdmin(ADMIN_TAB, true); }
+      break;
+    }
     case 'orders': openOrders(ORDERS_FILTER); break;
     case 'next':
       if (!D.itemId) { toast(t('toast.selectCourse')); return; }
@@ -3778,6 +4106,17 @@ function onClick(e) {
       break;
     }
     case 'reset-draft': D = newDraft(); VIEW = 'menu'; renderView(); window.scrollTo(0, 0); break;
+    case 'lb-close': closeGirlPhoto(); break;
+    case 'lb-confirm': closeGirlPhoto(); break;
+    case 'lb-deselect': {
+      const lb = document.getElementById('girlLB');
+      const gid = lb ? lb.getAttribute('data-gid') : '';
+      const i = D.girlIds.indexOf(gid);
+      if (i >= 0) D.girlIds.splice(i, 1);
+      closeGirlPhoto();
+      renderView();
+      break;
+    }
     case 'sync-now': syncNow(); break;
     case 'confirm-order': createOrder(); break;
     case 'new-order': newOrder(); break;
@@ -3788,6 +4127,7 @@ function onClick(e) {
     case 'early-finish': earlyFinishFlow(); break;
     case 'complete-order': completeOrderFlow(); break;
     case 'delete-order': deleteOrderFlow(); break;
+    case 'clear-orders': clearOrdersFlow(); break;
     case 'export-json': exportJSON(); break;
     case 'import-json': {
       const f = document.getElementById('importFile');
@@ -3979,6 +4319,7 @@ function onChange(e) {
 /* -------------------------------------------------------------- keyboard */
 function onKeydown(e) {
   if (e.key === 'Escape') {
+    if (document.getElementById('girlLB')) { closeGirlPhoto(); return; }
     const cf = document.getElementById('confirmRoot');
     if (cf && cf.classList.contains('open')) {
       const cancel = cf.querySelector('[data-cf="0"]');
