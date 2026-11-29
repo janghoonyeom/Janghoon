@@ -4744,6 +4744,7 @@ var SYNC_PHOTO_BACKUP_ROW = 300 + SYNC_ROW;
 var syncKnownPhotoCount = 0;
 var syncAllowZeroPhotos = false;
 var syncPhotosPulling = false;
+var SYNC_SERVER_STAMP = '';
 var SYNC_LS_BAK_TS = 'spa_pos_last_bak_' + SYNC_ROW;
 var SYNC_LS_BAK_PH = 'spa_pos_last_bak_ph_' + SYNC_ROW;
 var SYNC_ENDPOINT = SYNC_URL + '/rest/v1/spa_pos_state';
@@ -5015,6 +5016,7 @@ function syncAdopt(data) {
   var prevActiveCount = (S && Array.isArray(S.orders)) ? S.orders.filter(function (o) { return o.status === 'active'; }).length : 0;
   var nextActiveCount = next.orders.filter(function (o) { return o.status === 'active'; }).length;
   S = next;
+  SYNC_SERVER_STAMP = String(data.stamp || '');
   syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
   syncSkipped = syncJson();
   syncSaveLocal();
@@ -5083,6 +5085,7 @@ function syncFlush(force) {
       .catch(function () { syncPushing = false; });
     return;
   }
+  var prevStamp = SYNC_SERVER_STAMP;
   var json = syncJson();
   if (!force && json && json === syncSkipped) { syncDirty = false; return; }
   S.stamp = syncNewStamp();
@@ -5094,20 +5097,39 @@ function syncFlush(force) {
   syncDirty = false;
   syncPushing = true;
   setSyncState('saving');
-  fetch(SYNC_ENDPOINT + '?on_conflict=id', {
-    method: 'POST',
-    headers: syncPostHeaders(),
-    body: JSON.stringify([{ id: SYNC_ROW, data: payload }])
-  }).then(function (r) {
-    syncPushing = false;
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    syncSkipped = json;
-    syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
-    syncAllowZeroPhotos = false;
-    SYNC_LAST_OK = Date.now();
-    setSyncState('ok');
-    syncMaybeBackup();
-    if (syncDirty) syncSchedule(120);
+  var checkConflict = (!force && prevStamp)
+    ? fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=' + encodeURIComponent('data->>stamp'), { headers: syncHeaders(), cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (rows) {
+          var cur = (Array.isArray(rows) && rows[0]) ? String(rows[0].stamp || '') : '';
+          return (cur && cur !== prevStamp && syncRecent.indexOf(cur) < 0);
+        }).catch(function () { return false; })
+    : Promise.resolve(false);
+  checkConflict.then(function (conflict) {
+    if (conflict) {
+      syncPushing = false;
+      syncDirty = false;
+      return syncPull().then(function () {
+        setSyncState('ok');
+        toast(al('다른 기기에서 먼저 변경되어 최신 상태를 불러왔습니다.', 'Updated from another device first.'), 'ok');
+      });
+    }
+    return fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+      method: 'POST',
+      headers: syncPostHeaders(),
+      body: JSON.stringify([{ id: SYNC_ROW, data: payload }])
+    }).then(function (r) {
+      syncPushing = false;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      SYNC_SERVER_STAMP = S.stamp;
+      syncSkipped = json;
+      syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
+      syncAllowZeroPhotos = false;
+      SYNC_LAST_OK = Date.now();
+      setSyncState('ok');
+      syncMaybeBackup();
+      if (syncDirty) syncSchedule(120);
+    });
   }).catch(function () {
     syncPushing = false;
     syncDirty = true;
@@ -5133,7 +5155,10 @@ function syncPull() {
     var d = rows[0] ? rows[0].data : null;
     if (!d || typeof d !== 'object' || !Array.isArray(d.sections)) return 'empty';
     SYNC_LAST_OK = Date.now();
-    if (String(d.stamp || '') === String(S.stamp || '') && d.stamp && !(S && S._slimPhotos)) return 'same';
+    if (String(d.stamp || '') === String(S.stamp || '') && d.stamp && !(S && S._slimPhotos)) {
+      SYNC_SERVER_STAMP = String(d.stamp || '');
+      return 'same';
+    }
     return syncAdopt(d) ? 'adopted' : 'same';
   });
 }
