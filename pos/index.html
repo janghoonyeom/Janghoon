@@ -1675,6 +1675,38 @@ let saveTimer = null;
    the source of truth the change must never be thrown away: push it to the
    cloud and keep only a photo-less cache on this device. A device without sync
    has nowhere else to put it, so there the save fails and says so. */
+function idbOpen(cb) {
+  try {
+    if (!window.indexedDB) return cb(null);
+    const req = indexedDB.open('spa_order_pos_idb_v1', 1);
+    req.onupgradeneeded = function () {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+    };
+    req.onsuccess = function () { cb(req.result); };
+    req.onerror = function () { cb(null); };
+  } catch (e) { cb(null); }
+}
+function idbSave(key, val) {
+  idbOpen(function (db) {
+    if (!db) return;
+    try {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(JSON.parse(JSON.stringify(val)), key);
+    } catch (e) {}
+  });
+}
+function idbLoad(key, cb) {
+  idbOpen(function (db) {
+    if (!db) return cb(null);
+    try {
+      const tx = db.transaction('kv', 'readonly');
+      const r = tx.objectStore('kv').get(key);
+      r.onsuccess = function () { cb(r.result || null); };
+      r.onerror = function () { cb(null); };
+    } catch (e) { cb(null); }
+  });
+}
 function slimLocalCache() {
   try {
     const slim = JSON.parse(JSON.stringify(S));
@@ -1687,9 +1719,7 @@ function slimLocalCache() {
 }
 function save(silent) {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-  if (S && S._slimPhotos && (!SYNC_ON || !SYNC_READY)) {
-    /* keep _slimPhotos flag until cloud pull restores photos */
-  }
+  idbSave(STORE_KEY, S);
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(S));
     if (typeof syncAfterSave === 'function') syncAfterSave(silent === true);
@@ -4309,7 +4339,8 @@ function adminDataHTML() {
     + '<div class="kv"><span>' + esc(al('기기 ID', 'Device ID')) + '</span><b>' + esc(CLIENT_ID) + '</b></div>'
     + '<p>' + esc(al('주문·타이머·코스·아가씨·사진은 모든 기기가 함께 씁니다. 표시 언어는 기기마다 따로 저장됩니다.',
       'Orders, timers, courses, staff and photos are shared by every device. The display language is saved per device.')) + '</p>'
-    + '<div class="row"><button class="btn" data-action="sync-now">' + esc(al('지금 동기화', 'Sync Now')) + '</button></div></div>'
+    + '<div class="row"><button class="btn" data-action="sync-now">' + esc(al('지금 동기화', 'Sync Now')) + '</button>'
+    + '<button class="btn" data-action="restore-cloud-backup">' + esc(al('☁️ 백업 시점 복구', '☁️ Restore Backup')) + '</button></div></div>'
     + '<div class="data-box"><h4>' + esc(al('JSON 백업 / 복원', 'JSON Backup / Restore')) + '</h4><p>'
     + esc(al('전체 데이터를 파일로 내려받거나, 백업 파일로 되돌립니다. 복원은 현재 데이터를 덮어씁니다.',
       'Download all data as a file, or roll back from a backup file. Restoring overwrites the current data.')) + '</p>'
@@ -4578,6 +4609,11 @@ function resetAll() {
 var SYNC_URL = 'https://lplxzetyctzoezanuiie.supabase.co';
 var SYNC_KEY = 'sb_publishable_4ltzMdApfU2pFAsQV8EKZg_xyX4ME2A';
 var SYNC_ROW = (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP.row) ? CURRENT_SHOP.row : 1;
+var SYNC_BACKUP_ROW = 100 + SYNC_ROW;
+var syncKnownPhotoCount = 0;
+var syncAllowZeroPhotos = false;
+var SYNC_LS_BAK_TS = 'spa_pos_last_bak_' + SYNC_ROW;
+var SYNC_LS_BAK_PH = 'spa_pos_last_bak_ph_' + SYNC_ROW;
 var SYNC_ENDPOINT = SYNC_URL + '/rest/v1/spa_pos_state';
 var SYNC_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
 var SYNC_LS_CLIENT = 'spa_order_pos_client_v1';
@@ -4670,7 +4706,39 @@ function syncRemember(stamp) {
   if (syncRecent.length > 12) syncRecent.length = 12;
 }
 
+function syncPhotoCount(d) {
+  if (!d || typeof d !== 'object') return 0;
+  var n = 0;
+  (d.girls || []).forEach(function (g) { if (g && g.photo) n++; });
+  (d.sections || []).forEach(function (s) { if (s && s.photo) n++; });
+  return n;
+}
+
+function syncMaybeBackup(payload) {
+  if (!SYNC_ON || !payload) return;
+  var ph = syncPhotoCount(payload);
+  var ord = Array.isArray(payload.orders) ? payload.orders.length : 0;
+  if (ph === 0 && ord === 0) return;
+  var lastTs = 0, lastPh = 0;
+  try {
+    lastTs = Number(localStorage.getItem(SYNC_LS_BAK_TS) || 0);
+    lastPh = Number(localStorage.getItem(SYNC_LS_BAK_PH) || 0);
+  } catch (e) {}
+  var now = Date.now();
+  if (ph <= lastPh && (now - lastTs) < 300000) return;
+  try {
+    localStorage.setItem(SYNC_LS_BAK_TS, String(now));
+    localStorage.setItem(SYNC_LS_BAK_PH, String(ph));
+  } catch (e) {}
+  fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+    method: 'POST',
+    headers: syncPostHeaders(),
+    body: JSON.stringify([{ id: SYNC_BACKUP_ROW, data: payload }])
+  }).catch(function () {});
+}
+
 function syncSaveLocal() {
+  if (typeof idbSave === 'function') idbSave(STORE_KEY, S);
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(S));
     return true;
@@ -4738,6 +4806,7 @@ function syncAdopt(data) {
   var prevActiveCount = (S && Array.isArray(S.orders)) ? S.orders.filter(function (o) { return o.status === 'active'; }).length : 0;
   var nextActiveCount = next.orders.filter(function (o) { return o.status === 'active'; }).length;
   S = next;
+  syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
   syncSkipped = syncJson();
   syncSaveLocal();
   SYNC_LAST_OK = Date.now();
@@ -4779,6 +4848,9 @@ function syncAfterSave(silent) {
 
 function syncFlush(force) {
   if (!SYNC_ON || !SYNC_READY || syncPushing) return;
+  if (!syncAllowZeroPhotos && syncKnownPhotoCount > 0 && syncPhotoCount(S) === 0) {
+    S._slimPhotos = true;
+  }
   if (S && S._slimPhotos) {
     /* Never overwrite cloud photos with a slimmed local cache: restore cloud photos first */
     syncPushing = true;
@@ -4820,8 +4892,11 @@ function syncFlush(force) {
     syncPushing = false;
     if (!r.ok) throw new Error('HTTP ' + r.status);
     syncSkipped = json;
+    syncKnownPhotoCount = syncPhotoCount(payload);
+    syncAllowZeroPhotos = false;
     SYNC_LAST_OK = Date.now();
     setSyncState('ok');
+    syncMaybeBackup(payload);
     if (syncDirty) syncSchedule(120);
   }).catch(function () {
     syncPushing = false;
@@ -4950,6 +5025,23 @@ function syncStart() {
 }
 
 function syncBoot() {
+  if (typeof idbLoad === 'function') {
+    idbLoad(STORE_KEY, function (cached) {
+      if (!cached || typeof cached !== 'object' || !Array.isArray(cached.sections)) return;
+      var curPh = syncPhotoCount(S);
+      var idbPh = syncPhotoCount(cached);
+      if ((S && S._slimPhotos && idbPh > 0) || (idbPh > curPh && numOr(cached.updatedAt, 0) >= numOr(S && S.updatedAt, 0))) {
+        var lang = S.lang;
+        var next = deepMerge(seedData(), cached);
+        delete next._slimPhotos;
+        next.lang = (lang && T[lang]) ? lang : next.lang;
+        S = next;
+        syncKnownPhotoCount = Math.max(syncKnownPhotoCount, idbPh);
+        renderHeader();
+        renderView();
+      }
+    });
+  }
   syncStart();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (syncDirty) syncFlush(false); }
@@ -4959,7 +5051,46 @@ function syncBoot() {
   window.addEventListener('online', function () { if (!SYNC_READY) syncStart(); else syncKick(); });
 }
 
-/* "지금 동기화" — pull first, then push anything this device changed */
+function syncRestoreFromBackup() {
+  if (!SYNC_ON) { toast(t('sync.localHint'), 'err'); return; }
+  fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_BACKUP_ROW + '&select=data', {
+    headers: syncHeaders(),
+    cache: 'no-store'
+  }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (rows) {
+    var d = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
+    if (!d || typeof d !== 'object' || !Array.isArray(d.sections)) {
+      toast(al('저장된 클라우드 백업이 아직 없습니다.', 'No cloud backup found yet.'), 'err');
+      return;
+    }
+    var ph = syncPhotoCount(d);
+    var ord = Array.isArray(d.orders) ? d.orders.length : 0;
+    var ts = d.updatedAt ? fmtClockSec(d.updatedAt) : '—';
+    confirmBox(
+      al('클라우드 백업에서 복구', 'Restore Cloud Backup'),
+      al('백업 시점: ' + ts + ' · 사진 ' + ph + '장 · 주문 ' + ord + '건\n현재 화면 데이터를 이 백업으로 되돌릴까요?',
+         'Backup time: ' + ts + ' · ' + ph + ' photos · ' + ord + ' orders\nRestore this backup?'),
+      al('복구하기', 'Restore'),
+      function () {
+        var lang = S.lang;
+        var next = deepMerge(seedData(), d);
+        delete next._slimPhotos;
+        next.lang = (lang && T[lang]) ? lang : next.lang;
+        S = next;
+        syncKnownPhotoCount = Math.max(syncKnownPhotoCount, ph);
+        syncSaveLocal();
+        SYNC_READY = true;
+        syncFlush(true);
+        renderApp();
+        toast(al('클라우드 백업에서 복구했습니다.', 'Restored from cloud backup.'), 'ok');
+      }
+    );
+  }).catch(function () {
+    toast(t('sync.offline'), 'err');
+  });
+}
 function syncNow() {
   if (!SYNC_ON) { toast(t('sync.localHint')); return; }
   syncPull().then(function (res) {
@@ -5365,6 +5496,7 @@ function onClick(e) {
       break;
     }
     case 'sync-now': syncNow(); break;
+    case 'restore-cloud-backup': if (typeof syncRestoreFromBackup === 'function') syncRestoreFromBackup(); break;
     case 'toggle-sound': {
       if (typeof unlockAudio === 'function') unlockAudio();
       SOUND.enabled = !SOUND.enabled;
