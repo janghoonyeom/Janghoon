@@ -4465,24 +4465,6 @@ function handleGirlPhoto(file, gid) {
         q -= 0.04;
         data = cv.toDataURL('image/jpeg', q);
       }
-      if (data.length > 60000) {
-        /* a very detailed photo still too heavy: shrink the picture itself */
-        const max2 = 440;
-        const sc2 = Math.min(1, max2 / Math.max(w, h));
-        const w2 = Math.max(1, Math.round(w * sc2));
-        const h2 = Math.max(1, Math.round(h * sc2));
-        cv.width = w2; cv.height = h2;
-        const cx2 = cv.getContext('2d');
-        cx2.fillStyle = '#14161c';
-        cx2.fillRect(0, 0, w2, h2);
-        cx2.drawImage(img, 0, 0, w2, h2);
-        q = 0.62;
-        data = cv.toDataURL('image/jpeg', q);
-        while (data.length > 55000 && q > 0.4) {
-          q -= 0.06;
-          data = cv.toDataURL('image/jpeg', q);
-        }
-      }
       const prev = g.photo;
       g.photo = data;
       if (!save()) {
