@@ -428,7 +428,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 
 /* ---------------------------------------------------------------- payment */
 .pay-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
-.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.pay-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
 .pay-method{
   border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px;
   transition:border-color .15s,background .15s;
@@ -506,6 +506,10 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 .cart-total .k{font-size:10.5px;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase}
 .cart-total .v{font-size:21px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
 .cart-actions{display:flex;gap:8px;flex:0 0 auto}
+.cart-actions .cart-dup{
+  padding-left:9px;padding-right:9px;font-weight:800;letter-spacing:0;white-space:nowrap;
+  border-color:var(--gold-line);color:var(--gold2);background:rgba(220,185,121,.08);
+}
 
 /* ---------------------------------------------------------------- modal */
 .modal-root{position:fixed;inset:0;z-index:60;display:none}
@@ -721,6 +725,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   .cart-total .v{font-size:18px}
   .cart-total .k{display:none}
   .cart-actions .btn{padding:10px 13px;font-size:13px}
+  .cart-actions .cart-dup{padding:10px 9px;font-size:13px}
   .order-row{grid-template-columns:52px minmax(0,1fr) auto;gap:8px;padding:10px}
   .ot-amount .v{font-size:22px}
 }
@@ -927,17 +932,17 @@ body.girl-lb-open{overflow:hidden}
 
 .pay-break{border:1px solid var(--line);border-radius:13px;background:var(--card);padding:9px 11px;margin-bottom:13px}
 .pb-head{font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted2);font-weight:700;margin-bottom:7px}
-.pb-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.pb-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .pb-cell{
   display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:9px;
   background:rgba(255,255,255,.03);border:1px solid var(--line);min-width:0;
 }
 .pb-cell.pb-coupon{background:rgba(220,185,121,.07);border-color:var(--gold-line)}
-.pb-k{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.pb-v{font-size:14px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-/* a coupon is a discount: it takes the whole width under the four methods */
-.pay-method.pay-coupon{grid-column:1/-1}
+.pb-k{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.pb-v{font-size:13.5px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+/* a coupon is a discount: its tile keeps the gold accent */
 .pay-method.pay-coupon .pay-icon{background:var(--gold-soft);border-color:var(--gold-line)}
+.pay-method.pay-bank .pay-icon{background:rgba(111,180,255,.12);border-color:rgba(111,180,255,.35)}
 @media(max-width:860px){
   .order-row{grid-template-columns:84px minmax(0,1fr) auto}
   .pb-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1099,6 +1104,7 @@ const T = {
     'pay.title': '결제 방법 선택', 'pay.desc': '결제 수단과 금액을 입력해 주세요. (기록용)',
     'pay.recordOnly': '실제 결제는 카운터에서 진행되며, 여기에는 기록만 남깁니다.',
     'pay.cash': '현금', 'pay.card': '카드', 'pay.wechat': '위챗페이', 'pay.alipay': '알리페이',
+    'pay.bank': '태국은행 입금',
     'pay.coupon': '쿠폰',
     'pay.remaining': '남은 금액', 'pay.full': '전액', 'pay.paid': '완납',
     'pay.change': '거스름돈', 'pay.confirm': '주문 확정', 'pay.summary': '주문 내역',
@@ -1173,6 +1179,7 @@ const T = {
     'pay.title': 'Payment Method', 'pay.desc': 'Enter the payment methods and amounts.',
     'pay.recordOnly': 'Actual payment is taken at the counter; this is only a record.',
     'pay.cash': 'Cash', 'pay.card': 'Card', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
+    'pay.bank': 'Thai Bank',
     'pay.coupon': 'Coupon',
     'pay.remaining': 'Remaining', 'pay.full': 'Full', 'pay.paid': 'Paid in full',
     'pay.change': 'Change', 'pay.confirm': 'Confirm Order', 'pay.summary': 'Order Summary',
@@ -1247,6 +1254,7 @@ const T = {
     'pay.title': 'お支払い方法', 'pay.desc': 'お支払い方法と金額をご入力ください。',
     'pay.recordOnly': '実際のお支払いはカウンターで行います。ここには記録のみ残します。',
     'pay.cash': '現金', 'pay.card': 'カード', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
+    'pay.bank': 'タイ銀行振込',
     'pay.coupon': 'クーポン',
     'pay.remaining': '残額', 'pay.full': '全額', 'pay.paid': '完納',
     'pay.change': 'おつり', 'pay.confirm': '注文確定', 'pay.summary': 'ご注文内容',
@@ -1321,6 +1329,7 @@ const T = {
     'pay.title': '选择支付方式', 'pay.desc': '请输入支付方式和金额。',
     'pay.recordOnly': '实际付款在前台完成，此处仅作记录。',
     'pay.cash': '现金', 'pay.card': '银行卡', 'pay.wechat': '微信支付', 'pay.alipay': '支付宝',
+    'pay.bank': '泰国银行转账',
     'pay.coupon': '优惠券',
     'pay.remaining': '剩余金额', 'pay.full': '全额', 'pay.paid': '已付清',
     'pay.change': '找零', 'pay.confirm': '确认订单', 'pay.summary': '订单内容',
@@ -1515,8 +1524,9 @@ function durLabel(min) {
    Core: state, storage, formatting, timers, modal & confirm helpers
    ========================================================================== */
 const STORE_KEY = 'spa_order_pos_v1';
-/* how a bill can be settled: a coupon is a discount recorded like a method */
-const PAY_METHODS = ['cash', 'card', 'wechat', 'alipay', 'coupon'];
+/* how a bill can be settled: a coupon is a discount recorded like a method,
+   and `bank` is a transfer to the shop's Thai bank account */
+const PAY_METHODS = ['cash', 'card', 'bank', 'wechat', 'alipay', 'coupon'];
 let S = null;
 let D = null;               /* draft order in progress */
 let VIEW = 'menu';          /* menu | girls | pay | done */
@@ -1853,7 +1863,7 @@ function newSlot() {
 function newDraft() {
   const d = {
     cart: [], active: 0,
-    payments: { cash: '', card: '', wechat: '', alipay: '', coupon: '' }
+    payments: { cash: '', card: '', bank: '', wechat: '', alipay: '', coupon: '' }
   };
   function ensure() {
     if (!d.cart.length) d.cart.push(newSlot());
@@ -2280,6 +2290,18 @@ function updatePayMain() {
   if (el) el.innerHTML = payMainHTML();
 }
 
+/* slot the bar's +1 repeats: the course being edited when it holds a course,
+   otherwise the last course added; -1 when the cart is still empty */
+function menuDupIndex() {
+  if (!D || !D.cart || !D.cart.length) return -1;
+  const cur = D.cart[D.active];
+  if (cur && slotItem(cur)) return D.active;
+  for (let i = D.cart.length - 1; i >= 0; i--) {
+    if (slotItem(D.cart[i])) return i;
+  }
+  return -1;
+}
+
 function cartHTML(step) {
   const slots = cartSlots();
   const n = slots.length;
@@ -2308,7 +2330,15 @@ function cartHTML(step) {
   const total = draftTotal();
   let actions = '';
   if (step === 'menu') {
-    actions = '<button class="btn btn-sm" data-action="reset-draft">' + esc(t('menu.reset')) + '</button>'
+    /* a guest who wants the same course again should not have to scroll down to
+       the summary card: +1 in the bar repeats the course being edited (or the
+       last one added) right where the thumb is */
+    const dupIdx = menuDupIndex();
+    actions = (dupIdx >= 0
+        ? '<button class="btn btn-sm cart-dup" data-action="slot-dup" data-idx="' + dupIdx + '"'
+          + ' title="' + esc(t('cart.dupTitle')) + '" aria-label="' + esc(t('cart.dupTitle')) + '">+1</button>'
+        : '')
+      + '<button class="btn btn-sm" data-action="reset-draft">' + esc(t('menu.reset')) + '</button>'
       + '<button class="btn btn-primary" data-action="next" ' + (n ? '' : 'disabled') + '>' + esc(t('menu.next')) + ' →</button>';
   } else if (step === 'girls') {
     actions = '<button class="btn" data-action="back-step">← ' + esc(t('menu.back')) + '</button>'
@@ -2732,13 +2762,14 @@ function buildPay() {
   const methods = [
     { id: 'cash', label: 'pay.cash', icon: '💵' },
     { id: 'card', label: 'pay.card', icon: '💳' },
+    { id: 'bank', label: 'pay.bank', icon: '🏦' },
     { id: 'wechat', label: 'pay.wechat', icon: '🟢' },
     { id: 'alipay', label: 'pay.alipay', icon: '🔵' },
     { id: 'coupon', label: 'pay.coupon', icon: '🎟️' }
   ];
   const grid = '<div class="pay-grid">' + methods.map(function (m) {
     const val = D.payments[m.id];
-    return '<div class="pay-method' + (numOr(val) ? ' on' : '') + (m.id === 'coupon' ? ' pay-coupon' : '') + '" data-paybox="' + m.id + '">'
+    return '<div class="pay-method' + (numOr(val) ? ' on' : '') + (m.id === 'coupon' ? ' pay-coupon' : '') + (m.id === 'bank' ? ' pay-bank' : '') + '" data-paybox="' + m.id + '">'
       + '<div class="pay-method-head"><span class="pay-icon">' + m.icon + '</span>'
       + '<span class="pay-label">' + esc(t(m.label)) + '</span></div>'
       + '<div class="pay-input-row">'
@@ -2782,7 +2813,7 @@ function updatePayState() {
     val.textContent = t('pay.change') + ' ' + money(-remain);
     if (hint) hint.textContent = '';
   }
-  ['cash', 'card', 'wechat', 'alipay', 'coupon'].forEach(function (m) {
+  ['cash', 'card', 'bank', 'wechat', 'alipay', 'coupon'].forEach(function (m) {
     const w = document.querySelector('[data-paybox="' + m + '"]');
     if (w) w.classList.toggle('on', numOr(D.payments[m]) > 0);
   });
@@ -2950,7 +2981,7 @@ function payByMethod() {
 function payBreakdownHTML() {
   const m = payByMethod();
   const cols = [
-    ['cash', 'pay.cash', '💵'], ['card', 'pay.card', '💳'],
+    ['cash', 'pay.cash', '💵'], ['card', 'pay.card', '💳'], ['bank', 'pay.bank', '🏦'],
     ['wechat', 'pay.wechat', '🟢'], ['alipay', 'pay.alipay', '🔵'],
     ['coupon', 'pay.coupon', '🎟️']
   ];
@@ -3200,7 +3231,7 @@ function editStateFromOrder(o) {
     extraMin: numOr(o.extraMin, 0),
     extraPrice: numOr(o.extraPrice, 0),
     payments: {
-      cash: '', card: '', wechat: '', alipay: '', coupon: ''
+      cash: '', card: '', bank: '', wechat: '', alipay: '', coupon: ''
     }
   };
 }
@@ -3386,7 +3417,7 @@ function csvCell(v) {
 
 function exportCSV(day) {
   const rows = S.orders.filter(function (o) { return !day || fmtDay(o.createdAt) === day; });
-  const head = ['주문번호', '주문일시', '상태', '언어', '구역', '코스', '시간(분)', '연장(분)', '샷', '옵션', '추가옵션', '아가씨', '기본가', '옵션합계', '총액', '정산액', '쿠폰', '결제내역', '종료시각'];
+  const head = ['주문번호', '주문일시', '상태', '언어', '구역', '코스', '시간(분)', '연장(분)', '샷', '옵션', '추가옵션', '아가씨', '기본가', '옵션합계', '총액', '정산액', '쿠폰', '태국은행 입금', '결제내역', '종료시각'];
   const lines = [head.join(',')];
   rows.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (o) {
     const sec = getSection(o.sectionId);
@@ -3400,6 +3431,7 @@ function exportCSV(day) {
       girlNamesText(o), o.basePrice, (o.options || []).reduce(function (s, x) { return s + numOr(x.price); }, 0) + (o.addon ? numOr(o.addon.price) : 0) + numOr(o.extraPrice),
       o.total, o.status === 'active' ? '' : numOr(o.charged, o.total),
       (o.payments || []).filter(function (x) { return x.method === 'coupon'; }).reduce(function (s, x) { return s + numOr(x.amount); }, 0),
+      (o.payments || []).filter(function (x) { return x.method === 'bank'; }).reduce(function (s, x) { return s + numOr(x.amount); }, 0),
       payText(o),
       o.status === 'active' ? '' : fmtClock(o.closedAt || orderEnd(o))
     ].map(csvCell).join(','));
@@ -4512,7 +4544,10 @@ function onClick(e) {
   const langBtn = tgt.closest ? tgt.closest('[data-lang]') : null;
   if (langBtn && !(langBtn.closest && langBtn.closest('.admin-lang'))) { setLang(langBtn.getAttribute('data-lang')); return; }
 
-  /* price chip (inside item card): each tap is one guest's course */
+  /* price button (inside item card): every price is one guest's course, so a
+     tap that is not the course already in the slot being edited adds a slot.
+     This is how two guests in the same room take 90m 1S and 90m 2S: tap one
+     price, then the other — both stay in the order. `+1` repeats a course. */
   const chip = tgt.closest ? tgt.closest('[data-item-row]') : null;
   if (chip) {
     const parts = chip.getAttribute('data-item-row').split(':');
@@ -4522,8 +4557,8 @@ function onClick(e) {
       const slot = activeSlot();
       if (!slot.itemId) {
         slot.itemId = it.id; slot.rowIdx = idx;
-      } else if (slot.itemId === it.id) {
-        slot.rowIdx = idx;                    /* same course: change its duration */
+      } else if (slot.itemId === it.id && numOr(slot.rowIdx, 0) === idx) {
+        /* the price already in this slot: nothing to add */
       } else {
         D.cart.push({ itemId: it.id, rowIdx: idx, optIds: [], addon: false, girlIds: [] });
         D.active = D.cart.length - 1;         /* another guest: a new course slot */
@@ -4709,7 +4744,7 @@ function onClick(e) {
       } else {
         D.cart = [newSlot()];
         D.active = 0;
-        D.payments = { cash: '', card: '', wechat: '', alipay: '', coupon: '' };
+        D.payments = { cash: '', card: '', bank: '', wechat: '', alipay: '', coupon: '' };
       }
       renderView();
       toast(t('toast.slotDeleted'));
