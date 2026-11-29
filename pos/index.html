@@ -1667,6 +1667,7 @@ let saveTimer = null;
 function slimLocalCache() {
   try {
     const slim = JSON.parse(JSON.stringify(S));
+    slim._slimPhotos = true;
     (slim.girls || []).forEach(function (g) { if (g.photo) g.photo = null; });
     (slim.sections || []).forEach(function (s) { if (s.photo) s.photo = null; });
     localStorage.setItem(STORE_KEY, JSON.stringify(slim));
@@ -1675,6 +1676,9 @@ function slimLocalCache() {
 }
 function save(silent) {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  if (S && S._slimPhotos && (!SYNC_ON || !SYNC_READY)) {
+    /* keep _slimPhotos flag until cloud pull restores photos */
+  }
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(S));
     if (typeof syncAfterSave === 'function') syncAfterSave(silent === true);
@@ -4365,7 +4369,7 @@ function handleGirlPhoto(file, gid) {
       /* 560px on the long side stays crisp in the full-screen photo popup on an
          iPad while keeping each photo around 40–55KB: the browser only gives
          localStorage about 5MB, which has to hold photos of 70–90+ girls */
-      const max = 560;
+      const max = 480;
       let w = img.width, h = img.height;
       const scale = Math.min(1, max / Math.max(w, h));
       w = Math.max(1, Math.round(w * scale));
@@ -4376,9 +4380,9 @@ function handleGirlPhoto(file, gid) {
       cx.fillStyle = '#14161c';
       cx.fillRect(0, 0, w, h);
       cx.drawImage(img, 0, 0, w, h);
-      let q = 0.76;
+      let q = 0.72;
       let data = cv.toDataURL('image/jpeg', q);
-      while (data.length > 55000 && q > 0.42) {
+      while (data.length > 42000 && q > 0.38) {
         q -= 0.06;
         data = cv.toDataURL('image/jpeg', q);
       }
@@ -4614,6 +4618,7 @@ function syncSaveLocal() {
        the cloud row still holds them and the next pull brings them back */
     try {
       var slim = JSON.parse(JSON.stringify(S));
+      slim._slimPhotos = true;
       (slim.girls || []).forEach(function (g) { if (g.photo) g.photo = null; });
       (slim.sections || []).forEach(function (s) { if (s.photo) s.photo = null; });
       localStorage.setItem(STORE_KEY, JSON.stringify(slim));
@@ -4657,13 +4662,14 @@ function setSyncState(st) {
 
 /* ------------------------------------------------------- applying remote */
 function syncAdopt(data) {
-  if (syncDirty || syncPushing) return false; /* local change waiting to push; do not overwrite */
+  if ((syncDirty || syncPushing) && !(S && S._slimPhotos)) return false; /* local change waiting to push; do not overwrite */
   if (!data || typeof data !== 'object') return false;
   if (!Array.isArray(data.sections) || !Array.isArray(data.girls) || !Array.isArray(data.items)) return false;
   var stamp = String(data.stamp || '');
-  if (stamp && syncRecent.indexOf(stamp) >= 0) return false;   /* our echo / duplicate */
+  if (stamp && syncRecent.indexOf(stamp) >= 0 && !(S && S._slimPhotos)) return false;   /* our echo / duplicate */
   var lang = S.lang;
   var next = deepMerge(seedData(), data);
+  delete next._slimPhotos;
   next.lang = (lang && T[lang]) ? lang : next.lang;
   if (!Array.isArray(next.orders)) next.orders = [];
   if (!next.seq) next.seq = next.orders.length + 1;
@@ -4712,6 +4718,28 @@ function syncAfterSave(silent) {
 
 function syncFlush(force) {
   if (!SYNC_ON || !SYNC_READY || syncPushing) return;
+  if (S && S._slimPhotos) {
+    /* Never overwrite cloud photos with a slimmed local cache: restore cloud photos first */
+    syncPushing = true;
+    fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        syncPushing = false;
+        var d = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
+        if (d && typeof d === 'object') {
+          var gMap = {};
+          (d.girls || []).forEach(function (g) { if (g && g.id && g.photo) gMap[g.id] = g.photo; });
+          (S.girls || []).forEach(function (g) { if (!g.photo && gMap[g.id]) g.photo = gMap[g.id]; });
+          var sMap = {};
+          (d.sections || []).forEach(function (s) { if (s && s.id && s.photo) sMap[s.id] = s.photo; });
+          (S.sections || []).forEach(function (s) { if (!s.photo && sMap[s.id]) s.photo = sMap[s.id]; });
+        }
+        delete S._slimPhotos;
+        syncFlush(true);
+      })
+      .catch(function () { syncPushing = false; });
+    return;
+  }
   var json = syncJson();
   if (!force && json && json === syncSkipped) { syncDirty = false; return; }
   S.stamp = syncNewStamp();
