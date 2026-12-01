@@ -471,6 +471,39 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   background:var(--card2);font-size:11.5px;font-weight:700;color:var(--muted);
 }
 .pay-fill:hover{border-color:var(--gold-line);color:var(--gold2)}
+/* the coupon's button adds 100฿ a tap instead of filling the bill */
+.pay-fill-add{
+  color:var(--gold2);border-color:var(--gold-line);background:var(--gold-soft);
+  font-variant-numeric:tabular-nums;letter-spacing:-.2px;
+}
+.pay-fill-add:hover{background:rgba(220,185,121,.2);border-color:var(--gold)}
+.pay-fill-add:active{transform:translateY(1px)}
+/* the bank-transfer title opens the shop's account / QR photo */
+.pay-head-btn{
+  width:100%;padding:0;text-align:left;cursor:pointer;border-radius:8px;
+  -webkit-tap-highlight-color:transparent;
+}
+.pay-head-btn .pay-label{text-align:left;line-height:1.25}
+.pay-head-btn:hover .pay-label{color:var(--gold2)}
+.pay-head-btn:hover .pay-shot{border-color:var(--gold-line);color:var(--gold2)}
+.pay-shot{
+  flex:0 0 auto;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;
+  font-size:11px;line-height:1;color:var(--muted);background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.18);transition:border-color .15s,color .15s;opacity:.9;
+}
+.pay-shot.has{opacity:1;color:var(--gold2);border-color:var(--gold-line);background:var(--gold-soft)}
+/* the calculator card in the free cell beside 쿠폰 */
+.pay-calc{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:104px;padding:12px;border:1px dashed var(--line2);border-radius:14px;
+  background:linear-gradient(170deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+  transition:border-color .15s,background .15s;
+}
+.pay-calc:hover{border-color:var(--gold-line);background:var(--gold-soft)}
+.pay-calc:active{transform:translateY(1px)}
+.pay-calc-ic{font-size:26px;line-height:1}
+.pay-calc-label{font-size:13.5px;font-weight:700}
+.pay-calc-sub{font-size:10.5px;color:var(--muted2);letter-spacing:1.5px}
 .remain-box{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   margin-top:12px;padding:12px 14px;border-radius:13px;border:1px solid var(--line);
@@ -1034,6 +1067,63 @@ body.girl-lb-open{overflow:hidden}
   .lb-v{font-size:13px}
 }
 
+/* --------------------------------------------- bank account / QR photo popup */
+.modal.bank-modal{width:min(720px,100%)}
+.bank-photo-wrap{
+  display:flex;align-items:center;justify-content:center;padding:8px;
+  border-radius:14px;border:1px solid var(--gold-line);background:#0e1015;
+}
+.bank-photo-img{
+  display:block;max-width:100%;max-height:64vh;width:auto;height:auto;
+  border-radius:10px;object-fit:contain;background:#0e1015;
+}
+.bank-photo-empty{display:flex;flex-direction:column;align-items:center;gap:7px;padding:24px 12px 18px;text-align:center}
+.bpe-ic{font-size:40px;line-height:1;opacity:.85}
+.bpe-title{font-size:15px;font-weight:700}
+.bpe-hint{font-size:12.5px;color:var(--muted);max-width:350px;line-height:1.5;margin-bottom:6px}
+.bank-modal .modal-foot .bank-del{margin-right:auto}
+@media(max-width:720px){
+  .bank-photo-img{max-height:52vh}
+}
+
+/* ------------------------------------------------------- counter calculator */
+.modal.calc-modal{width:min(400px,100%)}
+.calc-body{padding:14px}
+.calc-screen{
+  border:1px solid var(--line2);border-radius:14px;background:#0d0f14;
+  padding:11px 14px;margin-bottom:12px;text-align:right;
+}
+.calc-expr{
+  min-height:18px;font-size:12.5px;color:var(--muted);line-height:1.4;
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.calc-out{
+  font-size:34px;font-weight:800;letter-spacing:-.6px;line-height:1.2;
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.calc-out.err{font-size:14.5px;line-height:1.4;color:var(--red);font-weight:700;white-space:normal}
+.calc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.calc-key{
+  min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+  display:grid;place-items:center;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;
+  transition:background .12s,border-color .12s;
+}
+.calc-key:hover{border-color:var(--line2);background:var(--card2)}
+.calc-key:active{transform:translateY(1px);background:var(--card3)}
+.calc-fn{background:var(--card2);color:var(--gold2);font-size:16.5px}
+.calc-clear{color:var(--rose)}
+.calc-op{color:var(--gold2);font-size:21px}
+.calc-eq{background:linear-gradient(160deg,#e9d2a3,#dcb979);color:#1b1508;border-color:transparent;font-size:22px}
+@media(max-width:720px){
+  .pay-grid .pay-calc{grid-column:1/-1;min-height:74px;flex-direction:row;gap:10px;padding:12px}
+  .pay-calc-sub{display:none}
+}
+@media(max-width:420px){
+  .calc-key{min-height:47px;font-size:17px}
+  .calc-op{font-size:19px}
+  .calc-out{font-size:28px}
+}
+
 </style>
 </head>
 <body>
@@ -1216,6 +1306,16 @@ const T = {
     'pay.remaining': '남은 금액', 'pay.full': '전액', 'pay.paid': '완납',
     'pay.change': '거스름돈', 'pay.confirm': '주문 확정', 'pay.summary': '주문 내역',
     'pay.needFull': '남은 금액이 있습니다. 결제 금액을 확인해 주세요.',
+    'pay.calc': '계산기', 'pay.calcOpen': '계산기 열기', 'pay.add100': '쿠폰에 100바트씩 추가',
+    'bank.photo': '계좌 사진', 'bank.open': '계좌·QR 사진 보기',
+    'bank.noPhoto': '아직 등록된 사진이 없습니다.',
+    'bank.noPhotoHint': '계좌번호나 QR 사진을 등록해 두면 입금 확인할 때 바로 볼 수 있습니다.',
+    'bank.add': '사진 등록', 'bank.change': '사진 변경', 'bank.del': '삭제',
+    'bank.uploading': '사진 업로드 중...', 'bank.added': '사진을 저장했습니다.',
+    'bank.deleted': '사진을 삭제했습니다.', 'bank.onlyImages': '이미지 파일만 등록할 수 있습니다.',
+    'bank.readFail': '사진을 읽을 수 없습니다.',
+    'bank.delTitle': '사진 삭제', 'bank.delMsg': '등록된 계좌·QR 사진을 삭제할까요?',
+    'calc.err': '0으로 나눌 수 없습니다',
     'done.title': '주문이 접수되었습니다', 'done.sub': '타이머가 시작되었습니다. 즐거운 시간 되세요.',
     'done.orderNo': '주문번호', 'done.start': '시작', 'done.end': '종료 예정',
     'done.new': '새 주문', 'done.orders': '주문 목록', 'done.remaining': '남은 시간',
@@ -1292,6 +1392,16 @@ const T = {
     'pay.remaining': 'Remaining', 'pay.full': 'Full', 'pay.paid': 'Paid in full',
     'pay.change': 'Change', 'pay.confirm': 'Confirm Order', 'pay.summary': 'Order Summary',
     'pay.needFull': 'There is an outstanding balance. Please check the amounts.',
+    'pay.calc': 'Calculator', 'pay.calcOpen': 'Open calculator', 'pay.add100': 'Add 100 baht to the coupon',
+    'bank.photo': 'Account photo', 'bank.open': 'View account / QR photo',
+    'bank.noPhoto': 'No photo saved yet.',
+    'bank.noPhotoHint': 'Save the account number or QR photo here so a transfer can be checked at a glance.',
+    'bank.add': 'Add photo', 'bank.change': 'Change photo', 'bank.del': 'Delete',
+    'bank.uploading': 'Uploading photo...', 'bank.added': 'Photo saved.',
+    'bank.deleted': 'Photo deleted.', 'bank.onlyImages': 'Only image files can be uploaded.',
+    'bank.readFail': 'Could not read that photo.',
+    'bank.delTitle': 'Delete photo', 'bank.delMsg': 'Delete the saved account / QR photo?',
+    'calc.err': 'Cannot divide by zero',
     'done.title': 'Order Confirmed', 'done.sub': 'Your timer has started. Enjoy your time.',
     'done.orderNo': 'Order No.', 'done.start': 'Start', 'done.end': 'Ends at',
     'done.new': 'New Order', 'done.orders': 'Orders', 'done.remaining': 'Remaining',
@@ -1368,6 +1478,16 @@ const T = {
     'pay.remaining': '残額', 'pay.full': '全額', 'pay.paid': '完納',
     'pay.change': 'おつり', 'pay.confirm': '注文確定', 'pay.summary': 'ご注文内容',
     'pay.needFull': '残額があります。金額をご確認ください。',
+    'pay.calc': '電卓', 'pay.calcOpen': '電卓を開く', 'pay.add100': 'クーポンに100バーツずつ追加',
+    'bank.photo': '口座写真', 'bank.open': '口座・QR写真を見る',
+    'bank.noPhoto': 'まだ写真が登録されていません。',
+    'bank.noPhotoHint': '口座番号やQR写真を登録しておくと、入金確認のときにすぐ見られます。',
+    'bank.add': '写真を登録', 'bank.change': '写真を変更', 'bank.del': '削除',
+    'bank.uploading': '写真をアップロード中...', 'bank.added': '写真を保存しました。',
+    'bank.deleted': '写真を削除しました。', 'bank.onlyImages': '画像ファイルのみ登録できます。',
+    'bank.readFail': '写真を読み込めませんでした。',
+    'bank.delTitle': '写真を削除', 'bank.delMsg': '登録した口座・QR写真を削除しますか？',
+    'calc.err': '0で割ることはできません',
     'done.title': 'ご注文を承りました', 'done.sub': 'タイマーが開始しました。ごゆっくりお過ごしください。',
     'done.orderNo': '注文番号', 'done.start': '開始', 'done.end': '終了予定',
     'done.new': '新しい注文', 'done.orders': '注文一覧', 'done.remaining': '残り時間',
@@ -1444,6 +1564,16 @@ const T = {
     'pay.remaining': '剩余金额', 'pay.full': '全额', 'pay.paid': '已付清',
     'pay.change': '找零', 'pay.confirm': '确认订单', 'pay.summary': '订单内容',
     'pay.needFull': '还有未付金额，请检查支付金额。',
+    'pay.calc': '计算器', 'pay.calcOpen': '打开计算器', 'pay.add100': '优惠券每次加100泰铢',
+    'bank.photo': '账户照片', 'bank.open': '查看账户·二维码照片',
+    'bank.noPhoto': '还没有保存照片。',
+    'bank.noPhotoHint': '保存账号或二维码照片后，确认转账时可直接查看。',
+    'bank.add': '添加照片', 'bank.change': '更换照片', 'bank.del': '删除',
+    'bank.uploading': '正在上传照片...', 'bank.added': '照片已保存。',
+    'bank.deleted': '照片已删除。', 'bank.onlyImages': '只能上传图片文件。',
+    'bank.readFail': '无法读取照片。',
+    'bank.delTitle': '删除照片', 'bank.delMsg': '要删除已保存的账户·二维码照片吗？',
+    'calc.err': '不能除以零',
     'done.title': '订单已确认', 'done.sub': '计时已开始，祝您愉快。',
     'done.orderNo': '订单号', 'done.start': '开始', 'done.end': '预计结束',
     'done.new': '新订单', 'done.orders': '订单列表', 'done.remaining': '剩余时间',
@@ -1619,7 +1749,7 @@ function seedData() {
    Cube (2nd shop) prints its own menu. This is reproduced line for line from
    the four posters the shop sent on 2026-12-01 (ko / en / ja / zh); the
    DonQuixote seed above is kept untouched for the other shops. */
-const CUBE_MENU_VER = 'cube-v1';
+const CUBE_MENU_VER = 'cube-v2';
 function cubeSeedData() {
   const L = (ko, en, ja, zh) => ({ ko: ko, en: en, ja: ja, zh: zh });
   const now = Date.now();
@@ -1771,6 +1901,7 @@ function cubeSeedData() {
       { id: 'opt_stocking', name: L('스타킹', 'Stockings', 'ストッキング', '丝袜'), price: 300, addon: false },
       { id: 'opt_anal', name: L('Anal', 'Anal', 'アナル', '后入'), price: 1000, addon: false },
       { id: 'opt_couple', name: L('Couple', 'Couple', 'カップル', '情侣'), price: 1000, addon: false },
+      { id: 'cosplay', name: L('코스프레', 'Cosplay', 'コスプレ', '角色扮演'), price: 500, addon: false },
       { id: 'opt_2nuru', name: L('2대1 누루 튜브매트', '2vs1 Nuru Mat', '2:1 ヌルジェルマット', '双飞气垫床nuru按摩'), price: 1000, addon: true }
     ],
     girls: [
@@ -1791,8 +1922,8 @@ function cubeSeedData() {
    DNA (3rd shop) prints its own two-page menu. Reproduced line for line from
    the four posters the shop sent on 2026-12-01 (ko / en / ja / zh): standard
    room, the two Chinese-style nuru mats, VIP jacuzzi, VVIP jacuzzi fantasy and
-   the two 2:1 rooms. No cosplay option on this menu. */
-const DNA_MENU_VER = 'dna-v1';
+   the two 2:1 rooms, plus the same 코스프레 500฿ option the DonQuixote menu has. */
+const DNA_MENU_VER = 'dna-v2';
 function dnaSeedData() {
   const L = (ko, en, ja, zh) => ({ ko: ko, en: en, ja: ja, zh: zh });
   const now = Date.now();
@@ -1942,6 +2073,7 @@ function dnaSeedData() {
       { id: 'opt_stocking', name: L('스타킹', 'Stocking', 'ストッキング', '丝袜'), price: 300, addon: false },
       { id: 'opt_anal', name: L('애널', 'Anal', 'アナル', '肛交'), price: 1000, addon: false },
       { id: 'opt_couple', name: L('커플', 'Couples', 'カップル', '情侣'), price: 1000, addon: false },
+      { id: 'cosplay', name: L('코스프레', 'Cosplay', 'コスプレ', '角色扮演'), price: 500, addon: false },
       { id: 'opt_2nuru', name: L('2대 1 누루 튜브매트', '2:1 Nuru Mat', '2台1ヌールチューブマット', '2合1 Nuru 管垫'), price: 1000, addon: true }
     ],
     girls: [
@@ -1972,12 +2104,25 @@ function migrateShopMenu(st) {
   const swap = SHOP_MENU_SWAP[CURRENT_SHOP.id];
   if (!swap) return false;
   if (st.menuVer === swap.ver) return false;
+  /* a shop that is already trading keeps the menu it opened with */
+  if (Array.isArray(st.orders) && st.orders.length) return false;
   const ids = (st.items || []).map(function (i) { return i.id; });
   if (swap.marks.every(function (m) { return ids.indexOf(m) >= 0; })) {
-    st.menuVer = swap.ver;   /* this state already carries the shop's own menu */
-    return false;
+    /* this state already carries the shop's own menu, only an older version of
+       it: add what the newer version brought (코스프레 500฿) and leave every
+       room, price edit, girl and photo exactly as it is */
+    let added = false;
+    if (!Array.isArray(st.options)) st.options = [];
+    const have = {};
+    st.options.forEach(function (o) { if (o && o.id) have[o.id] = true; });
+    swap.seed().options.forEach(function (o) {
+      if (have[o.id]) return;
+      st.options.push(JSON.parse(JSON.stringify(o)));
+      added = true;
+    });
+    st.menuVer = swap.ver;
+    return added;
   }
-  if (Array.isArray(st.orders) && st.orders.length) return false;
   const seed = swap.seed();
   const keepPhoto = {};
   (st.sections || []).forEach(function (s) {
@@ -2307,6 +2452,21 @@ function getGirl(id) {
 function getOrder(id) {
   for (let i = 0; i < S.orders.length; i++) if (S.orders[i].id === id) return S.orders[i];
   return null;
+}
+/* The shop's bank account / QR photo kept for `태국은행 입금` (bank) and
+   `한국은행 입금` (kbank). The picture is a Storage URL like every girl photo;
+   a state saved before this feature simply has no bankPhotos yet. */
+const BANK_KINDS = ['bank', 'kbank'];
+function bankPhotoUrl(kind) {
+  const b = S && S.bankPhotos;
+  const v = (b && typeof b === 'object') ? b[kind] : '';
+  return (typeof v === 'string' && v) ? v : '';
+}
+function setBankPhotoUrl(kind, url) {
+  if (BANK_KINDS.indexOf(kind) < 0) return;
+  if (!S.bankPhotos || typeof S.bankPhotos !== 'object') S.bankPhotos = {};
+  if (url) S.bankPhotos[kind] = url;
+  else delete S.bankPhotos[kind];
 }
 function girlIndex(gid) {
   for (let i = 0; i < S.girls.length; i++) if (S.girls[i].id === gid) return i;
@@ -3714,15 +3874,37 @@ function buildPay() {
   ];
   const grid = '<div class="pay-grid">' + methods.map(function (m) {
     const val = D.payments[m.id];
+    const isBank = m.id === 'bank' || m.id === 'kbank';
+    /* the two bank transfers carry the shop's account / QR photo: their title
+       is the button that opens it, with a small 📷 marker so it reads as one */
+    const head = isBank
+      ? '<button type="button" class="pay-method-head pay-head-btn" data-action="bank-photo" data-bank="' + m.id + '"'
+        + ' title="' + esc(t('bank.open')) + '">'
+        + '<span class="pay-icon">' + m.icon + '</span>'
+        + '<span class="pay-label">' + esc(t(m.label)) + '</span>'
+        + '<span class="pay-shot' + (bankPhotoUrl(m.id) ? ' has' : '') + '" aria-hidden="true">📷</span>'
+        + '</button>'
+      : '<div class="pay-method-head"><span class="pay-icon">' + m.icon + '</span>'
+        + '<span class="pay-label">' + esc(t(m.label)) + '</span></div>';
+    /* every other method fills the whole bill; the coupon adds 100฿ a tap */
+    const fillBtn = m.id === 'coupon'
+      ? '<button class="pay-fill pay-fill-add" data-fill="coupon" data-add="100" title="' + esc(t('pay.add100')) + '">+100฿</button>'
+      : '<button class="pay-fill" data-fill="' + m.id + '">' + esc(t('pay.full')) + '</button>';
     return '<div class="pay-method' + (numOr(val) ? ' on' : '') + (m.id === 'coupon' ? ' pay-coupon' : '') + (m.id === 'bank' ? ' pay-bank' : '') + (m.id === 'kbank' ? ' pay-kbank' : '') + '" data-paybox="' + m.id + '">'
-      + '<div class="pay-method-head"><span class="pay-icon">' + m.icon + '</span>'
-      + '<span class="pay-label">' + esc(t(m.label)) + '</span></div>'
+      + head
       + '<div class="pay-input-row">'
       + '<input class="pay-input" id="pay_' + m.id + '" data-pay="' + m.id + '" inputmode="numeric" autocomplete="off"'
       + ' aria-label="' + esc(t(m.label)) + '" placeholder="0" value="' + esc(val === '' || val === undefined ? '' : val) + '">'
-      + '<button class="pay-fill" data-fill="' + m.id + '">' + esc(t('pay.full')) + '</button>'
+      + fillBtn
       + '</div></div>';
-  }).join('') + '</div>';
+  }).join('')
+    /* the free cell beside 쿠폰: the counter calculator */
+    + '<button type="button" class="pay-calc" data-action="calc-open" title="' + esc(t('pay.calcOpen')) + '">'
+    + '<span class="pay-calc-ic" aria-hidden="true">🧮</span>'
+    + '<span class="pay-calc-label">' + esc(t('pay.calc')) + '</span>'
+    + '<span class="pay-calc-sub" aria-hidden="true">＋ － × ÷</span>'
+    + '</button>'
+    + '</div>';
 
   let html = stepperHTML('pay') + '<div class="view" style="padding:0"><section class="step-body">'
     + '<div class="step-head"><h1 class="step-title">' + esc(t('pay.title')) + '</h1>'
@@ -3765,6 +3947,206 @@ function updatePayState() {
   const btn = document.getElementById('cartConfirm');
   if (btn) btn.disabled = remain > 0 || !cartComplete();
   if (typeof updatePayMain === 'function') updatePayMain();
+}
+
+/* ------------------------------------------------- bank account photo popup
+   Tapping `태국은행 입금` / `한국은행 입금` opens the account or QR photo this
+   shop saved, and it can be added, changed or removed right there. */
+function bankPhotoModalHTML(kind) {
+  const url = bankPhotoUrl(kind);
+  const label = t(kind === 'kbank' ? 'pay.kbank' : 'pay.bank');
+  const icon = kind === 'kbank' ? '🏧' : '🏦';
+  const body = url
+    ? '<div class="bank-photo-wrap"><img class="bank-photo-img" id="bankPhotoImg" src="' + esc(url) + '" alt="' + esc(label) + '"></div>'
+    : '<div class="bank-photo-empty"><div class="bpe-ic" aria-hidden="true">📷</div>'
+      + '<div class="bpe-title">' + esc(t('bank.noPhoto')) + '</div>'
+      + '<p class="bpe-hint">' + esc(t('bank.noPhotoHint')) + '</p>'
+      + '<button class="btn btn-primary btn-lg" data-action="bank-photo-pick" data-bank="' + kind + '">📷 '
+      + esc(t('bank.add')) + '</button></div>';
+  const foot = url
+    ? '<div class="modal-foot">'
+      + '<button class="btn btn-danger bank-del" data-action="bank-photo-clear" data-bank="' + kind + '">🗑️ '
+      + esc(t('bank.del')) + '</button>'
+      + '<button class="btn btn-primary" data-action="bank-photo-pick" data-bank="' + kind + '">📷 '
+      + esc(t('bank.change')) + '</button></div>'
+    : '';
+  return '<div class="modal-head"><div class="modal-title">' + icon + ' '
+    + '<span class="bank-modal-name">' + esc(label) + '</span>'
+    + '<span class="sub">' + esc(t('bank.photo')) + '</span></div>'
+    + '<button class="modal-close" data-action="close-modal" aria-label="close">✕</button></div>'
+    + '<div class="modal-body">'
+    + '<input type="file" id="bankFile" data-bank="' + kind + '" accept="image/*" hidden>'
+    + body + '</div>' + foot;
+}
+
+function openBankPhoto(kind) {
+  if (BANK_KINDS.indexOf(kind) < 0) return;
+  openModal(bankPhotoModalHTML(kind), 'bank-modal');
+}
+
+/* reopen the same popup on the new picture after an upload or a delete */
+function refreshBankPhoto(kind) {
+  if (modalOpen() && document.querySelector('.modal.bank-modal')) {
+    const body = document.querySelector('.modal.bank-modal');
+    if (body) body.innerHTML = bankPhotoModalHTML(kind);
+  }
+  renderView();
+}
+
+/* ------------------------------------------------------------ calculator */
+/* A plain four-rule counter calculator: the small line keeps the expression,
+   the big line the entry or result. Nothing is applied to the bill — it is
+   there to work out a price with the guest. */
+let CALC = { acc: null, num: '', op: '', expr: '', justEq: false, err: '' };
+
+function calcReset() {
+  CALC = { acc: null, num: '', op: '', expr: '', justEq: false, err: '' };
+}
+
+/* 1234567.5 -> 1,234,567.5 (keeps a trailing '.' while it is being typed) */
+function calcGroup(s) {
+  if (s === '' || s === null || s === undefined) return '0';
+  const str = String(s);
+  const neg = str.charAt(0) === '-';
+  const rest = neg ? str.slice(1) : str;
+  const dot = rest.indexOf('.');
+  let ip = dot >= 0 ? rest.slice(0, dot) : rest;
+  const fp = dot >= 0 ? rest.slice(dot) : '';
+  ip = ip.replace(/^0+(?=\d)/, '');
+  ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-' : '') + (ip || '0') + fp;
+}
+
+function calcFmtNum(n) {
+  if (!isFinite(n)) return '0';
+  const r = Math.round(Number(n) * 1e6) / 1e6;
+  return calcGroup(String(r));
+}
+
+function calcOperand() {
+  const v = parseFloat(CALC.num === '' ? '0' : CALC.num);
+  return isFinite(v) ? v : 0;
+}
+
+function calcApply(a, b, op) {
+  if (op === '+') return a + b;
+  if (op === '-') return a - b;
+  if (op === '×') return a * b;
+  if (op === '÷') return b === 0 ? NaN : a / b;
+  return b;
+}
+
+function calcKey(k) {
+  if (k === 'C') { calcReset(); return; }
+  if (k === 'back') {
+    if (CALC.err) { calcReset(); return; }
+    if (CALC.justEq) { CALC.num = ''; CALC.justEq = false; return; }
+    CALC.num = CALC.num.slice(0, -1);
+    return;
+  }
+  if (CALC.err && k !== 'C') calcReset();
+  if (k === '=') {
+    if (!CALC.op) { CALC.num = CALC.num; return; }
+    const b = CALC.num === '' ? numOr(CALC.acc, 0) : calcOperand();
+    const a = numOr(CALC.acc, 0);
+    const res = calcApply(a, b, CALC.op);
+    CALC.expr = calcFmtNum(a) + ' ' + CALC.op + ' ' + calcFmtNum(b) + ' =';
+    if (!isFinite(res) || isNaN(res)) {
+      CALC.err = t('calc.err');
+      CALC.num = '';
+      CALC.acc = null;
+      CALC.op = '';
+      return;
+    }
+    CALC.acc = res;
+    CALC.num = String(Math.round(res * 1e6) / 1e6);
+    CALC.op = '';
+    CALC.justEq = true;
+    return;
+  }
+  if (k === '+' || k === '-' || k === '×' || k === '÷') {
+    if (CALC.op && CALC.num !== '') {
+      const res = calcApply(numOr(CALC.acc, 0), calcOperand(), CALC.op);
+      if (!isFinite(res) || isNaN(res)) {
+        CALC.err = t('calc.err');
+        CALC.num = ''; CALC.acc = null; CALC.op = '';
+        return;
+      }
+      CALC.acc = res;
+      CALC.num = '';
+    } else if (CALC.num !== '') {
+      CALC.acc = calcOperand();
+      CALC.num = '';
+    } else if (CALC.acc === null) {
+      CALC.acc = 0;
+    }
+    CALC.op = k;
+    CALC.expr = calcFmtNum(CALC.acc) + ' ' + k;
+    CALC.justEq = false;
+    return;
+  }
+  if (k === '%') {
+    if (CALC.num === '') return;
+    CALC.num = String(Math.round((calcOperand() / 100) * 1e6) / 1e6);
+    return;
+  }
+  if (k === '.') {
+    if (CALC.justEq) { CALC.num = '0'; CALC.justEq = false; }
+    if (CALC.num.indexOf('.') >= 0) return;
+    CALC.num = (CALC.num === '' ? '0' : CALC.num) + '.';
+    return;
+  }
+  /* digits and 00 */
+  if (CALC.justEq) { CALC.num = ''; CALC.expr = ''; CALC.acc = null; CALC.op = ''; CALC.justEq = false; }
+  if (CALC.num.length >= 12) return;
+  if (CALC.num === '0') CALC.num = '';
+  CALC.num += k;
+}
+
+function calcScreen() {
+  const expr = CALC.expr || '';
+  const out = CALC.err
+    ? CALC.err
+    : (CALC.num !== '' ? calcGroup(CALC.num) : (CALC.acc === null ? '0' : calcFmtNum(CALC.acc)));
+  const ex = document.getElementById('calcExpr');
+  const ov = document.getElementById('calcOut');
+  if (ex) ex.textContent = expr;
+  if (ov) {
+    ov.textContent = out;
+    ov.className = 'calc-out' + (CALC.err ? ' err' : '');
+  }
+}
+
+function calcModalHTML() {
+  const keys = [
+    ['C', 'C'], ['back', '⌫'], ['%', '%'], ['÷', '÷'],
+    ['7', '7'], ['8', '8'], ['9', '9'], ['×', '×'],
+    ['4', '4'], ['5', '5'], ['6', '6'], ['-', '−'],
+    ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+'],
+    ['0', '0'], ['00', '00'], ['.', '.'], ['=', '=']
+  ];
+  const cls = function (k) {
+    if (k === 'C') return ' calc-fn calc-clear';
+    if (k === 'back' || k === '%') return ' calc-fn';
+    if (k === '+' || k === '-' || k === '×' || k === '÷') return ' calc-op';
+    if (k === '=') return ' calc-eq';
+    return '';
+  };
+  return '<div class="modal-head"><div class="modal-title">🧮 ' + esc(t('pay.calc')) + '</div>'
+    + '<button class="modal-close" data-action="close-modal" aria-label="close">✕</button></div>'
+    + '<div class="modal-body calc-body">'
+    + '<div class="calc-screen"><div class="calc-expr" id="calcExpr"></div>'
+    + '<div class="calc-out" id="calcOut">0</div></div>'
+    + '<div class="calc-grid">'
+    + keys.map(function (kk) {
+      return '<button type="button" class="calc-key' + cls(kk[0]) + '" data-action="calc-key" data-k="' + esc(kk[0]) + '">' + esc(kk[1]) + '</button>';
+    }).join('')
+    + '</div></div>';
+}
+
+function openCalculator() {
+  openModal(calcModalHTML(), 'calc-modal');
+  calcScreen();
 }
 
 /* ---------------------------------------------------------------- done */
@@ -5113,6 +5495,62 @@ function handleGirlPhoto(file, gid) {
   reader.readAsDataURL(file);
 }
 
+/* The shop's account / QR photo for a bank-transfer method. Compressed and
+   stored the same way as a girl's photo: 1440px JPEG uploaded to the public
+   `photos` bucket as `shop{row}_{bank|kbank}_{ts}.jpg`, only the URL kept in
+   the state so every device shows the same picture. */
+function handleBankPhoto(file, kind) {
+  if (BANK_KINDS.indexOf(kind) < 0) return;
+  if (!file) return;
+  if (file.type && !/^image\//.test(file.type)) { toast(t('bank.onlyImages'), 'err'); return; }
+  const reader = new FileReader();
+  reader.onload = function () {
+    const img = new Image();
+    img.onload = function () {
+      const max = 1440;
+      let w = img.width, h = img.height;
+      const scale = Math.min(1, max / Math.max(w, h));
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#ffffff';
+      cx.fillRect(0, 0, w, h);
+      cx.drawImage(img, 0, 0, w, h);
+      let q = 0.90;
+      let data = cv.toDataURL('image/jpeg', q);
+      while (data.length > 360000 && q > 0.72) {
+        q -= 0.04;
+        data = cv.toDataURL('image/jpeg', q);
+      }
+      const finishPhoto = function (val) {
+        const prev = bankPhotoUrl(kind);
+        setBankPhotoUrl(kind, val);
+        if (!save()) {
+          setBankPhotoUrl(kind, prev || null);
+          refreshBankPhoto(kind);
+          return;
+        }
+        toast(t('bank.added'), 'ok');
+        refreshBankPhoto(kind);
+      };
+      if (typeof SYNC_ON !== 'undefined' && SYNC_ON && typeof syncUploadPhoto === 'function') {
+        const row = (typeof SYNC_ROW !== 'undefined') ? SYNC_ROW : 1;
+        const fname = 'shop' + row + '_' + kind + '_' + Date.now() + '.jpg';
+        toast(t('bank.uploading'));
+        syncUploadPhoto(fname, data).then(finishPhoto).catch(function () { finishPhoto(data); });
+      } else {
+        finishPhoto(data);
+      }
+    };
+    img.onerror = function () { toast(t('bank.readFail'), 'err'); };
+    img.src = reader.result;
+  };
+  reader.onerror = function () { toast(t('bank.readFail'), 'err'); };
+  reader.readAsDataURL(file);
+}
+
 /* ------------------------------------------------------------- backup I/O */
 function exportJSON() {
   const payload = {
@@ -5374,6 +5812,8 @@ function syncPayload() {
     seq: S.seq,
     checkSeq: S.checkSeq,
     shiftStartAt: numOr(S.shiftStartAt, 0),
+    /* the shop's bank account / QR photos — Storage URLs, never image data */
+    bankPhotos: (S.bankPhotos && typeof S.bankPhotos === 'object') ? S.bankPhotos : {},
     updatedAt: S.updatedAt || 0,
     stamp: S.stamp || '',
     clientId: CLIENT_ID
@@ -6098,10 +6538,18 @@ function onClick(e) {
     return;
   }
 
-  /* payment quick fill */
+  /* payment quick fill — `전액` fills the rest, a `+100฿` button adds 100 */
   const fill = tgt.closest ? tgt.closest('[data-fill]') : null;
   if (fill) {
     const m = fill.getAttribute('data-fill');
+    const add = numOr(fill.getAttribute('data-add'), 0);
+    if (add > 0) {
+      D.payments[m] = String(Math.max(0, numOr(D.payments[m]) + add));
+      const inpAdd = document.getElementById('pay_' + m);
+      if (inpAdd) inpAdd.value = D.payments[m];
+      updatePayState();
+      return;
+    }
     const total = draftTotal();
     let other = 0;
     PAY_METHODS.forEach(function (k) { if (k !== m) other += numOr(D.payments[k]); });
@@ -6224,6 +6672,29 @@ function onClick(e) {
       break;
     }
     case 'reset-draft': D = newDraft(); VIEW = 'menu'; renderView(); window.scrollTo(0, 0); break;
+    case 'bank-photo': openBankPhoto(act.getAttribute('data-bank')); break;
+    case 'bank-photo-pick': {
+      const bf = document.getElementById('bankFile');
+      if (bf) bf.click();
+      break;
+    }
+    case 'bank-photo-clear': {
+      const kind = act.getAttribute('data-bank');
+      if (BANK_KINDS.indexOf(kind) < 0) break;
+      confirmBox({
+        title: t('bank.delTitle'), msg: t('bank.delMsg'),
+        ok: t('bank.del'), cancel: t('confirm.cancel'), danger: true
+      }).then(function (r) {
+        if (!r) return;
+        setBankPhotoUrl(kind, null);
+        save();
+        toast(t('bank.deleted'), 'ok');
+        refreshBankPhoto(kind);
+      });
+      break;
+    }
+    case 'calc-open': openCalculator(); break;
+    case 'calc-key': calcKey(act.getAttribute('data-k')); calcScreen(); break;
     case 'lb-close': closeGirlPhoto(); break;
     case 'lb-confirm': closeGirlPhoto(); break;
     case 'lb-toggle-away': {
@@ -6472,6 +6943,10 @@ function onChange(e) {
   if (el.id === 'roomFile') {
     const secId = el.getAttribute('data-sec');
     handleRoomPhoto(el.files && el.files[0], secId);
+    return;
+  }
+  if (el.id === 'bankFile') {
+    handleBankPhoto(el.files && el.files[0], el.getAttribute('data-bank'));
     return;
   }
   if (el.hasAttribute('data-opt')) {
