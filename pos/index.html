@@ -996,6 +996,17 @@ body.girl-lb-open{overflow:hidden}
 .pb-cell.pb-coupon{background:rgba(220,185,121,.07);border-color:var(--gold-line)}
 .pb-k{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .pb-v{font-size:13.5px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+/* customer country counters — sits between the stat cards and 決済수단별 */
+.lang-break{border:1px solid var(--line);border-radius:13px;background:var(--card);padding:9px 11px;margin-bottom:13px}
+.lb-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lb-cell{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:9px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);min-width:0;
+}
+.lb-k{display:flex;align-items:center;gap:4px;min-width:0;font-size:10px;color:var(--muted);font-weight:600;line-height:1.2}
+.lb-k img.flag-s{flex:0 0 auto}
+.lb-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-v{font-size:13.5px;font-weight:800;color:var(--txt);font-variant-numeric:tabular-nums;letter-spacing:-.2px;flex:0 0 auto}
 /* a coupon is a discount: its tile keeps the gold accent */
 .pay-method.pay-coupon .pay-icon{background:var(--gold-soft);border-color:var(--gold-line)}
 .pay-method.pay-bank .pay-icon{background:rgba(111,180,255,.12);border-color:rgba(111,180,255,.35)}
@@ -1012,6 +1023,9 @@ body.girl-lb-open{overflow:hidden}
   .sp-c,.sp-g{font-size:10px}
   .pb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pb-grid .pb-coupon{grid-column:1/-1}
+  .lb-cell{padding:6px 7px;gap:4px}
+  .lb-k{font-size:9.5px;gap:3px}
+  .lb-v{font-size:13px}
 }
 
 </style>
@@ -1173,7 +1187,8 @@ const T = {
     'done.new': '새 주문', 'done.orders': '주문 목록', 'done.remaining': '남은 시간',
     'done.hint': '주문 목록에서 시간 연장 · 아가씨 변경 · 조기 종료를 할 수 있습니다.',
     'orders.revenue': '오늘 마감 매출',
-    'orders.byMethod': '결제수단별', 'orders.noGirl': '아가씨 없음',
+    'orders.byMethod': '결제수단별', 'orders.byCountry': '국가별', 'orders.noGirl': '아가씨 없음',
+    'country.ko': '한국', 'country.en': '미국', 'country.zh': '중국', 'country.ja': '일본',
     'orders.title': '주문 목록 · 현황', 'orders.all': '전체', 'orders.active': '진행 중',
     'orders.closed': '완료', 'orders.empty': '주문이 없습니다.',
     'orders.edit': '수정', 'orders.early': '조기 종료', 'orders.complete': '마감 완료',
@@ -1248,7 +1263,8 @@ const T = {
     'done.new': 'New Order', 'done.orders': 'Orders', 'done.remaining': 'Remaining',
     'done.hint': 'Extend time, change the girl, or end early from Orders.',
     'orders.revenue': 'Closed today',
-    'orders.byMethod': 'By payment method', 'orders.noGirl': 'No girl',
+    'orders.byMethod': 'By payment method', 'orders.byCountry': 'By country', 'orders.noGirl': 'No girl',
+    'country.ko': 'Korea', 'country.en': 'USA', 'country.zh': 'China', 'country.ja': 'Japan',
     'orders.title': 'Orders · Status', 'orders.all': 'All', 'orders.active': 'Active',
     'orders.closed': 'Completed', 'orders.empty': 'No orders yet.',
     'orders.edit': 'Edit', 'orders.early': 'End Early', 'orders.complete': 'Complete',
@@ -1323,7 +1339,8 @@ const T = {
     'done.new': '新しい注文', 'done.orders': '注文一覧', 'done.remaining': '残り時間',
     'done.hint': '注文一覧から時間延長・女の子変更・早期終了ができます。',
     'orders.revenue': '本日締め売上',
-    'orders.byMethod': '支払い方法別', 'orders.noGirl': '女の子なし',
+    'orders.byMethod': '支払い方法別', 'orders.byCountry': '国別', 'orders.noGirl': '女の子なし',
+    'country.ko': '韓国', 'country.en': 'アメリカ', 'country.zh': '中国', 'country.ja': '日本',
     'orders.title': '注文一覧・状況', 'orders.all': 'すべて', 'orders.active': '進行中',
     'orders.closed': '完了', 'orders.empty': '注文はありません。',
     'orders.edit': '編集', 'orders.early': '早期終了', 'orders.complete': '完了',
@@ -1398,7 +1415,8 @@ const T = {
     'done.new': '新订单', 'done.orders': '订单列表', 'done.remaining': '剩余时间',
     'done.hint': '可在订单列表中延长时间、更换女孩或提前结束。',
     'orders.revenue': '今日已完成金额',
-    'orders.byMethod': '按支付方式', 'orders.noGirl': '无女孩',
+    'orders.byMethod': '按支付方式', 'orders.byCountry': '按国家', 'orders.noGirl': '无女孩',
+    'country.ko': '韩国', 'country.en': '美国', 'country.zh': '中国', 'country.ja': '日本',
     'orders.title': '订单列表 · 状态', 'orders.all': '全部', 'orders.active': '进行中',
     'orders.closed': '已完成', 'orders.empty': '暂无订单。',
     'orders.edit': '修改', 'orders.early': '提前结束', 'orders.complete': '完成',
@@ -3545,6 +3563,31 @@ function payByMethod() {
   return m;
 }
 
+/* ------------------------------------------------- customer country counters */
+/* Same set as the 완료/전체 chips (shiftAllOrders), so '🌙 영업 종료' clears the
+   country numbers along with them. Unknown codes are ignored. */
+const COUNTRY_CODES = ['ko', 'en', 'zh', 'ja'];
+
+function shiftByCountry() {
+  const m = {};
+  COUNTRY_CODES.forEach(function (c) { m[c] = 0; });
+  shiftAllOrders().forEach(function (o) {
+    if (m[o.lang] === undefined) return;
+    m[o.lang] += 1;
+  });
+  return m;
+}
+
+function countryBreakHTML() {
+  const m = shiftByCountry();
+  return '<div class="lang-break"><div class="pb-head">' + esc(t('orders.byCountry')) + '</div>'
+    + '<div class="lb-grid">' + COUNTRY_CODES.map(function (c) {
+      return '<div class="lb-cell" data-lb="' + c + '"><span class="lb-k">' + langFlag(c)
+        + '<span class="lb-name">' + esc(t('country.' + c)) + '</span></span>'
+        + '<span class="lb-v">' + m[c] + '</span></div>';
+    }).join('') + '</div></div>';
+}
+
 function payBreakdownHTML() {
   const m = payByMethod();
   const cols = [
@@ -3568,7 +3611,7 @@ function ordersStatsHTML() {
     + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.active')) + '</div><div style="font-size:20px;font-weight:800;color:var(--teal)">' + active.length + '</div></div>'
     + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.closed')) + '</div><div style="font-size:20px;font-weight:800">' + closedShift.length + '</div></div>'
     + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.revenue')) + '</div><div style="font-size:20px;font-weight:800;color:var(--gold2);font-variant-numeric:tabular-nums">' + money(revenue) + '</div></div>'
-    + '</div>' + payBreakdownHTML();
+    + '</div>' + countryBreakHTML() + payBreakdownHTML();
 }
 
 function renderOrdersBody() {
