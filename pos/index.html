@@ -1614,6 +1614,14 @@ const T = {
 
 /* ------------------------------------------------------------- seed data */
 function seedData() {
+  /* `_isSeed` marks starter data: the sync layer refuses to upload it over a
+     shop that already has orders and staff (see syncFlush / syncSeedGuard). */
+  const d = seedDoc();
+  d._isSeed = true;
+  return d;
+}
+
+function seedDoc() {
   if (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP && CURRENT_SHOP.id === 'cube') return cubeSeedData();
   if (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP && CURRENT_SHOP.id === 'dna') return dnaSeedData();
   const L = (ko, en, ja, zh) => ({ ko: ko, en: en, ja: ja, zh: zh });
@@ -2313,9 +2321,31 @@ function loadState() {
     if (!S.seq) S.seq = (S.orders.length + 1);
     migrateShiftFields();
     MENU_MIGRATED = (typeof migrateShopMenu === 'function') ? migrateShopMenu(S) : false;
+    /* an untouched starter state on this device must never be uploaded over a
+       shop that already has orders and staff on the server */
+    S._isSeed = isSeedShape(S);
   } catch (e) {
     S = seed;
   }
+}
+
+/* The six sample girls a fresh install starts with. A state that is still only
+   these, with no orders, is the starter data and may not overwrite a real row. */
+const SEED_GIRL_NAMES = ['Mina', 'Nana', 'Ploy', 'Fah', 'Aom', 'Jin'];
+function isSeedShape(d) {
+  if (!d || typeof d !== 'object') return false;
+  if (Array.isArray(d.orders) && d.orders.length > 0) return false;
+  const girls = Array.isArray(d.girls) ? d.girls : [];
+  if (girls.length !== SEED_GIRL_NAMES.length) return false;
+  for (let i = 0; i < girls.length; i++) {
+    const n = String((girls[i] || {}).name || '');
+    if (SEED_GIRL_NAMES.indexOf(n) < 0) return false;
+  }
+  return true;
+}
+/* the shop touched this state itself: it is no longer starter data */
+function markUserEdit() {
+  if (S && S._isSeed) S._isSeed = false;
 }
 
 /* older saved states have girls without check-in fields: keep them on duty */
@@ -5676,6 +5706,7 @@ function importJSONFile(file) {
     }).then(function (r) {
       if (!r) return;
       S = deepMerge(seedData(), d);
+      S._isSeed = false;            /* a restored file is the shop's own data */
       save();
       renderHeader();
       if (VIEW === 'done' && !getOrder(LAST_ORDER_ID)) VIEW = 'menu';
@@ -5833,6 +5864,7 @@ var CLIENT_ID = (function () {
 
 var SYNC_ON = true;          /* cloud sync allowed on this device */
 var SYNC_READY = false;      /* first successful pull finished */
+var SYNC_HAS_PULLED = false; /* this device holds the server state (adopted it, or the row was empty) */
 var SYNC_STATE = 'boot';     /* boot | ok | saving | offline | local */
 var SYNC_LAST_OK = 0;        /* ms of last successful push/pull */
 var SYNC_REALTIME = false;   /* Realtime channel subscribed */
@@ -6065,6 +6097,30 @@ function syncJson() {
   try { return JSON.stringify(syncPayload()); } catch (e) { return ''; }
 }
 
+/* Before a push, check that this device is not about to replace a shop that
+   already has orders or staff on the server with its own starter state.
+   true = the push must be abandoned and the server's row taken instead. */
+function syncSeedGuard() {
+  if (SYNC_HAS_PULLED && !isSeedShape(S)) return Promise.resolve(false);
+  return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
+    headers: syncHeaders(),
+    cache: 'no-store'
+  }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (rows) {
+    var d = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
+    if (!d || typeof d !== 'object') return false;      /* no row yet: this device may create it */
+    var ord = Array.isArray(d.orders) ? d.orders.length : 0;
+    var girls = Array.isArray(d.girls) ? d.girls.length : 0;
+    if (!(ord >= 1 || girls >= 7)) return false;        /* nothing there worth protecting */
+    return true;
+  }).catch(function () {
+    /* could not confirm: a device that never pulled the row must not write */
+    return !SYNC_HAS_PULLED;
+  });
+}
+
 function syncRemember(stamp) {
   if (!stamp) return;
   var i = syncRecent.indexOf(stamp);
@@ -6156,15 +6212,19 @@ function setSyncState(st) {
 }
 
 /* ------------------------------------------------------- applying remote */
-function syncAdopt(data) {
-  if ((syncDirty || syncPushing) && !(S && S._slimPhotos)) return false; /* local change waiting to push; do not overwrite */
+function syncAdopt(data, force) {
+  /* A local change waiting to push keeps the state, but starter data does not:
+     a fresh install must take whatever the shop already has on the server. */
+  var localContent = S ? (((S.orders || []).length > 0) || !isSeedShape(S)) : false;
+  if (!force && (syncDirty || syncPushing) && localContent && !(S && S._slimPhotos)) return false; /* local change waiting to push; do not overwrite */
   if (!data || typeof data !== 'object') return false;
   if (!Array.isArray(data.sections) || !Array.isArray(data.girls) || !Array.isArray(data.items)) return false;
   var stamp = String(data.stamp || '');
-  if (stamp && syncRecent.indexOf(stamp) >= 0 && !(S && S._slimPhotos)) return false;   /* our echo / duplicate */
+  if (!force && stamp && syncRecent.indexOf(stamp) >= 0 && !(S && S._slimPhotos)) return false;   /* our echo / duplicate */
   var lang = S.lang;
   var next = deepMerge(seedData(), data);
   delete next._slimPhotos;
+  next._isSeed = false;      /* the server state is the shop's own, never starter data */
   next.lang = (lang && T[lang]) ? lang : next.lang;
   if (!Array.isArray(next.orders)) next.orders = [];
   if (!next.seq) next.seq = next.orders.length + 1;
@@ -6185,6 +6245,8 @@ function syncAdopt(data) {
   var prevActiveCount = (S && Array.isArray(S.orders)) ? S.orders.filter(function (o) { return o.status === 'active'; }).length : 0;
   var nextActiveCount = next.orders.filter(function (o) { return o.status === 'active'; }).length;
   S = next;
+  SYNC_HAS_PULLED = true;
+  syncDirty = false;         /* whatever was pending is now the adopted state */
   SYNC_SERVER_STAMP = String(data.stamp || '');
   syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
   syncSkipped = menuMigrated ? '' : syncJson();
@@ -6235,6 +6297,11 @@ function syncAfterSave(silent) {
 
 function syncFlush(force) {
   if (!SYNC_ON || !SYNC_READY || syncPushing) return;
+  /* Untouched starter data is never pushed by an automatic save: the row may
+     belong to a shop that already has orders and staff. The one push it may
+     make is the explicit one that creates a row that does not exist yet
+     (handled by syncStart / syncSeedGuard). */
+  if (!force && S && S._isSeed) { syncDirty = false; setSyncState('ok'); return; }
   if (!syncAllowZeroPhotos && syncKnownPhotoCount > 0 && syncPhotoCount(S) === 0) {
     S._slimPhotos = true;
   }
@@ -6289,21 +6356,34 @@ function syncFlush(force) {
         toast(al('다른 기기에서 먼저 변경되어 최신 상태를 불러왔습니다.', 'Updated from another device first.'), 'ok');
       });
     }
-    return fetch(SYNC_ENDPOINT + '?on_conflict=id', {
-      method: 'POST',
-      headers: syncPostHeaders(),
-      body: JSON.stringify([{ id: SYNC_ROW, data: payload }])
-    }).then(function (r) {
+    return syncSeedGuard().then(function (protect) {
+      if (!protect) {
+        return fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+          method: 'POST',
+          headers: syncPostHeaders(),
+          body: JSON.stringify([{ id: SYNC_ROW, data: payload }])
+        }).then(function (r) {
+          syncPushing = false;
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          SYNC_SERVER_STAMP = S.stamp;
+          SYNC_HAS_PULLED = true;
+          syncSkipped = json;
+          syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
+          syncAllowZeroPhotos = false;
+          SYNC_LAST_OK = Date.now();
+          setSyncState('ok');
+          syncMaybeBackup();
+          if (syncDirty) syncSchedule(120);
+        });
+      }
+      /* The server already holds the shop: never overwrite it, take it instead */
       syncPushing = false;
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      SYNC_SERVER_STAMP = S.stamp;
-      syncSkipped = json;
-      syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
-      syncAllowZeroPhotos = false;
-      SYNC_LAST_OK = Date.now();
-      setSyncState('ok');
-      syncMaybeBackup();
-      if (syncDirty) syncSchedule(120);
+      syncDirty = false;
+      return syncPull(true).then(function () {
+        setSyncState('ok');
+        toast(al('서버에 이미 매장 데이터가 있어, 이 기기의 초기 데이터를 올리지 않고 불러왔습니다.',
+                 'The shop data was already on the server, so it was loaded instead of this device\'s starter data.'), 'ok');
+      });
     });
   }).catch(function () {
     syncPushing = false;
@@ -6318,7 +6398,7 @@ function syncFlush(force) {
 }
 
 /* ---------------------------------------------------------------- pulling */
-function syncPull() {
+function syncPull(force) {
   return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
     headers: syncHeaders(),
     cache: 'no-store'
@@ -6326,15 +6406,16 @@ function syncPull() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }).then(function (rows) {
-    if (!Array.isArray(rows) || !rows.length) return 'empty';
+    if (!Array.isArray(rows) || !rows.length) { SYNC_HAS_PULLED = true; return 'empty'; }
     var d = rows[0] ? rows[0].data : null;
-    if (!d || typeof d !== 'object' || !Array.isArray(d.sections)) return 'empty';
+    if (!d || typeof d !== 'object' || !Array.isArray(d.sections)) { SYNC_HAS_PULLED = true; return 'empty'; }
     SYNC_LAST_OK = Date.now();
     if (String(d.stamp || '') === String(S.stamp || '') && d.stamp && !(S && S._slimPhotos)) {
       SYNC_SERVER_STAMP = String(d.stamp || '');
+      SYNC_HAS_PULLED = true;
       return 'same';
     }
-    return syncAdopt(d) ? 'adopted' : 'same';
+    return syncAdopt(d, force) ? 'adopted' : 'same';
   });
 }
 
@@ -6486,6 +6567,7 @@ function syncRestoreFromBackup() {
         var lang = S.lang;
         var next = deepMerge(seedData(), d);
         delete next._slimPhotos;
+        next._isSeed = false;
         (next.girls || []).forEach(function (g) { if (!g.photo && gBak[g.id]) g.photo = gBak[g.id]; });
         (next.sections || []).forEach(function (s) { if (!s.photo && sBak[s.id]) s.photo = sBak[s.id]; });
         next.lang = (lang && T[lang]) ? lang : next.lang;
@@ -6591,6 +6673,7 @@ function createOrder() {
     });
   });
   S.orders = made.concat(S.orders);
+  if (typeof markUserEdit === 'function') markUserEdit();
   save();
   LAST_ORDER_IDS = made.map(function (o) { return o.id; });
   LAST_ORDER_ID = made.length ? made[0].id : '';
@@ -6622,6 +6705,8 @@ function closestAction(el) {
 
 function onClick(e) {
   const tgt = e.target;
+  /* the shop is using the app itself: the state is no longer starter data */
+  if (typeof markUserEdit === 'function') markUserEdit();
 
   /* customer language (the admin pill has its own action and never lands here) */
   const langBtn = tgt.closest ? tgt.closest('[data-lang]') : null;
@@ -7078,6 +7163,7 @@ function toggleGirl(id) {
 function onInput(e) {
   const el = e.target;
   if (!el || !el.getAttribute) return;
+  if (typeof markUserEdit === 'function') markUserEdit();
 
   if (el.hasAttribute('data-pay')) {
     const m = el.getAttribute('data-pay');
@@ -7129,6 +7215,7 @@ function onInput(e) {
 
 function onChange(e) {
   const el = e.target;
+  if (typeof markUserEdit === 'function') markUserEdit();
 
   if (el.id === 'importFile') { importJSONFile(el.files && el.files[0]); return; }
   if (el.id === 'girlFile') {
