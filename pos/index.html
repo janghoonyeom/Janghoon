@@ -6005,6 +6005,7 @@ function syncPullPhotos() {
    those builds, so the pictures are taken back from it automatically. */
 var syncBankPulling = null;   /* the bank row request in flight, shared by every caller */
 var syncBankChanged = false;   /* the last bank pull actually filled a missing picture */
+var syncBankServerCount = null; /* pictures the bank row holds; null = not known */
 
 function syncBankCount(d) {
   var b = (d && d.bankPhotos && typeof d.bankPhotos === 'object') ? d.bankPhotos : {};
@@ -6072,6 +6073,7 @@ function syncPullBankPhotos() {
     syncBankPulling = null;
     var doc = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
     var bp = (doc && typeof doc === 'object') ? doc.bankPhotos : null;
+    syncBankServerCount = syncBankCount({ bankPhotos: bp });
     var n = syncApplyBankPhotos(bp);
     if (!n) return 0;
     if (typeof syncSaveLocal === 'function') syncSaveLocal();
@@ -6092,6 +6094,16 @@ function syncBankRestore() {
   if (!SYNC_ON || !S) return Promise.resolve(0);
   if (syncBankCount(S) > 0) return Promise.resolve(0);
   return syncPullBankPhotos();
+}
+
+/* boot: restore a lost picture, and put this device's picture into the bank row
+   once when that row is still empty (one write, not one per page load) */
+function syncBankBoot() {
+  if (!SYNC_ON || !S) return Promise.resolve(0);
+  return syncPullBankPhotos().then(function (n) {
+    if (syncBankCount(S) > 0 && syncBankServerCount === 0) return syncPushBankPhotos().then(function () { return n; });
+    return n;
+  });
 }
 function syncJson() {
   try { return JSON.stringify(syncPayload()); } catch (e) { return ''; }
@@ -6504,10 +6516,7 @@ function syncStart() {
     else if (syncDirty) { syncSchedule(60); }
     syncSchedulePoll();
     syncStartRealtime();
-    syncBankRestore().then(function (n) {
-      /* seed the bank row from a device that still holds the pictures */
-      if (n > 0 || syncBankCount(S) > 0) syncPushBankPhotos();
-    });
+    syncBankBoot();
   }).catch(function () {
     setSyncState('offline');
     if (!syncBootTimer) {
