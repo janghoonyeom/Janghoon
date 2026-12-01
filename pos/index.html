@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261202011755">
+<meta name="app-build" content="20261202012010">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -6757,6 +6757,8 @@ function syncAfterSave(silent) {
 }
 
 function syncFlush(force) {
+  var replaceOnce = syncReplaceOnce;      /* a deliberate replacement (backup restore) */
+  syncReplaceOnce = false;
   if (!SYNC_ON || !SYNC_READY || syncPushing) return;
   /* Untouched starter data is never pushed by an automatic save: the row may
      belong to a shop that already has orders and staff. The one push it may
@@ -6789,8 +6791,6 @@ function syncFlush(force) {
     return;
   }
   var prevStamp = SYNC_SERVER_STAMP;
-  var replaceOnce = syncReplaceOnce;      /* a deliberate replacement (backup restore) */
-  syncReplaceOnce = false;
   var json = syncJson();
   if (!force && json && json === syncSkipped) { syncDirty = false; return; }
   syncDirty = false;
