@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
+<meta name="app-build" content="20261202011755">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -63,6 +64,13 @@ b,strong{font-weight:700}
 
 /* ------------------------------------------------------------------ shell */
 .app{padding:0 0 calc(96px + var(--safe-b));min-height:100vh}
+/* a newer build is deployed than the page this device runs (app-sync.js) */
+.update-bar{display:none}
+.update-bar.on{display:block;background:linear-gradient(180deg,rgba(212,175,55,.22),rgba(212,175,55,.10));border-bottom:1px solid rgba(212,175,55,.45)}
+.update-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:calc(9px + env(safe-area-inset-top,0px)) 14px 9px;border:0;background:transparent;color:var(--gold2);font:inherit;font-size:13px;font-weight:800;letter-spacing:.01em;cursor:pointer}
+.update-btn .ub-ic{font-size:14px}
+.update-btn:active{background:rgba(212,175,55,.18)}
+.update-bar.on + .topbar{padding-top:0}
 .topbar{
   position:sticky;top:0;z-index:40;
   padding-top:env(safe-area-inset-top,0px);
@@ -1128,6 +1136,7 @@ body.girl-lb-open{overflow:hidden}
 </head>
 <body>
 <div class="app" id="app">
+  <div class="update-bar" id="updateBar"></div>
   <div class="topbar">
     <header class="appbar">
       <button type="button" class="brand brand-btn" data-action="shop-picker" title="매장 전환">
@@ -1357,7 +1366,8 @@ const T = {
     'sync.ok': '동기화됨', 'sync.saving': '저장 중', 'sync.offline': '오프라인',
     'sync.connecting': '연결 중', 'sync.local': '로컬 전용', 'sync.done': '동기화했습니다.',
     'sync.last': '마지막 동기화', 'sync.hint': '눌러서 지금 동기화',
-    'sync.localHint': '이 기기에만 저장 중입니다 (동기화 꺼짐)'
+    'sync.localHint': '이 기기에만 저장 중입니다 (동기화 꺼짐)',
+    'update.new': '새 버전 업데이트 · 눌러서 새로고침'
   },
   en: {
     'app.tagline': 'Private Spa · Room Service',
@@ -1450,7 +1460,8 @@ const T = {
     'sync.ok': 'Synced', 'sync.saving': 'Saving', 'sync.offline': 'Offline',
     'sync.connecting': 'Connecting', 'sync.local': 'This device', 'sync.done': 'Synced.',
     'sync.last': 'Last sync', 'sync.hint': 'Tap to sync now',
-    'sync.localHint': 'Saved on this device only (sync off)'
+    'sync.localHint': 'Saved on this device only (sync off)',
+    'update.new': 'New version · tap to refresh'
   },
   ja: {
     'app.tagline': 'プライベートスパ・ルームサービス',
@@ -1543,7 +1554,8 @@ const T = {
     'sync.ok': '同期済み', 'sync.saving': '保存中', 'sync.offline': 'オフライン',
     'sync.connecting': '接続中', 'sync.local': 'この端末のみ', 'sync.done': '同期しました。',
     'sync.last': '最終同期', 'sync.hint': 'タップで今すぐ同期',
-    'sync.localHint': 'この端末にのみ保存中（同期オフ）'
+    'sync.localHint': 'この端末にのみ保存中（同期オフ）',
+    'update.new': '新しいバージョン · タップで更新'
   },
   zh: {
     'app.tagline': '私人水疗 · 房间服务',
@@ -1636,7 +1648,8 @@ const T = {
     'sync.ok': '已同步', 'sync.saving': '保存中', 'sync.offline': '离线',
     'sync.connecting': '连接中', 'sync.local': '仅本机', 'sync.done': '已同步。',
     'sync.last': '上次同步', 'sync.hint': '点击立即同步',
-    'sync.localHint': '仅保存在本机（同步已关闭）'
+    'sync.localHint': '仅保存在本机（同步已关闭）',
+    'update.new': '新版本 · 点击刷新'
   }
 };
 
@@ -2376,6 +2389,218 @@ function markUserEdit() {
   if (S && S._isSeed) S._isSeed = false;
 }
 
+/* ================================================== merging two devices ---
+   Two tablets run this shop at once, and one of them may have been asleep for
+   hours. Neither may ever replace the other's list with its own: `orders` and
+   `girls` are merged item by item (see the sync layer), so an order taken on
+   one device and a check-out on the other both survive.
+   · the copy changed last wins (updatedAt / statusUpdatedAt)
+   · an item on one side only is kept
+   · what the shop deleted, cleared or reset on purpose stays gone */
+var ORDER_TOUCHED = {};                          /* order id → ms this device last changed it */
+var ORDER_DELETE_KEEP_MS = 14 * 24 * 3600 * 1000; /* how long a deletion is remembered */
+var GIRL_DELETE_KEEP_MS = 30 * 24 * 3600 * 1000;
+
+/* The same order on two devices has the same id and creation time. (The
+   number is NOT part of the identity: a merge may renumber a colliding order,
+   and that must not turn one bill into two.) An older build once gave two
+   orders one id, so the second copy of an id+time pair is matched by order. */
+function orderKey(o, nth) {
+  if (!o || !o.id) return '';
+  return String(o.id) + '|' + numOr(o.createdAt, 0) + (nth ? '|' + nth : '');
+}
+
+/* when the order last changed: an edit records updatedAt, an older build only
+   left finishedAt / closedAt / endedAt behind */
+function orderStamp(o) {
+  if (!o) return 0;
+  return Math.max(numOr(o.updatedAt, 0), numOr(o.finishedAt, 0), numOr(o.closedAt, 0),
+    numOr(o.endedAt, 0), numOr(o.createdAt, 0));
+}
+
+function orderCreatedAt(o) {
+  if (!o) return 0;
+  if (numOr(o.createdAt, 0)) return numOr(o.createdAt, 0);
+  var min = 0;
+  (o.girls || []).forEach(function (e) {
+    var s = numOr(e && e.startAt, 0);
+    if (s && (!min || s < min)) min = s;
+  });
+  return min;
+}
+
+function maxOrderNo(list) {
+  var n = 0;
+  (Array.isArray(list) ? list : []).forEach(function (o) { n = Math.max(n, numOr(o && o.no, 0)); });
+  return n;
+}
+
+function maxGirlTurn(list) {
+  var n = 0;
+  (Array.isArray(list) ? list : []).forEach(function (g) { n = Math.max(n, numOr(g && g.checkInSeq, 0)); });
+  return n;
+}
+
+/* this device has just changed the order: every merge now knows which copy is newer */
+function orderTouch(o) {
+  if (!o || !o.id) return;
+  o.updatedAt = Date.now();
+  ORDER_TOUCHED[o.id] = o.updatedAt;
+}
+
+/* this device has just changed her shift state (on duty / off / away) */
+function girlTouch(g) {
+  if (!g) return;
+  g.statusUpdatedAt = Date.now();
+}
+
+/* remember that an order was removed on purpose, so no device brings it back */
+function orderDeleteRecord(o, at) {
+  if (!o || !o.id || !S) return;
+  if (!S.deletedOrderIds || typeof S.deletedOrderIds !== 'object') S.deletedOrderIds = {};
+  var ts = numOr(at, 0) || Date.now();
+  if (numOr(S.deletedOrderIds[o.id], 0) < ts) S.deletedOrderIds[o.id] = ts;
+}
+
+/* remember that a girl was removed on purpose */
+function girlDeleteRecord(g, at) {
+  if (!g || !g.id || !S) return;
+  if (!S.deletedGirlIds || typeof S.deletedGirlIds !== 'object') S.deletedGirlIds = {};
+  var ts = numOr(at, 0) || Date.now();
+  if (numOr(S.deletedGirlIds[g.id], 0) < ts) S.deletedGirlIds[g.id] = ts;
+}
+
+/* the orders `before` that `after` no longer holds were dropped on purpose */
+function markDroppedOrders(before, after) {
+  var keep = {}, now = Date.now();
+  (Array.isArray(after) ? after : []).forEach(function (o) { if (o && o.id) keep[orderKey(o)] = 1; });
+  (Array.isArray(before) ? before : []).forEach(function (o) {
+    if (o && o.id && !keep[orderKey(o)]) orderDeleteRecord(o, now);
+  });
+}
+
+/* union of two deletion tables, forgetting records older than `keepMs` */
+function mergeDeletionTable(a, b, keepMs, now) {
+  var out = {}, cut = (numOr(now, 0) || Date.now()) - numOr(keepMs, ORDER_DELETE_KEEP_MS);
+  [a, b].forEach(function (m) {
+    if (!m || typeof m !== 'object') return;
+    Object.keys(m).forEach(function (id) {
+      var ts = numOr(m[id], 0);
+      if (!ts || ts < cut) return;
+      if (!out[id] || out[id] < ts) out[id] = ts;
+    });
+  });
+  return out;
+}
+
+/* the same order on both sides: keep the copy edited last */
+function orderPickNewer(srv, loc, now) {
+  var ts = numOr(srv && srv.updatedAt, 0), tl = numOr(loc && loc.updatedAt, 0);
+  var touch = numOr(ORDER_TOUCHED[loc && loc.id], 0);
+  /* just edited here, and the row's copy is not newer than that edit: keep ours
+     even when the two device clocks disagree */
+  if (touch && now - touch < 120000 && ts <= touch) return loc;
+  if (ts !== tl) return ts > tl ? srv : loc;
+  var ss = orderStamp(srv), ls = orderStamp(loc);
+  if (ss !== ls) return ss > ls ? srv : loc;
+  return loc;
+}
+
+/* Merge two order lists order by order. Nothing is dropped from either side
+   unless it is older than a cleared history / a full reset, or was deleted. */
+function mergeOrders(serverOrders, localOrders, deletedIds, clearedAt, resetAt, now) {
+  now = numOr(now, 0) || Date.now();
+  var border = Math.max(numOr(clearedAt, 0), numOr(resetAt, 0));
+  var deleted = (deletedIds && typeof deletedIds === 'object') ? deletedIds : {};
+  var slots = {}, keys = [], occS = {}, occL = {};
+  var put = function (o, local) {
+    if (!o || !o.id) return;
+    if (deleted[o.id]) return;                          /* deleted on purpose */
+    var at = orderCreatedAt(o);
+    if (border && at && at <= border) return;           /* history cleared / reset on purpose */
+    var base = String(o.id) + '|' + at;
+    var store = local ? occL : occS;
+    var nth = store[base] = (store[base] || 0) + 1;
+    var k = base + '|' + nth;
+    if (!slots[k]) { slots[k] = { s: null, l: null }; keys.push(k); }
+    slots[k][local ? 'l' : 's'] = o;
+  };
+  (Array.isArray(serverOrders) ? serverOrders : []).forEach(function (o) { put(o, false); });
+  (Array.isArray(localOrders) ? localOrders : []).forEach(function (o) { put(o, true); });
+  var out = keys.map(function (k) {
+    var p = slots[k];
+    if (!p.s) return p.l;
+    if (!p.l) return p.s;
+    return orderPickNewer(p.s, p.l, now);
+  });
+  renumberDuplicateOrders(out);
+  out.sort(function (a, b) { return orderCreatedAt(b) - orderCreatedAt(a); });
+  return out;
+}
+
+/* Two tablets that each held their own counter can give two different bills the
+   same number. The one taken later gets a fresh number, so #002 never stands
+   for two guests' bills on the row. */
+function renumberDuplicateOrders(list) {
+  var seen = {}, max = maxOrderNo(list), changed = false;
+  var byTime = list.slice().sort(function (a, b) { return orderCreatedAt(a) - orderCreatedAt(b); });
+  byTime.forEach(function (o) {
+    var no = numOr(o.no, 0);
+    if (!no) return;
+    if (!seen[no]) { seen[no] = true; return; }
+    max += 1;
+    o.no = max;
+    seen[max] = true;
+    changed = true;
+  });
+  return changed;
+}
+
+/* Merge two staff lists by `id`. Her shift state (on duty, off, away shop, the
+   turn she came in at) is what two devices fight over, so the side whose
+   statusUpdatedAt is newer decides it; an older build left none behind, and
+   then the row's copy stands. A girl on one side only is kept. */
+function mergeGirls(serverGirls, localGirls, deletedIds, now) {
+  now = numOr(now, 0) || Date.now();
+  var deleted = (deletedIds && typeof deletedIds === 'object') ? deletedIds : {};
+  var slots = {}, keys = [];
+  var put = function (g, local) {
+    if (!g || !g.id || deleted[g.id]) return;
+    if (!slots[g.id]) { slots[g.id] = { s: null, l: null }; keys.push(g.id); }
+    slots[g.id][local ? 'l' : 's'] = g;
+  };
+  (Array.isArray(serverGirls) ? serverGirls : []).forEach(function (g) { put(g, false); });
+  (Array.isArray(localGirls) ? localGirls : []).forEach(function (g) { put(g, true); });
+  return keys.map(function (id) {
+    var p = slots[id];
+    if (!p.s) return p.l;
+    if (!p.l) return p.s;
+    var ts = numOr(p.s.statusUpdatedAt, 0), tl = numOr(p.l.statusUpdatedAt, 0);
+    var base = (tl > ts) ? p.l : p.s;
+    var other = (base === p.l) ? p.s : p.l;
+    var out = Object.assign({}, base);
+    if (!out.photo && other.photo) out.photo = other.photo;
+    if (!out.hasPhoto && other.hasPhoto) out.hasPhoto = true;
+    if (!String(out.name || '') && other.name) out.name = other.name;
+    return out;
+  });
+}
+
+/* a cheap fingerprint of a list: which items it holds, as of when */
+function ordersSignature(list) {
+  return (Array.isArray(list) ? list : []).map(function (o) {
+    return orderKey(o) + ':' + orderStamp(o) + ':' + String((o && o.status) || '');
+  }).sort().join(',');
+}
+
+function girlsSignature(list) {
+  return (Array.isArray(list) ? list : []).map(function (g) {
+    return String(g && g.id) + ':' + numOr(g && g.statusUpdatedAt, 0) + ':'
+      + (g && g.checkedIn ? 1 : 0) + ':' + String((g && g.awayShop) || '') + ':'
+      + numOr(g && g.checkInSeq, 0) + ':' + String((g && g.name) || '') + ':' + ((g && (g.photo || g.hasPhoto)) ? 1 : 0);
+  }).sort().join(',');
+}
+
 /* older saved states have girls without check-in fields: keep them on duty */
 function migrateShiftFields() {
   /* legacy art keys from version 1 */
@@ -3107,6 +3332,7 @@ function autoFinishExpiredOrders(now) {
     if (o && o.status === 'active' && orderEnd(o) <= now) {
       o.status = 'done';
       o.endedAt = orderEnd(o);
+      o.updatedAt = now;          /* the merge takes this copy over an older one */
       changed = true;
     }
   });
@@ -3449,6 +3675,7 @@ function renderHeader() {
   if (ab) { ab.setAttribute('title', t('nav.admin')); ab.setAttribute('aria-label', t('nav.admin')); }
   if (typeof renderSoundBtn === 'function') renderSoundBtn();
   if (typeof renderSyncBadge === 'function') renderSyncBadge();
+  if (typeof renderUpdateBar === 'function') renderUpdateBar();
   updateBadge();
 }
 
@@ -4627,6 +4854,8 @@ function clearOrdersFlow() {
     ok: t('orders.clear'), danger: true
   }).then(function (r) {
     if (!r) return;
+    S.orders.forEach(function (o) { orderDeleteRecord(o); });
+    S.ordersClearedAt = Math.max(numOr(S.ordersClearedAt, 0), Date.now());
     S.orders = [];
     S.seq = 1;
     LAST_ORDER_ID = '';
@@ -4728,6 +4957,7 @@ function closeOrderWith(o, status, charged) {
   o.status = status;
   o.closedAt = Date.now();
   o.charged = Math.round(numOr(charged, o.total));
+  orderTouch(o);
   save();
   toast(t('toast.closed'), 'ok');
   renderOrdersBody();
@@ -4777,6 +5007,7 @@ function deleteOrderFlow() {
     ok: '삭제', danger: true
   }).then(function (res) {
     if (!res) return;
+    orderDeleteRecord(o);       /* a sync merge must not bring it back */
     S.orders = S.orders.filter(function (x) { return x.id !== o.id; });
     save();
     toast(t('toast.deleted'));
@@ -5033,6 +5264,7 @@ function saveOrderEdit() {
     });
     o.girls = newGirls;
   }
+  orderTouch(o);
   save();
   toast(t('toast.updated'), 'ok');
   openOrderDetail(o.id);
@@ -5317,6 +5549,7 @@ function checkInGirl(id) {
     g.checkedIn = true;
     g.checkInAt = Date.now();
     g.checkInSeq = nextCheckSeq();
+    girlTouch(g);
     save();
     renderAdminBody();
     renderView();
@@ -5335,6 +5568,7 @@ function checkOutGirl(id) {
     g.checkedIn = false;
     g.checkInAt = null;
     g.checkInSeq = null;
+    girlTouch(g);            /* a tablet still holding her as on duty must not win */
     D.girlIds = D.girlIds.filter(function (x) { return x !== id; });
     save();
     renderAdminBody();
@@ -5368,6 +5602,7 @@ function renameGirl(id) {
     const next = String(r.value || '').trim();
     if (!next || next === g.name) return;
     g.name = next;
+    girlTouch(g);
     save();
     renderAdminBody();
     renderView();
@@ -5604,7 +5839,7 @@ function delOption(id) {
 }
 function addGirl() {
   const hue = Math.floor(Math.random() * 360);
-  S.girls.push({ id: uid('g'), name: al('새 아가씨', 'New Staff'), photo: null, hue: hue, checkedIn: false, checkInAt: null, checkInSeq: null });
+  S.girls.push({ id: uid('g'), name: al('새 아가씨', 'New Staff'), photo: null, hue: hue, checkedIn: false, checkInAt: null, checkInSeq: null, statusUpdatedAt: Date.now() });
   save(); renderAdminBody(); renderView();
   toast(al('추가했습니다. 손님 화면에 보이려면 출근을 눌러 주세요.', 'Added. Press Check In to show her on the customer screen.'));
 }
@@ -5621,6 +5856,7 @@ function delGirl(id) {
     ok: al('삭제', 'Delete'), cancel: al('취소', 'Cancel'), danger: true
   }).then(function (r) {
     if (!r) return;
+    girlDeleteRecord(g);        /* a sync merge must not bring her back */
     S.girls = S.girls.filter(function (x) { return x.id !== id; });
     D.girlIds = D.girlIds.filter(function (x) { return x !== id; });
     save(); renderAdminBody(); renderView(); toast(al('삭제되었습니다.', 'Deleted.'));
@@ -5791,8 +6027,10 @@ function importJSONFile(file) {
       ok: al('복원', 'Restore'), cancel: al('취소', 'Cancel'), danger: true
     }).then(function (r) {
       if (!r) return;
+      const beforeOrders = Array.isArray(S.orders) ? S.orders.slice() : [];
       S = deepMerge(seedData(), d);
       S._isSeed = false;            /* a restored file is the shop's own data */
+      markDroppedOrders(beforeOrders, S.orders);   /* orders the file drops stay dropped */
       save();
       renderHeader();
       if (VIEW === 'done' && !getOrder(LAST_ORDER_ID)) VIEW = 'menu';
@@ -5826,6 +6064,13 @@ function resetAll() {
       return;
     }
     S = seedData();
+    /* the shop asked for this with the PIN: the seed shape it leaves is their
+       decision, so it may replace the row (not an untouched install) */
+    S._isSeed = false;
+    S.resetAt = Date.now();       /* nothing older than this may come back */
+    S.deletedOrderIds = {};
+    S.deletedGirlIds = {};
+    S.ordersClearedAt = 0;
     D = newDraft();
     VIEW = 'menu';
     LAST_ORDER_ID = '';
@@ -5864,6 +6109,7 @@ function closeBusinessDay() {
       g.checkInSeq = null;
       g.checkInAt = null;
       g.awayShop = '';
+      girlTouch(g);          /* everyone off shift: a stale tablet must not undo it */
     });
     D = newDraft();
     save();
@@ -5963,6 +6209,7 @@ var syncDirty = false;
 var syncSkipped = '';        /* JSON we already pushed or adopted */
 var syncRecent = [];         /* stamps pushed/adopted recently, newest first */
 var syncMuted = false;       /* true while a remote state is being applied */
+var syncReplaceOnce = false; /* the next push replaces the row (backup restore) */
 var syncRtTried = false;
 var syncBootTimer = null;
 var PENDING_REMOTE = false;  /* remote change waiting for the open modal to close */
@@ -6021,6 +6268,11 @@ function syncPayload() {
     options: S.options,
     girls: lightGirls,
     orders: S.orders,
+    /* what the shop removed on purpose, so a merge never revives it */
+    deletedOrderIds: (S.deletedOrderIds && typeof S.deletedOrderIds === 'object') ? S.deletedOrderIds : {},
+    deletedGirlIds: (S.deletedGirlIds && typeof S.deletedGirlIds === 'object') ? S.deletedGirlIds : {},
+    ordersClearedAt: numOr(S.ordersClearedAt, 0),
+    resetAt: numOr(S.resetAt, 0),
     seq: S.seq,
     checkSeq: S.checkSeq,
     shiftStartAt: numOr(S.shiftStartAt, 0),
@@ -6199,7 +6451,10 @@ function syncJson() {
    already has orders or staff on the server with its own starter state.
    true = the push must be abandoned and the server's row taken instead. */
 function syncSeedGuard() {
-  if (SYNC_HAS_PULLED && !isSeedShape(S)) return Promise.resolve(false);
+  /* A full reset with the PIN is the shop's own decision: the seed shape it
+     leaves behind must be allowed to replace the row. */
+  if (S && numOr(S.resetAt, 0) && Date.now() - numOr(S.resetAt, 0) < 600000) return Promise.resolve(false);
+  if (SYNC_HAS_PULLED && !looksUntouched(S)) return Promise.resolve(false);
   return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
     headers: syncHeaders(),
     cache: 'no-store'
@@ -6217,6 +6472,101 @@ function syncSeedGuard() {
     /* could not confirm: a device that never pulled the row must not write */
     return !SYNC_HAS_PULLED;
   });
+}
+
+/* ------------------------------------------------------- merging a row ---
+   Everything below joins this device's orders and staff with the ones held by
+   the row, item by item (mergeOrders / mergeGirls in app-core). Neither side
+   is thrown away: a tablet that was asleep for hours can take an order and the
+   row still keeps what the other devices did meanwhile. */
+
+/* An untouched install, not a shop that has used the app: the difference
+   matters after `내역 초기화`, which leaves no orders but is still the shop's own
+   decision (the deletion records and the clear time prove it). */
+function looksUntouched(d) {
+  if (!d || typeof d !== 'object') return true;
+  if (!isSeedShape(d)) return false;
+  if (numOr(d.ordersClearedAt, 0) || numOr(d.resetAt, 0)) return false;
+  if (d.deletedOrderIds && typeof d.deletedOrderIds === 'object'
+      && Object.keys(d.deletedOrderIds).length) return false;
+  if (d.deletedGirlIds && typeof d.deletedGirlIds === 'object'
+      && Object.keys(d.deletedGirlIds).length) return false;
+  return true;
+}
+
+/* A full reset with the PIN (0705) a few minutes ago is a deliberate wipe:
+   this device may replace the row instead of merging with it. */
+function syncAfterReset() {
+  return !!(S && numOr(S.resetAt, 0) && Date.now() - numOr(S.resetAt, 0) < 600000);
+}
+
+/* What this device may contribute to a merge. A fresh install still carries
+   the six sample girls; they are not the shop's staff and must never be
+   pushed into a row that already has her people. */
+function syncMergeLocalGirls(L) {
+  if (!L) return [];
+  if (L._isSeed || isSeedShape(L)) return [];
+  return Array.isArray(L.girls) ? L.girls : [];
+}
+
+/* Merge a row (`d`) with a local state (`L`) and return the merged orders and
+   staff, leaving everything else alone. `more` says this device holds something
+   the row does not, so the row has to be written again. */
+function syncMergeRecordsWith(d, L) {
+  L = L || S || {};
+  var now = Date.now();
+  var delOrd = mergeDeletionTable(L.deletedOrderIds, d.deletedOrderIds, ORDER_DELETE_KEEP_MS, now);
+  var delGirl = mergeDeletionTable(L.deletedGirlIds, d.deletedGirlIds, GIRL_DELETE_KEEP_MS, now);
+  var cleared = Math.max(numOr(L.ordersClearedAt, 0), numOr(d.ordersClearedAt, 0));
+  var reset = Math.max(numOr(L.resetAt, 0), numOr(d.resetAt, 0));
+  var rowOrders = Array.isArray(d.orders) ? d.orders : [];
+  var rowGirls = Array.isArray(d.girls) ? d.girls : [];
+  var localOrders = Array.isArray(L.orders) ? L.orders : [];
+  var localGirls = syncMergeLocalGirls(L);
+  /* a full reset on the other device is a deliberate wipe: nothing older comes back */
+  if (numOr(d.resetAt, 0) > numOr(L.resetAt, 0)) { localOrders = []; localGirls = []; }
+  /* the row's own list, as the merge would keep it without this device */
+  var orders = mergeOrders(rowOrders, localOrders, delOrd, cleared, reset, now);
+  var girls = mergeGirls(rowGirls, localGirls, delGirl, now);
+  var rowClear = numOr(d.ordersClearedAt, 0), myClear = numOr(L.ordersClearedAt, 0);
+  var freshClear = rowClear > myClear && rowClear > 0;
+  if (freshClear) {
+    /* the history was cleared on another device: the new shift numbers its
+       orders from #001 again, on every device the same way */
+    orders.slice().sort(function (a, b) { return orderCreatedAt(a) - orderCreatedAt(b); })
+      .forEach(function (o, i) { o.no = i + 1; });
+  }
+  return {
+    orders: orders,
+    girls: girls,
+    deletedOrderIds: delOrd,
+    deletedGirlIds: delGirl,
+    ordersClearedAt: cleared,
+    resetAt: reset,
+    seq: freshClear ? Math.max(numOr(d.seq, 1), maxOrderNo(orders) + 1)
+      : Math.max(numOr(L.seq, 1), numOr(d.seq, 1), maxOrderNo(orders) + 1),
+    checkSeq: Math.max(numOr(L.checkSeq, 0), numOr(d.checkSeq, 0), maxGirlTurn(girls)),
+    /* the row must be written again when the merge holds something it does not
+       (an order this device recovered) or when the row still holds something
+       the merge dropped (a deletion / a cleared history made elsewhere) */
+    more: ordersSignature(orders) !== ordersSignature(rowOrders)
+      || girlsSignature(girls) !== girlsSignature(rowGirls)
+  };
+}
+
+/* Merge a row into this device's live state (orders and staff only). */
+function syncMergeRecords(d) {
+  if (!S || !d || typeof d !== 'object') return false;
+  var m = syncMergeRecordsWith(d, S);
+  S.orders = m.orders;
+  S.girls = m.girls;
+  S.deletedOrderIds = m.deletedOrderIds;
+  S.deletedGirlIds = m.deletedGirlIds;
+  S.ordersClearedAt = m.ordersClearedAt;
+  S.resetAt = m.resetAt;
+  S.seq = m.seq;
+  S.checkSeq = m.checkSeq;
+  return m.more;
 }
 
 function syncRemember(stamp) {
@@ -6325,7 +6675,19 @@ function syncAdopt(data, force) {
   next._isSeed = false;      /* the server state is the shop's own, never starter data */
   next.lang = (lang && T[lang]) ? lang : next.lang;
   if (!Array.isArray(next.orders)) next.orders = [];
-  if (!next.seq) next.seq = next.orders.length + 1;
+  /* Orders and staff are merged one by one, never taken as a whole list: an
+     order or a check-out this device holds but the row lost is kept here and
+     pushed back, and the newer copy of an order wins. */
+  var rec = syncMergeRecordsWith(data, S);
+  next.orders = rec.orders;
+  next.girls = rec.girls;
+  next.deletedOrderIds = rec.deletedOrderIds;
+  next.deletedGirlIds = rec.deletedGirlIds;
+  next.ordersClearedAt = rec.ordersClearedAt;
+  next.resetAt = rec.resetAt;
+  next.seq = rec.seq;
+  next.checkSeq = rec.checkSeq;
+  var recovered = rec.more;
   var menuMigrated = (typeof migrateShopMenu === 'function') ? migrateShopMenu(next) : false;
   if (stamp) syncRemember(stamp);
   var hasUrlPhotos = (next.girls || []).some(function (g) { return g && typeof g.photo === 'string' && g.photo.indexOf('http') === 0; });
@@ -6347,11 +6709,12 @@ function syncAdopt(data, force) {
   syncDirty = false;         /* whatever was pending is now the adopted state */
   SYNC_SERVER_STAMP = String(data.stamp || '');
   syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
-  syncSkipped = menuMigrated ? '' : syncJson();
-  if (menuMigrated) {
-    /* the Cube menu was swapped in on this device: push it so the row matches */
+  syncSkipped = (menuMigrated || recovered) ? '' : syncJson();
+  if (menuMigrated || recovered) {
+    /* the Cube menu was swapped in, or this device still holds something the
+       row does not: push it so the row matches */
     syncDirty = true;
-    if (SYNC_READY) syncSchedule(500);
+    if (SYNC_READY) syncSchedule(recovered ? 400 : 500);
   }
   syncSaveLocal();
   SYNC_LAST_OK = Date.now();
@@ -6426,63 +6789,40 @@ function syncFlush(force) {
     return;
   }
   var prevStamp = SYNC_SERVER_STAMP;
+  var replaceOnce = syncReplaceOnce;      /* a deliberate replacement (backup restore) */
+  syncReplaceOnce = false;
   var json = syncJson();
   if (!force && json && json === syncSkipped) { syncDirty = false; return; }
-  S.stamp = syncNewStamp();
-  S.updatedAt = Date.now();
-  var payload = syncPayload();
-  json = JSON.stringify(payload);
-  syncRemember(S.stamp);
-  syncSaveLocal();
   syncDirty = false;
   syncPushing = true;
   setSyncState('saving');
-  var checkConflict = (!force && prevStamp)
+  /* A row that changed since this device last saw it is merged, never replaced
+     — that is what made a tablet that was charging erase the orders taken in
+     the meantime. Only a deliberate replacement or a PIN reset skips it. */
+  var checkConflict = (!replaceOnce && !syncAfterReset())
     ? fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=' + encodeURIComponent('data->>stamp'), { headers: syncHeaders(), cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) {
           var cur = (Array.isArray(rows) && rows[0]) ? String(rows[0].stamp || '') : '';
-          return (cur && cur !== prevStamp && syncRecent.indexOf(cur) < 0);
-        }).catch(function () { return false; })
-    : Promise.resolve(false);
-  checkConflict.then(function (conflict) {
-    if (conflict) {
-      syncPushing = false;
-      syncDirty = false;
-      return syncPull().then(function () {
-        setSyncState('ok');
-        toast(al('다른 기기에서 먼저 변경되어 최신 상태를 불러왔습니다.', 'Updated from another device first.'), 'ok');
+          return (cur && cur !== prevStamp && syncRecent.indexOf(cur) < 0) ? cur : '';
+        }).catch(function () { return '?'; })   /* could not read the row: merge, do not guess */
+    : Promise.resolve('');
+  checkConflict.then(function (otherStamp) {
+    if (!otherStamp) return syncWritePush();
+    /* Another device finished first. Taking the row wholesale here is what made
+       a sleeping tablet erase the orders taken while it charged: read the row,
+       merge both sides order by order, then write the merged shop. */
+    return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        var d = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
+        if (!d || typeof d !== 'object') return syncWritePush();
+        syncMergeRecords(d);
+        SYNC_SERVER_STAMP = String(d.stamp || '');
+        syncSaveLocal();
+        if (!modalOpen()) renderView();
+        return syncWritePush();
       });
-    }
-    return syncSeedGuard().then(function (protect) {
-      if (!protect) {
-        return fetch(SYNC_ENDPOINT + '?on_conflict=id', {
-          method: 'POST',
-          headers: syncPostHeaders(),
-          body: JSON.stringify([{ id: SYNC_ROW, data: payload }])
-        }).then(function (r) {
-          syncPushing = false;
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          SYNC_SERVER_STAMP = S.stamp;
-          SYNC_HAS_PULLED = true;
-          syncSkipped = json;
-          syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
-          syncAllowZeroPhotos = false;
-          SYNC_LAST_OK = Date.now();
-          setSyncState('ok');
-          syncMaybeBackup();
-          if (syncDirty) syncSchedule(120);
-        });
-      }
-      /* The server already holds the shop: never overwrite it, take it instead */
-      syncPushing = false;
-      syncDirty = false;
-      return syncPull(true).then(function () {
-        setSyncState('ok');
-        toast(al('서버에 이미 매장 데이터가 있어, 이 기기의 초기 데이터를 올리지 않고 불러왔습니다.',
-                 'The shop data was already on the server, so it was loaded instead of this device\'s starter data.'), 'ok');
-      });
-    });
   }).catch(function () {
     syncPushing = false;
     syncDirty = true;
@@ -6492,6 +6832,46 @@ function syncFlush(force) {
       syncRetryTimer = null;
       syncFlush(true);
     }, 2500);
+  });
+}
+
+/* Stamp this device's state and write the whole row. The caller has already
+   merged whatever the row held (syncFlush / syncMergeRecords). */
+function syncWritePush() {
+  S.stamp = syncNewStamp();
+  S.updatedAt = Date.now();
+  var payload = syncPayload();
+  var json = JSON.stringify(payload);
+  syncRemember(S.stamp);
+  syncSaveLocal();
+  return syncSeedGuard().then(function (protect) {
+    if (!protect) {
+      return fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+        method: 'POST',
+        headers: syncPostHeaders(),
+        body: JSON.stringify([{ id: SYNC_ROW, data: payload }])
+      }).then(function (r) {
+        syncPushing = false;
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        SYNC_SERVER_STAMP = S.stamp;
+        SYNC_HAS_PULLED = true;
+        syncSkipped = json;
+        syncKnownPhotoCount = Math.max(syncKnownPhotoCount, syncPhotoCount(S));
+        syncAllowZeroPhotos = false;
+        SYNC_LAST_OK = Date.now();
+        setSyncState('ok');
+        syncMaybeBackup();
+        if (syncDirty) syncSchedule(120);
+      });
+    }
+    /* The server already holds the shop: never overwrite it, take it instead */
+    syncPushing = false;
+    syncDirty = false;
+    return syncPull(true).then(function () {
+      setSyncState('ok');
+      toast(al('서버에 이미 매장 데이터가 있어, 이 기기의 초기 데이터를 올리지 않고 불러왔습니다.',
+               'The shop data was already on the server, so it was loaded instead of this device\'s starter data.'), 'ok');
+    });
   });
 }
 
@@ -6540,7 +6920,7 @@ function syncPollOnce() {
 function syncSchedulePoll(delay) {
   if (!SYNC_ON) return;
   if (syncPollTimer) clearTimeout(syncPollTimer);
-  var wait = delay === undefined ? (SYNC_REALTIME ? SYNC_SAFE_MS : SYNC_PULL_MS) : delay;
+  var wait = delay === undefined ? ((SYNC_REALTIME && Date.now() > syncFastPollUntil) ? SYNC_SAFE_MS : SYNC_PULL_MS) : delay;
   syncPollTimer = setTimeout(function () {
     syncPollTimer = null;
     syncPollOnce();
@@ -6591,6 +6971,28 @@ function syncKick() {
   syncPollOnce();
 }
 
+/* The screen came back: a tablet that was charging, or a tab picked up again
+   after hours. Take the row at once, so no order or check-out made meanwhile
+   is missing, and merge it with this device's own (nothing here is dropped). */
+var syncWakeAt = 0;
+var syncFastPollUntil = 0;
+function syncWake() {
+  if (!SYNC_ON) return;
+  if (!SYNC_READY) { syncStart(); return; }
+  var now = Date.now();
+  if (now - syncWakeAt < 800) return;      /* visible + focus arrive together */
+  syncWakeAt = now;
+  syncFastPollUntil = now + 60000;         /* a websocket that died asleep may take a while */
+  if (syncDirty) syncFlush(false);         /* write this device's change first (it merges) */
+  syncPull().then(function (res) {
+    SYNC_LAST_OK = Date.now();
+    setSyncState('ok');
+    if (res === 'empty' && !syncPushing) syncFlush(true);
+  }).catch(function () { setSyncState('offline'); });
+  syncSchedulePoll(3000);
+  appVersionCheck();
+}
+
 function syncStart() {
   SYNC_ON = !syncOffFlag();
   if (!SYNC_ON) { SYNC_STATE = 'local'; renderSyncBadge(); return; }
@@ -6628,12 +7030,14 @@ function syncBoot() {
     });
   }
   syncStart();
+  appVersionTimerStart();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (syncDirty) syncFlush(false); }
-    else syncKick();
+    else syncWake();
   });
-  window.addEventListener('focus', syncKick);
-  window.addEventListener('online', function () { if (!SYNC_READY) syncStart(); else syncKick(); });
+  window.addEventListener('focus', syncWake);
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted) syncWake(); });
+  window.addEventListener('online', function () { if (!SYNC_READY) syncStart(); else syncWake(); });
 }
 
 function syncRestoreFromBackup() {
@@ -6660,6 +7064,7 @@ function syncRestoreFromBackup() {
       al('복구하기', 'Restore'),
       function () {
         var lang = S.lang;
+        var prevOrders = Array.isArray(S.orders) ? S.orders.slice() : [];
         var next = deepMerge(seedData(), d);
         delete next._slimPhotos;
         next._isSeed = false;
@@ -6667,12 +7072,14 @@ function syncRestoreFromBackup() {
         (next.sections || []).forEach(function (s) { if (!s.photo && sBak[s.id]) s.photo = sBak[s.id]; });
         next.lang = (lang && T[lang]) ? lang : next.lang;
         S = next;
+        markDroppedOrders(prevOrders, S.orders);   /* orders the backup drops stay dropped */
         syncKnownPhotoCount = Math.max(syncKnownPhotoCount, ph);
         if (typeof photoCacheExtract === 'function') photoCacheExtract(S);
         S.photoRev = numOr(S.photoRev, 1) + 1;
         if (typeof syncPushPhotos === 'function') syncPushPhotos();
         syncSaveLocal();
         SYNC_READY = true;
+        syncReplaceOnce = true;      /* the restored backup replaces the row, no merge */
         syncFlush(true);
         renderApp();
         toast(al('클라우드 백업에서 복구했습니다.', 'Restored from cloud backup.'), 'ok');
@@ -6695,6 +7102,72 @@ function syncNow() {
     setSyncState('offline');
     toast(t('sync.offline'), 'err');
   });
+}
+
+/* ---------------------------------------------------- new build notice ---
+   A tablet in the shop can stay open for days. When a newer build is deployed
+   it must not keep running the old sync rules: say so on top and reload into
+   the new one. The check reads a tiny `version.txt` next to the page, so it
+   costs almost nothing; offline or on a local file it stays silent. */
+var APP_BUILD = (function () {
+  try {
+    var m = document.querySelector('meta[name="app-build"]');
+    return m ? String(m.getAttribute('content') || '') : '';
+  } catch (e) { return ''; }
+})();
+var appNewBuild = '';
+var appVersionTimer = null;
+var APP_VERSION_MS = 600000;     /* look for a new build every 10 minutes */
+
+function appVersionCheck() {
+  try {
+    /* a file:// copy (or a build without a stamp) has nothing to compare with */
+    if (!APP_BUILD || location.protocol === 'file:') return;
+  } catch (e) { return; }
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.text() : ''; })
+    .then(function (txt) {
+      var v = String(txt || '').trim();
+      if (!/^\d{14}$/.test(v) || v <= APP_BUILD) return;
+      appNewBuild = v;
+      renderUpdateBar();
+    })
+    .catch(function () { /* offline: the next check tries again */ });
+}
+
+function renderUpdateBar() {
+  var bar = document.getElementById('updateBar');
+  if (!bar || !appNewBuild) return;
+  var lang = String((S && S.lang) || '');
+  if (bar.getAttribute('data-on') === '1' && bar.getAttribute('data-lang') === lang) return;
+  bar.setAttribute('data-on', '1');
+  bar.setAttribute('data-lang', lang);
+  bar.className = 'update-bar on';
+  bar.innerHTML = '<button type="button" class="update-btn" data-action="app-reload">'
+    + '<span class="ub-ic">🔄</span><span class="ub-txt">' + esc(t('update.new')) + '</span></button>';
+  bar.onclick = function (e) {
+    var b = (e.target && e.target.closest) ? e.target.closest('[data-action="app-reload"]') : null;
+    if (!b) return;
+    e.preventDefault();
+    appReloadNewBuild();
+  };
+}
+
+/* reload into the deployed build, past the cached copy of this page */
+function appReloadNewBuild() {
+  try {
+    var u = new URL(location.href);
+    u.searchParams.set('v', appNewBuild || String(Date.now()));
+    location.replace(u.toString());
+    return;
+  } catch (e) { /* very old browser */ }
+  try { location.reload(); } catch (e) { /* nothing else to do */ }
+}
+
+function appVersionTimerStart() {
+  if (appVersionTimer) return;
+  appVersionTimer = setInterval(appVersionCheck, APP_VERSION_MS);
+  setTimeout(appVersionCheck, 6000);
 }
 
 
@@ -6757,7 +7230,7 @@ function createOrder() {
       if (a) addon = { id: a.id, name: Object.assign({}, a.name), price: numOr(a.price) };
     }
     made.push({
-      id: uid('o'), no: S.seq++, createdAt: now, lang: S.lang,
+      id: uid('o'), no: S.seq++, createdAt: now, updatedAt: now, lang: S.lang,
       itemId: it.id, itemName: Object.assign({}, it.name), sectionId: it.sectionId,
       minutes: minutes, shots: row.shots, basePrice: numOr(row.price),
       options: options, addon: addon, girls: girls, payments: shares[i],
@@ -7085,6 +7558,7 @@ function onClick(e) {
       if (!g) break;
       const awayVal = act.getAttribute('data-away') || '';
       g.awayShop = awayVal;
+      girlTouch(g);            /* the newest copy of her shift state wins the merge */
       if (awayVal) {
         (D.cart || []).forEach(function (s) {
           if (s && Array.isArray(s.girlIds)) {
@@ -7290,7 +7764,7 @@ function onInput(e) {
   const objj = el.getAttribute('data-tagline');
   if (objj) { const k = objj.split(':')[1]; S.settings.tagline[k] = el.value; saveSoon(); renderHeader(); return; }
   const gname = el.getAttribute('data-girl-name');
-  if (gname) { const g = getGirl(gname); if (g) { g.name = el.value; saveSoon(); } return; }
+  if (gname) { const g = getGirl(gname); if (g) { g.name = el.value; girlTouch(g); saveSoon(); } return; }
   const shop = el.getAttribute('data-set');
   if (shop === 'shopName') { S.settings.shopName = el.value; saveSoon(); renderHeader(); return; }
 
