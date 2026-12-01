@@ -4881,7 +4881,15 @@ function editFormHTML(o) {
     const on = E.girlIds.indexOf(g.id) >= 0;
     return '<label class="opt-row' + (on ? ' on' : '') + '"><input type="checkbox" data-egirl="' + g.id + '" ' + (on ? 'checked' : '') + '>'
       + '<span class="opt-name">' + esc(g.name) + ' <span style="color:var(--muted2);font-size:11px">#' + girlNumber(g.id) + '</span></span></label>';
-  }).join('');
+  }).join('')
+    /* a girl may be deleted from the list after her order was closed: keep her
+       on the closed order as she was, so a payment fix does not lose her */
+    + (closed ? E.girlIds.map(function (gid) {
+      if (getGirl(gid)) return '';
+      const saved = (o.girls || []).filter(function (e) { return e.id === gid; })[0];
+      return '<label class="opt-row on"><input type="checkbox" data-egirl="' + gid + '" checked>'
+        + '<span class="opt-name">' + esc(saved && saved.name ? saved.name : gid) + '</span></label>';
+    }).join('') : '');
 
   let addonHtml = '';
   if (it.addonId) {
@@ -5007,10 +5015,10 @@ function saveOrderEdit() {
     const base = numOr(o.createdAt, 0) || Date.now();
     o.girls = E.girlIds.map(function (gid) {
       const g = getGirl(gid);
-      if (!g) return null;
       const prev = prevGirls[gid];
+      if (!g && !prev) return null;
       const start = prev && numOr(prev.startAt, 0) ? numOr(prev.startAt) : base;
-      return { id: gid, name: g.name, startAt: start, endAt: start + totalMin * 60000 };
+      return { id: gid, name: g ? g.name : prev.name, startAt: start, endAt: start + totalMin * 60000 };
     }).filter(Boolean);
   } else {
     const now = Date.now();
