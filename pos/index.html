@@ -3478,10 +3478,29 @@ function isToday(ts) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
+/* Orders that belong to the current business shift. Everything the order list
+   shows and counts (chips, list, top cards) uses these three sets, so a
+   '🌙 영업 종료' resets 완료/전체 to 0 along with the revenue cards. Past orders
+   stay in S.orders and can still be exported with the date CSV. */
+function shiftActiveOrders() {
+  return S.orders.filter(function (o) { return o.status === 'active'; });
+}
+
+function shiftClosedOrders() {
+  return shiftOrders().filter(function (o) { return o.status !== 'active'; });
+}
+
+function shiftAllOrders() {
+  const since = numOr(S.shiftStartAt, 0);
+  return S.orders.filter(function (o) {
+    return o.status === 'active' || numOr(o.createdAt, 0) >= since;
+  });
+}
+
 function filteredOrders() {
-  if (ORDERS_FILTER === 'active') return S.orders.filter(function (o) { return o.status === 'active'; });
-  if (ORDERS_FILTER === 'closed') return S.orders.filter(function (o) { return o.status !== 'active'; });
-  return S.orders.slice();
+  if (ORDERS_FILTER === 'active') return shiftActiveOrders();
+  if (ORDERS_FILTER === 'closed') return shiftClosedOrders();
+  return shiftAllOrders();
 }
 
 function orderRowHTML(o) {
@@ -3542,9 +3561,8 @@ function payBreakdownHTML() {
 }
 
 function ordersStatsHTML() {
-  const shift = shiftOrders();
-  const active = S.orders.filter(function (o) { return o.status === 'active'; });
-  const closedShift = shift.filter(function (o) { return o.status !== 'active'; });
+  const active = shiftActiveOrders();
+  const closedShift = shiftClosedOrders();
   const revenue = closedShift.reduce(function (s, o) { return s + numOr(orderTotal(o)); }, 0);
   return '<div class="stat-strip" style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:9px">'
     + '<div class="panel" style="padding:10px 12px"><div class="cart-kicker">' + esc(t('orders.active')) + '</div><div style="font-size:20px;font-weight:800;color:var(--teal)">' + active.length + '</div></div>'
@@ -3558,9 +3576,9 @@ function renderOrdersBody() {
   if (!body) return;
   const list = filteredOrders();
   const counts = {
-    all: S.orders.length,
-    active: S.orders.filter(function (o) { return o.status === 'active'; }).length,
-    closed: S.orders.filter(function (o) { return o.status !== 'active'; }).length
+    all: shiftAllOrders().length,
+    active: shiftActiveOrders().length,
+    closed: shiftClosedOrders().length
   };
   const filters = [['active', t('orders.active')], ['closed', t('orders.closed')], ['all', t('orders.all')]];
   let html = ordersStatsHTML()
@@ -4700,8 +4718,8 @@ function closeBusinessDay() {
   const shiftRev = shiftOrders().filter(function (o) { return o.status !== 'active'; })
     .reduce(function (s, o) { return s + numOr(orderTotal(o)); }, 0);
   let msg = al(
-    '오늘 마감 매출(' + money(shiftRev) + ')이 ฿0으로 초기화되고, 출근 중인 아가씨 ' + onCount + '명이 모두 퇴근 처리됩니다.\n(지난 주문 기록은 전체 내역과 CSV에 그대로 남습니다.)',
-    'Shift revenue (' + money(shiftRev) + ') will reset to ฿0 and all ' + onCount + ' checked-in staff will be checked out.\n(Past orders remain in All Orders & CSV.)'
+    '오늘 마감 매출(' + money(shiftRev) + ')과 완료·전체 건수가 0으로 초기화되고, 출근 중인 아가씨 ' + onCount + '명이 모두 퇴근 처리됩니다.\n(지난 주문 기록은 아래 날짜를 골라 CSV로 내려받을 수 있습니다.)',
+    'Shift revenue (' + money(shiftRev) + ') and the completed/all counts will reset to 0, and all ' + onCount + ' checked-in staff will be checked out.\n(Past orders can still be exported as CSV by picking a date.)'
   );
   if (actCount > 0) {
     msg += '\n' + al('⚠ 현재 진행 중인 주문 ' + actCount + '건이 있습니다.', '⚠ ' + actCount + ' active order(s) still running.');
