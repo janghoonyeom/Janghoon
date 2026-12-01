@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261202012010">
+<meta name="app-build" content="20261202012320">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -6867,10 +6867,15 @@ function syncWritePush() {
     /* The server already holds the shop: never overwrite it, take it instead */
     syncPushing = false;
     syncDirty = false;
+    var wasStarter = looksUntouched(S);
     return syncPull(true).then(function () {
       setSyncState('ok');
-      toast(al('서버에 이미 매장 데이터가 있어, 이 기기의 초기 데이터를 올리지 않고 불러왔습니다.',
-               'The shop data was already on the server, so it was loaded instead of this device\'s starter data.'), 'ok');
+      /* an untouched install is told why nothing was uploaded; a device that
+         had its own orders just merged with the row (see syncMergeRecords) */
+      if (wasStarter) {
+        toast(al('서버에 이미 매장 데이터가 있어, 이 기기의 초기 데이터를 올리지 않고 불러왔습니다.',
+                 'The shop data was already on the server, so it was loaded instead of this device\'s starter data.'), 'ok');
+      }
     });
   });
 }
