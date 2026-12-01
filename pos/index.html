@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261202012320">
+<meta name="app-build" content="20261202020840">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -1367,7 +1367,13 @@ const T = {
     'sync.connecting': '연결 중', 'sync.local': '로컬 전용', 'sync.done': '동기화했습니다.',
     'sync.last': '마지막 동기화', 'sync.hint': '눌러서 지금 동기화',
     'sync.localHint': '이 기기에만 저장 중입니다 (동기화 꺼짐)',
-    'update.new': '새 버전 업데이트 · 눌러서 새로고침'
+    'update.new': '새 버전 업데이트 · 눌러서 새로고침',
+    'autoClose.title': '🌙 자동 영업 종료 (태국 시간)',
+    'autoClose.on': '자동 종료 켜짐', 'autoClose.off': '자동 종료 꺼짐',
+    'autoClose.at': '종료 시각', 'autoClose.now': '지금 태국 시간',
+    'autoClose.hint': '태국 시간(UTC+7) 기준 매일 지정 시각이 지나면 자동으로 영업 종료(매출 초기화 · 전원 퇴근) 됩니다.',
+    'autoClose.toast': '🌙 태국 시간 {t} 자동 영업 종료되었습니다.',
+    'autoClose.saved': '자동 영업 종료 설정이 저장되었습니다.'
   },
   en: {
     'app.tagline': 'Private Spa · Room Service',
@@ -1461,7 +1467,13 @@ const T = {
     'sync.connecting': 'Connecting', 'sync.local': 'This device', 'sync.done': 'Synced.',
     'sync.last': 'Last sync', 'sync.hint': 'Tap to sync now',
     'sync.localHint': 'Saved on this device only (sync off)',
-    'update.new': 'New version · tap to refresh'
+    'update.new': 'New version · tap to refresh',
+    'autoClose.title': '🌙 Auto Close (Thai Time)',
+    'autoClose.on': 'Auto close ON', 'autoClose.off': 'Auto close OFF',
+    'autoClose.at': 'Close at', 'autoClose.now': 'Thai time now',
+    'autoClose.hint': 'Every day at the set time in Thai time (UTC+7), the business day closes automatically: shift revenue resets and all staff are checked out.',
+    'autoClose.toast': '🌙 Business day closed automatically at {t} Thai time.',
+    'autoClose.saved': 'Auto close setting saved.'
   },
   ja: {
     'app.tagline': 'プライベートスパ・ルームサービス',
@@ -1555,7 +1567,13 @@ const T = {
     'sync.connecting': '接続中', 'sync.local': 'この端末のみ', 'sync.done': '同期しました。',
     'sync.last': '最終同期', 'sync.hint': 'タップで今すぐ同期',
     'sync.localHint': 'この端末にのみ保存中（同期オフ）',
-    'update.new': '新しいバージョン · タップで更新'
+    'update.new': '新しいバージョン · タップで更新',
+    'autoClose.title': '🌙 自動営業終了（タイ時間）',
+    'autoClose.on': '自動終了 オン', 'autoClose.off': '自動終了 オフ',
+    'autoClose.at': '終了時刻', 'autoClose.now': '現在のタイ時間',
+    'autoClose.hint': 'タイ時間（UTC+7）で毎日設定した時刻を過ぎると、自動的に営業終了します（売上リセット・全員退勤）。',
+    'autoClose.toast': '🌙 タイ時間 {t} に自動で営業終了しました。',
+    'autoClose.saved': '自動営業終了の設定を保存しました。'
   },
   zh: {
     'app.tagline': '私人水疗 · 房间服务',
@@ -1649,7 +1667,13 @@ const T = {
     'sync.connecting': '连接中', 'sync.local': '仅本机', 'sync.done': '已同步。',
     'sync.last': '上次同步', 'sync.hint': '点击立即同步',
     'sync.localHint': '仅保存在本机（同步已关闭）',
-    'update.new': '新版本 · 点击刷新'
+    'update.new': '新版本 · 点击刷新',
+    'autoClose.title': '🌙 自动营业结束（泰国时间）',
+    'autoClose.on': '自动结束 开', 'autoClose.off': '自动结束 关',
+    'autoClose.at': '结束时间', 'autoClose.now': '当前泰国时间',
+    'autoClose.hint': '按泰国时间（UTC+7）每天过了设定时间会自动结束营业（营业额清零、全员下班）。',
+    'autoClose.toast': '🌙 已在泰国时间 {t} 自动结束营业。',
+    'autoClose.saved': '自动营业结束设置已保存。'
   }
 };
 
@@ -1658,6 +1682,12 @@ function seedData() {
   /* `_isSeed` marks starter data: the sync layer refuses to upload it over a
      shop that already has orders and staff (see syncFlush / syncSeedGuard). */
   const d = seedDoc();
+  /* Every shop closes automatically at 04:00 Thai time unless it says
+     otherwise (the settings screen can move the time or switch it off).
+     Putting the defaults here — not in each shop's menu seed — means a row
+     saved before this feature existed picks them up as well. */
+  if (d.autoCloseEnabled === undefined) d.autoCloseEnabled = true;
+  if (d.autoCloseTime === undefined) d.autoCloseTime = AUTO_CLOSE_DEFAULT_TIME;
   d._isSeed = true;
   return d;
 }
@@ -2350,17 +2380,106 @@ function deepMerge(base, over) {
   return (over === undefined || over === null) ? base : over;
 }
 
+/* ------------------------------------------- automatic shift close (Thai)
+   The shop closes when the night ends, not at midnight. Every day at a set
+   time in Thai time (UTC+7, default 04:00) the shift is closed on its own:
+   revenue and counts go back to 0 and everyone on duty is checked out.
+   The setting travels with the shop (`autoCloseEnabled` / `autoCloseTime`) so
+   every tablet closes the same shop at the same moment.
+   Bangkok keeps a fixed +7 offset and no daylight saving, so shifting the
+   wall clock is enough — the device timezone never matters. */
+var BKK_OFFSET_MS = 7 * 3600 * 1000;
+var AUTO_CLOSE_DEFAULT_TIME = '04:00';
+var AUTO_CLOSE_RUNNING = false;   /* one close at a time, even mid-render */
+
+/* `HH:MM` of the shop's close time ({ h, m }); anything odd falls back to 04:00 */
+function autoCloseHM(st) {
+  var src = st || S || {};
+  var txt = String(src.autoCloseTime === undefined || src.autoCloseTime === null ? '' : src.autoCloseTime);
+  var g = txt.match(/^(\d{1,2})[:.]?(\d{1,2})?$/);
+  var h = g ? Number(g[1]) : 4;
+  var m = g && g[2] ? Number(g[2]) : 0;
+  if (!(h >= 0 && h <= 23)) h = 4;
+  if (!(m >= 0 && m <= 59)) m = 0;
+  return { h: h, m: m };
+}
+function autoCloseTimeText(st) {
+  var hm = autoCloseHM(st);
+  return (hm.h < 10 ? '0' : '') + hm.h + ':' + (hm.m < 10 ? '0' : '') + hm.m;
+}
+function autoCloseIsOn(st) {
+  var src = st || S || {};
+  return !(src.autoCloseEnabled === false || src.autoCloseEnabled === 'false'
+    || src.autoCloseEnabled === 0 || src.autoCloseEnabled === '0');
+}
+
+/* The most recent Thai-time `hour:min` that has already passed, as ms since
+   epoch (a real instant, not a wall-clock reading).
+     now = 2026-12-02 04:05 Thai, set 04:00 → 2026-12-02 04:00 Thai
+     now = 2026-12-02 01:55 Thai, set 04:00 → 2026-12-01 04:00 Thai */
+function latestBangkokBoundaryMs(hour, min, nowMs) {
+  var now = numOr(nowMs, 0) || Date.now();
+  var h = Math.floor(numOr(hour, 0)) % 24;
+  if (h < 0) h += 24;
+  var m = Math.floor(numOr(min, 0)) % 60;
+  if (m < 0) m += 60;
+  var bkk = now + BKK_OFFSET_MS;                       /* the Thai wall clock */
+  var dayStart = Math.floor(bkk / 86400000) * 86400000; /* Thai midnight */
+  var at = dayStart + (h * 60 + m) * 60000;
+  if (at > bkk) at -= 86400000;                         /* today's is still ahead */
+  return at - BKK_OFFSET_MS;
+}
+/* `HH:MM` on the Thai clock right now (staff can see the shop's own time) */
+function bangkokClockText(nowMs) {
+  var now = numOr(nowMs, 0) || Date.now();
+  var d = new Date(now + BKK_OFFSET_MS);
+  return (d.getUTCHours() < 10 ? '0' : '') + d.getUTCHours() + ':'
+    + (d.getUTCMinutes() < 10 ? '0' : '') + d.getUTCMinutes();
+}
+
+/* Fill in the setting on a state that never had it (a row saved before this
+   feature, or an old local copy). A shop that switched it off keeps OFF. */
+function normalizeAutoClose(st) {
+  if (!st || typeof st !== 'object') return;
+  if (st.autoCloseEnabled === undefined || st.autoCloseEnabled === null) st.autoCloseEnabled = true;
+  else st.autoCloseEnabled = autoCloseIsOn(st);
+  if (st.autoCloseTime === undefined || st.autoCloseTime === null || st.autoCloseTime === '') {
+    /* an older draft may have kept the hour and minute apart */
+    var h = st.autoCloseHour, m = st.autoCloseMin;
+    st.autoCloseTime = (h === undefined && m === undefined)
+      ? AUTO_CLOSE_DEFAULT_TIME
+      : ((numOr(h, 4) < 10 ? '0' : '') + numOr(h, 4) + ':' + (numOr(m, 0) < 10 ? '0' : '') + numOr(m, 0));
+  }
+  st.autoCloseTime = autoCloseTimeText(st);
+}
+
+/* A shop that has been running since before shifts were tracked has no
+   `shiftStartAt`. Starting it at the last close time of the shop's own clock
+   keeps tonight's revenue in the shift, and the first automatic close comes
+   at the next set time instead of the moment this device boots. */
+function ensureShiftStart(st, nowMs) {
+  if (!st || typeof st !== 'object') return false;
+  if (numOr(st.shiftStartAt, 0) > 0) return false;
+  var hm = autoCloseHM(st);
+  st.shiftStartAt = latestBangkokBoundaryMs(hm.h, hm.m, numOr(nowMs, 0) || Date.now());
+  return true;
+}
+
 function loadState() {
   const seed = seedData();
   let raw = null;
   try { raw = localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
-  if (!raw) { S = seed; MENU_MIGRATED = (typeof migrateShopMenu === 'function') ? migrateShopMenu(S) : false; return; }
+  if (!raw) { S = seed; MENU_MIGRATED = (typeof migrateShopMenu === 'function') ? migrateShopMenu(S) : false;
+    normalizeAutoClose(S); ensureShiftStart(S);
+    return; }
   try {
     const parsed = JSON.parse(raw);
     S = deepMerge(seed, parsed);
     if (!Array.isArray(S.orders)) S.orders = [];
     if (!S.seq) S.seq = (S.orders.length + 1);
     migrateShiftFields();
+    normalizeAutoClose(S);
+    ensureShiftStart(S);
     MENU_MIGRATED = (typeof migrateShopMenu === 'function') ? migrateShopMenu(S) : false;
     /* an untouched starter state on this device must never be uploaded over a
        shop that already has orders and staff on the server */
@@ -2448,10 +2567,12 @@ function orderTouch(o) {
   ORDER_TOUCHED[o.id] = o.updatedAt;
 }
 
-/* this device has just changed her shift state (on duty / off / away) */
-function girlTouch(g) {
+/* this device has just changed her shift state (on duty / off / away).
+   `at` lets a close stamp every girl with the moment of the close, so a tablet
+   that still holds an older check-in cannot win the merge and put her back. */
+function girlTouch(g, at) {
   if (!g) return;
-  g.statusUpdatedAt = Date.now();
+  g.statusUpdatedAt = numOr(at, 0) || Date.now();
 }
 
 /* remember that an order was removed on purpose, so no device brings it back */
@@ -3345,10 +3466,71 @@ function autoFinishExpiredOrders(now) {
   }
   return changed;
 }
+/* Close the shift exactly as the 🌙 영업 종료 button does: the shift revenue and
+   the 완료/전체 counts start again from 0, and everyone on duty (or away at
+   another shop) goes home. `isAuto` means the clock did it; `boundaryMs` is
+   the Thai-time moment that passed and `nowMs` the clock reading of the check.
+   The new shift never starts before that boundary, so the same boundary can
+   never close the shop twice (on this device or on another one). */
+function runCloseBusinessDay(isAuto, boundaryMs, nowMs) {
+  var now = numOr(nowMs, 0) || Date.now();
+  var at = Math.max(numOr(boundaryMs, 0), now);
+  S.shiftStartAt = at;
+  S.checkSeq = 0;
+  (S.girls || []).forEach(function (g) {
+    g.checkedIn = false;
+    g.checkInSeq = null;
+    g.checkInAt = null;
+    g.awayShop = '';
+    girlTouch(g, at);       /* everyone off shift: a stale tablet must not undo it */
+  });
+  if (isAuto) S.autoClosedAt = now;
+  D = newDraft();
+  save();
+  renderHeader();
+  renderView();
+  if (document.getElementById('adminBody')) renderAdminBody();
+  if (isAuto) {
+    toast(tIn(S.lang, 'autoClose.toast').replace('{t}', autoCloseTimeText(S)), 'ok');
+  }
+  return at;
+}
+
+/* Did the shop's set Thai time pass while this shift was running? Then close
+   it now. Called every second by the tick engine, after a remote state lands
+   and when the screen comes back, so a tablet left on closes on its own and
+   one switched on hours later closes the shift it missed. */
+function maybeAutoCloseBusinessDay(nowMs) {
+  if (!S || typeof S !== 'object' || !Array.isArray(S.orders)) return false;
+  if (!autoCloseIsOn(S)) return false;
+  /* Never before this device has the shop's own row: a boot that still holds
+     starter data must not wipe a shift another tablet is running. */
+  if (typeof SYNC_ON !== 'undefined' && SYNC_ON
+      && (typeof SYNC_HAS_PULLED === 'undefined' || !SYNC_HAS_PULLED)) return false;
+  if (AUTO_CLOSE_RUNNING) return false;
+  var now = numOr(nowMs, 0) || Date.now();
+  var hm = autoCloseHM(S);
+  var boundary = latestBangkokBoundaryMs(hm.h, hm.m, now);
+  var since = numOr(S.shiftStartAt, 0);
+  if (since >= boundary) return false;               /* this boundary is already handled */
+  /* A shift that already ended (everyone home, nothing sold) has nothing to
+     reset: move the boundary on quietly, so a manager who closed by hand just
+     before the set time is not told the shop closed again. */
+  var anything = (S.girls || []).some(function (g) { return g && g.checkedIn; })
+    || S.orders.some(function (o) { return o && (o.status === 'active' || numOr(o.createdAt, 0) >= since); });
+  AUTO_CLOSE_RUNNING = true;
+  try {
+    if (!anything) { S.shiftStartAt = Math.max(boundary, now); save(true); return false; }
+    runCloseBusinessDay(true, boundary, now);
+  } finally { AUTO_CLOSE_RUNNING = false; }
+  return true;
+}
+
 function tick() {
   const now = Date.now();
   if (typeof soundCheckOrders === 'function') soundCheckOrders(now);
   autoFinishExpiredOrders(now);
+  maybeAutoCloseBusinessDay(now);   /* 🌙 the shop's own Thai close time */
   document.querySelectorAll('[data-rem]').forEach(function (el) {
     const o = getOrder(el.getAttribute('data-rem'));
     if (!o) return;
@@ -5716,6 +5898,42 @@ function adminSoundHTML() {
     }).join('') + '</div></div>';
 }
 
+/* ------------------------------------------------ automatic close (Thai) ---
+   Sits right above the manual 🌙 영업 종료 button: the shop can let the clock
+   close the shift at 04:00 Thai time (or any other time it prefers) instead of
+   pressing the button every night. `<select>` pairs, not a native time picker,
+   because the old iPadOS Safari in the shop renders those badly. */
+function adminAutoCloseHTML() {
+  var on = autoCloseIsOn(S);
+  var hm = autoCloseHM(S);
+  var hours = '';
+  for (var h = 0; h < 24; h++) {
+    var hs = (h < 10 ? '0' : '') + h;
+    hours += '<option value="' + h + '"' + (h === hm.h ? ' selected' : '') + '>' + hs + '</option>';
+  }
+  var mins = '';
+  [0, 10, 20, 30, 40, 50].forEach(function (m) {
+    var ms = (m < 10 ? '0' : '') + m;
+    mins += '<option value="' + m + '"' + (m === hm.m ? ' selected' : '') + '>' + ms + '</option>';
+  });
+  return '<div class="data-box" id="autoCloseBox"><h4>' + esc(tIn(ADMIN_LANG, 'autoClose.title')) + '</h4>'
+    + '<p>' + esc(tIn(ADMIN_LANG, 'autoClose.hint')) + '</p>'
+    + '<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'
+    + '<button class="btn ' + (on ? 'btn-primary' : '') + '" id="autoCloseToggle" data-action="toggle-auto-close"'
+    + ' aria-pressed="' + (on ? 'true' : 'false') + '">'
+    + (on ? '⏰ ' + esc(tIn(ADMIN_LANG, 'autoClose.on')) : '💤 ' + esc(tIn(ADMIN_LANG, 'autoClose.off'))) + '</button>'
+    + '<span style="display:inline-flex;align-items:center;gap:6px">'
+    + '<span style="font-size:12px;color:var(--muted2)">' + esc(tIn(ADMIN_LANG, 'autoClose.at')) + '</span>'
+    + '<select class="select" id="autoCloseHour" data-ac="hour" style="width:auto;min-width:88px"'
+    + (on ? '' : ' disabled') + ' aria-label="' + esc(tIn(ADMIN_LANG, 'autoClose.at')) + '">' + hours + '</select>'
+    + '<b>:</b>'
+    + '<select class="select" id="autoCloseMin" data-ac="min" style="width:auto;min-width:88px"'
+    + (on ? '' : ' disabled') + ' aria-label="' + esc(tIn(ADMIN_LANG, 'autoClose.at')) + '">' + mins + '</select>'
+    + '</span></div>'
+    + '<div class="kv"><span>' + esc(tIn(ADMIN_LANG, 'autoClose.now')) + '</span><b id="autoCloseNow">' + esc(bangkokClockText()) + ' (UTC+7)</b></div>'
+    + '</div>';
+}
+
 /* ------------------------------------------------------------------- data */
 function adminDataHTML() {
   const bytes = JSON.stringify(S).length;
@@ -5728,6 +5946,7 @@ function adminDataHTML() {
     + '<div class="field"><label>' + esc(al('부제 (4개 언어)', 'Subtitle (4 languages)')) + '</label>' + nameFieldsHTML('tagline', 'shop', S.settings.tagline) + '</div>'
     + adminSoundHTML()
     + '<div class="section-label" style="margin-top:14px">' + esc(al('영업 마감', 'End of Business Day')) + '</div>'
+    + adminAutoCloseHTML()
     + '<div class="data-box"><h4>' + esc(al('🌙 영업 종료', '🌙 Close Business Day')) + '</h4><p>'
     + esc(al('자정이 지나도 매출이 끊기지 않습니다. 영업을 마칠 때 누르면 마감 매출이 0원으로 초기화되고 출근 중인 아가씨 모두 퇴근 처리됩니다.',
       'Revenue stays active past midnight until you close. Closing resets shift revenue to ฿0 and checks out all staff.')) + '</p>'
@@ -6102,20 +6321,7 @@ function closeBusinessDay() {
     danger: true
   }).then(function (r) {
     if (!r) return;
-    S.shiftStartAt = Date.now();
-    S.checkSeq = 0;
-    S.girls.forEach(function (g) {
-      g.checkedIn = false;
-      g.checkInSeq = null;
-      g.checkInAt = null;
-      g.awayShop = '';
-      girlTouch(g);          /* everyone off shift: a stale tablet must not undo it */
-    });
-    D = newDraft();
-    save();
-    renderHeader();
-    renderView();
-    if (document.getElementById('adminBody')) renderAdminBody();
+    runCloseBusinessDay(false, 0, Date.now());
     toast(al('영업을 종료했습니다. 다음 영업이 ฿0부터 시작됩니다.', 'Shift closed. New shift starts at ฿0.'), 'ok');
   });
 }
@@ -6276,6 +6482,11 @@ function syncPayload() {
     seq: S.seq,
     checkSeq: S.checkSeq,
     shiftStartAt: numOr(S.shiftStartAt, 0),
+    /* the shop's own closing time (Thai time), so every tablet closes the same
+       shift at the same moment, and a device switched off at 04:00 catches it
+       up as soon as it comes back */
+    autoCloseEnabled: (typeof autoCloseIsOn === 'function') ? autoCloseIsOn(S) : true,
+    autoCloseTime: (typeof autoCloseTimeText === 'function') ? autoCloseTimeText(S) : '04:00',
     /* the shop's bank account / QR photos — Storage URLs, never image data */
     bankPhotos: (S.bankPhotos && typeof S.bankPhotos === 'object') ? S.bankPhotos : {},
     updatedAt: S.updatedAt || 0,
@@ -6546,6 +6757,10 @@ function syncMergeRecordsWith(d, L) {
     seq: freshClear ? Math.max(numOr(d.seq, 1), maxOrderNo(orders) + 1)
       : Math.max(numOr(L.seq, 1), numOr(d.seq, 1), maxOrderNo(orders) + 1),
     checkSeq: Math.max(numOr(L.checkSeq, 0), numOr(d.checkSeq, 0), maxGirlTurn(girls)),
+    /* the shift start only ever moves forward (a close, manual or automatic);
+       keeping the later one stops a stale tablet from un-closing the shop and
+       closing the same 04:00 boundary a second time */
+    shiftStartAt: Math.max(numOr(L.shiftStartAt, 0), numOr(d.shiftStartAt, 0)),
     /* the row must be written again when the merge holds something it does not
        (an order this device recovered) or when the row still holds something
        the merge dropped (a deletion / a cleared history made elsewhere) */
@@ -6566,6 +6781,7 @@ function syncMergeRecords(d) {
   S.resetAt = m.resetAt;
   S.seq = m.seq;
   S.checkSeq = m.checkSeq;
+  S.shiftStartAt = m.shiftStartAt;
   return m.more;
 }
 
@@ -6687,6 +6903,9 @@ function syncAdopt(data, force) {
   next.resetAt = rec.resetAt;
   next.seq = rec.seq;
   next.checkSeq = rec.checkSeq;
+  next.shiftStartAt = rec.shiftStartAt;
+  if (typeof normalizeAutoClose === 'function') normalizeAutoClose(next);
+  if (typeof ensureShiftStart === 'function') ensureShiftStart(next);
   var recovered = rec.more;
   var menuMigrated = (typeof migrateShopMenu === 'function') ? migrateShopMenu(next) : false;
   if (stamp) syncRemember(stamp);
@@ -6722,6 +6941,8 @@ function syncAdopt(data, force) {
   if (needPhotoPull) syncPullPhotos();
   syncBankRestore();   /* a build without bankPhotos may have just cleared them */
   if (SYNC_READY && nextActiveCount > prevActiveCount && typeof playAlarm === 'function') playAlarm('order');
+  /* the row may carry a close time that has passed while this tablet was off */
+  if (typeof maybeAutoCloseBusinessDay === 'function') maybeAutoCloseBusinessDay();
   if (modalOpen()) {
     PENDING_REMOTE = true;          /* re-render once the modal closes */
     updateBadge();
@@ -6992,6 +7213,7 @@ function syncWake() {
   syncPull().then(function (res) {
     SYNC_LAST_OK = Date.now();
     setSyncState('ok');
+    if (typeof maybeAutoCloseBusinessDay === 'function') maybeAutoCloseBusinessDay();
     if (res === 'empty' && !syncPushing) syncFlush(true);
   }).catch(function () { setSyncState('offline'); });
   syncSchedulePoll(3000);
@@ -7604,6 +7826,16 @@ function onClick(e) {
     case 'sync-now': syncNow(); break;
     case 'restore-cloud-backup': if (typeof syncRestoreFromBackup === 'function') syncRestoreFromBackup(); break;
     case 'close-business': if (typeof closeBusinessDay === 'function') closeBusinessDay(); break;
+    case 'toggle-auto-close': {
+      /* the clock keeps time whether or not the shop wants it to close the day */
+      S.autoCloseEnabled = !autoCloseIsOn(S);
+      save();
+      if (document.getElementById('adminBody')) renderAdminBody();
+      toast(S.autoCloseEnabled
+        ? tIn(ADMIN_LANG, 'autoClose.on') + ' · ' + autoCloseTimeText(S) + ' (UTC+7)'
+        : tIn(ADMIN_LANG, 'autoClose.off'), S.autoCloseEnabled ? 'ok' : '');
+      break;
+    }
     case 'toggle-sound': {
       if (typeof unlockAudio === 'function') unlockAudio();
       SOUND.enabled = !SOUND.enabled;
@@ -7876,6 +8108,17 @@ function onChange(e) {
   if (oa) { const o = getOption(oa); if (o) { o.addon = el.value === '1'; save(); renderAdminBody(); } return; }
   const ds = el.getAttribute('data-set');
   if (ds === 'lang') { setLang(el.value); save(); return; }
+  const ac = el.getAttribute('data-ac');
+  if (ac === 'hour' || ac === 'min') {
+    const cur = autoCloseHM(S);
+    const h = ac === 'hour' ? numOr(el.value, cur.h) : cur.h;
+    const mi = ac === 'min' ? numOr(el.value, cur.m) : cur.m;
+    S.autoCloseTime = pad2(Math.max(0, Math.min(23, h))) + ':' + pad2(Math.max(0, Math.min(59, mi)));
+    save();
+    if (document.getElementById('adminBody')) renderAdminBody();
+    toast(tIn(ADMIN_LANG, 'autoClose.saved') + ' · ' + S.autoCloseTime + ' (UTC+7)', 'ok');
+    return;
+  }
   const so = el.getAttribute('data-sound-opt');
   if (so && (so === 'onOrder' || so === 'onTimeUp')) {
     SOUND[so] = !!el.checked;
