@@ -1330,6 +1330,13 @@ const T = {
     'orders.clear': '내역 초기화',
     'orders.clearMsg': '주문 내역 {n}건을 모두 삭제할까요? 아가씨 사진과 메뉴·가격 설정은 그대로 유지됩니다.',
     'orders.clearActive': '진행 중인 주문 {a}건의 타이머도 함께 사라집니다.',
+    'edit.closedNotice': '완료된 주문입니다. 코스·아가씨·결제 정보를 모두 수정할 수 있습니다.',
+    'edit.activeNotice': '진행 중인 주문입니다. 코스·시간·아가씨를 바꾸면 타이머가 다시 계산됩니다.',
+    'edit.pinTitle': '완료된 주문 수정',
+    'edit.pinMsg': '완료된 주문을 수정하려면 비밀번호를 입력하세요.',
+    'edit.pinLabel': '비밀번호', 'edit.pinHint': '4자리 숫자',
+    'edit.extraMin': '연장 시간 (분)', 'edit.extraPrice': '연장 금액 (฿)',
+    'toast.badPin': '비밀번호가 올바르지 않습니다',
     'toast.cleared': '주문 내역이 초기화되었습니다.',
     'status.active': '진행 중', 'status.done': '완료', 'status.early': '조기 종료',
     'status.queued': '예약 대기',
@@ -1416,6 +1423,13 @@ const T = {
     'orders.clear': 'Clear Orders',
     'orders.clearMsg': 'Delete all {n} orders? Staff photos and the menu & prices stay as they are.',
     'orders.clearActive': 'The timers of {a} active order(s) disappear too.',
+    'edit.closedNotice': 'Completed order. You can change the course, staff and payment.',
+    'edit.activeNotice': 'Active order. Changing the course, time or staff recalculates the timer.',
+    'edit.pinTitle': 'Edit a completed order',
+    'edit.pinMsg': 'Enter the password to edit a completed order.',
+    'edit.pinLabel': 'Password', 'edit.pinHint': '4-digit number',
+    'edit.extraMin': 'Extra minutes', 'edit.extraPrice': 'Extra charge (฿)',
+    'toast.badPin': 'Incorrect PIN',
     'toast.cleared': 'Order history cleared.',
     'status.active': 'Active', 'status.done': 'Completed', 'status.early': 'Ended early',
     'status.queued': 'Queued',
@@ -1502,6 +1516,13 @@ const T = {
     'orders.clear': '履歴リセット',
     'orders.clearMsg': '注文履歴 {n}件をすべて削除しますか？女の子の写真とメニュー・価格設定はそのまま残ります。',
     'orders.clearActive': '進行中の注文 {a}件のタイマーも消えます。',
+    'edit.closedNotice': '完了した注文です。コース・女の子・支払い情報をすべて修正できます。',
+    'edit.activeNotice': '進行中の注文です。コース・時間・女の子を変えるとタイマーが再計算されます。',
+    'edit.pinTitle': '完了注文の修正',
+    'edit.pinMsg': '完了した注文を修正するにはパスワードを入力してください。',
+    'edit.pinLabel': 'パスワード', 'edit.pinHint': '4桁の数字',
+    'edit.extraMin': '延長時間 (分)', 'edit.extraPrice': '延長料金 (฿)',
+    'toast.badPin': 'パスワードが正しくありません',
     'toast.cleared': '注文履歴をリセットしました。',
     'status.active': '進行中', 'status.done': '完了', 'status.early': '早期終了',
     'status.queued': '予約待ち',
@@ -1588,6 +1609,13 @@ const T = {
     'orders.clear': '清空记录',
     'orders.clearMsg': '删除全部 {n} 条订单记录？女孩照片和菜单·价格设置会保留。',
     'orders.clearActive': '进行中订单 {a} 个的计时也会一起消失。',
+    'edit.closedNotice': '这是已完成的订单。可以修改课程、女孩和支付信息。',
+    'edit.activeNotice': '这是进行中的订单。修改课程·时间·女孩后计时会重新计算。',
+    'edit.pinTitle': '修改已完成订单',
+    'edit.pinMsg': '修改已完成订单需要输入密码。',
+    'edit.pinLabel': '密码', 'edit.pinHint': '4位数字',
+    'edit.extraMin': '延长分钟', 'edit.extraPrice': '延长时间费用 (฿)',
+    'toast.badPin': '密码不正确',
     'toast.cleared': '订单记录已清空。',
     'status.active': '进行中', 'status.done': '已完成', 'status.early': '提前结束',
     'status.queued': '预约等待',
@@ -3022,7 +3050,10 @@ function confirmBox(opt) {
       ? '<div class="field" style="margin-top:12px"><label>' + esc(opt.input.label) + '</label>'
         + '<input class="input" id="cfInput" type="' + (opt.input.type || 'text') + '" value="' + esc(opt.input.value === undefined ? '' : opt.input.value) + '"'
         + (opt.input.min !== undefined ? ' min="' + opt.input.min + '"' : '')
-        + (opt.input.step !== undefined ? ' step="' + opt.input.step + '"' : '') + '>'
+        + (opt.input.step !== undefined ? ' step="' + opt.input.step + '"' : '')
+        + (opt.input.maxlength !== undefined ? ' maxlength="' + opt.input.maxlength + '"' : '')
+        + (opt.input.inputmode ? ' inputmode="' + opt.input.inputmode + '"' : '')
+        + (opt.input.autocomplete ? ' autocomplete="' + opt.input.autocomplete + '"' : '') + '>'
         + (opt.input.hint ? '<div class="hint">' + esc(opt.input.hint) + '</div>' : '') + '</div>'
       : '';
     root.innerHTML = '<div class="confirm-back" data-cf="0"></div>'
@@ -4780,9 +4811,36 @@ function editStateFromOrder(o) {
   };
 }
 
-function openOrderEdit(id) {
+/* A completed order can be corrected in full, but only after the shop PIN.
+   The prompt is the same 4-digit password the admin reset uses (0705). */
+const EDIT_PIN = '0705';
+
+function editPinGate(o) {
+  return confirmBox({
+    title: t('edit.pinTitle') + ' — ' + orderNo(o),
+    msg: t('edit.pinMsg'),
+    ok: t('orders.edit'), cancel: t('confirm.cancel'),
+    input: {
+      label: t('edit.pinLabel'), type: 'password', inputmode: 'numeric',
+      maxlength: 4, value: '', hint: t('edit.pinHint')
+    }
+  }).then(function (r) {
+    if (!r) return false;
+    if (String(r.value === undefined || r.value === null ? '' : r.value).trim() !== EDIT_PIN) {
+      toast(t('toast.badPin'), 'err');
+      return false;
+    }
+    return true;
+  });
+}
+
+function openOrderEdit(id, unlocked) {
   const o = getOrder(id);
   if (!o) return;
+  if (o.status !== 'active' && !unlocked) {
+    editPinGate(o).then(function (go) { if (go) openOrderEdit(id, true); });
+    return;
+  }
   EDIT_ID = id;
   E = editStateFromOrder(o);
   const it = getItem(o.itemId);
@@ -4807,7 +4865,7 @@ function openOrderEdit(id) {
 
 function editFormHTML(o) {
   const it = getItem(E.itemId) || S.items[0];
-  const locked = o.status !== 'active';
+  const closed = o.status !== 'active';
   const itemOpts = S.items.map(function (x) {
     return '<option value="' + x.id + '"' + (x.id === E.itemId ? ' selected' : '') + '>' + esc(tr(x.name)) + ' — ' + esc(tr((getSection(x.sectionId) || {}).name || '')) + '</option>';
   }).join('');
@@ -4816,19 +4874,19 @@ function editFormHTML(o) {
   }).join('');
   const optRows = S.options.filter(function (x) { return !x.addon; }).map(function (x) {
     const on = E.optIds.indexOf(x.id) >= 0;
-    return '<label class="opt-row' + (on ? ' on' : '') + '"><input type="checkbox" data-eopt="' + x.id + '" ' + (on ? 'checked' : '') + ' ' + (locked ? 'disabled' : '') + '>'
+    return '<label class="opt-row' + (on ? ' on' : '') + '"><input type="checkbox" data-eopt="' + x.id + '" ' + (on ? 'checked' : '') + '>'
       + '<span class="opt-name">' + esc(tr(x.name)) + '</span><span class="opt-price">+' + money(x.price) + '</span></label>';
   }).join('');
   const girls = S.girls.map(function (g) {
     const on = E.girlIds.indexOf(g.id) >= 0;
-    return '<label class="opt-row' + (on ? ' on' : '') + '"><input type="checkbox" data-egirl="' + g.id + '" ' + (on ? 'checked' : '') + ' ' + (locked ? 'disabled' : '') + '>'
+    return '<label class="opt-row' + (on ? ' on' : '') + '"><input type="checkbox" data-egirl="' + g.id + '" ' + (on ? 'checked' : '') + '>'
       + '<span class="opt-name">' + esc(g.name) + ' <span style="color:var(--muted2);font-size:11px">#' + girlNumber(g.id) + '</span></span></label>';
   }).join('');
 
   let addonHtml = '';
   if (it.addonId) {
     const a = getOption(it.addonId);
-    if (a) addonHtml = '<label class="opt-row' + (E.addon ? ' on' : '') + '" style="margin-top:4px"><input type="checkbox" data-eaddon="1" ' + (E.addon ? 'checked' : '') + ' ' + (locked ? 'disabled' : '') + '>'
+    if (a) addonHtml = '<label class="opt-row' + (E.addon ? ' on' : '') + '" style="margin-top:4px"><input type="checkbox" data-eaddon="1" ' + (E.addon ? 'checked' : '') + '>'
       + '<span class="opt-name">' + esc(tr(a.name)) + '</span><span class="opt-price">+' + money(a.price) + '</span></label>';
   }
 
@@ -4837,19 +4895,19 @@ function editFormHTML(o) {
       + '<input class="input" data-epay="' + m + '" inputmode="numeric" value="' + esc(E.payments[m] === 0 ? '' : E.payments[m]) + '"></div>';
   }).join('');
 
-  return '<div class="step-note" style="margin:0 0 12px">' + (locked
-    ? '완료된 주문입니다. 결제 정보와 정산 금액만 수정할 수 있습니다.'
-    : (S.lang === 'ko' ? '진행 중인 주문입니다. 코스·시간·아가씨를 바꾸면 타이머가 다시 계산됩니다.' : t('orders.edit'))) + '</div>'
+  return '<div class="step-note" style="margin:0 0 12px">' + (closed
+    ? t('edit.closedNotice')
+    : t('edit.activeNotice')) + '</div>'
     + '<div class="form-grid">'
-    + '<div class="field"><label>' + esc(t('order.course')) + '</label><select class="select" id="eItem" ' + (locked ? 'disabled' : '') + '>' + itemOpts + '</select></div>'
-    + '<div class="field"><label>' + esc(t('order.duration')) + '</label><select class="select" id="eRow" ' + (locked ? 'disabled' : '') + '>' + rowOpts + '</select></div>'
+    + '<div class="field"><label>' + esc(t('order.course')) + '</label><select class="select" id="eItem">' + itemOpts + '</select></div>'
+    + '<div class="field"><label>' + esc(t('order.duration')) + '</label><select class="select" id="eRow">' + rowOpts + '</select></div>'
     + '<div class="field" style="grid-column:1/-1"><label>' + esc(t('menu.options')) + '</label><div style="border:1px solid var(--line);border-radius:11px;padding:4px 8px">' + optRows + addonHtml + '</div></div>'
     + '<div class="field" style="grid-column:1/-1"><label>' + esc(t('order.girls')) + ' <span style="text-transform:none;letter-spacing:0;color:var(--muted2)">' + esc(t('menu.needs2')) + '</span></label>'
     + '<div style="border:1px solid var(--line);border-radius:11px;padding:4px 8px;max-height:190px;overflow:auto">' + girls + '</div></div>'
-    + (locked ? '' : '<div class="field"><label>' + (S.lang === 'ko' ? '연장 시간 (분)' : 'Extra minutes') + '</label>'
-      + '<input class="input" id="eExtraMin" type="number" min="0" step="10" value="' + esc(E.extraMin) + '"></div>'
-      + '<div class="field"><label>' + (S.lang === 'ko' ? '연장 금액 (฿)' : 'Extra charge (฿)') + '</label>'
-      + '<input class="input" id="eExtraPrice" type="number" min="0" step="100" value="' + esc(E.extraPrice) + '"></div>')
+    + '<div class="field"><label>' + esc(t('edit.extraMin')) + '</label>'
+    + '<input class="input" id="eExtraMin" type="number" min="0" step="10" value="' + esc(E.extraMin) + '"></div>'
+    + '<div class="field"><label>' + esc(t('edit.extraPrice')) + '</label>'
+    + '<input class="input" id="eExtraPrice" type="number" min="0" step="100" value="' + esc(E.extraPrice) + '"></div>'
     + '</div>'
     + '<div class="section-label" style="margin-top:12px">' + esc(t('order.payment')) + '<span id="editRemain" class="hint"></span></div>'
     + '<div class="form-grid">' + payFields + '</div>';
@@ -4902,13 +4960,20 @@ function saveOrderEdit() {
   const o = getOrder(EDIT_ID);
   if (!o) return;
   readEditForm();
-  const locked = o.status !== 'active';
+  const closed = o.status !== 'active';
   const it = getItem(E.itemId);
   if (!it) return;
   if (!E.girlIds.length) { toast(t('toast.girlNeeded')); return; }
   if (it.requires2 && E.girlIds.length !== 2) { toast(t('toast.girlTwo')); return; }
   const row = it.rows[Math.min(E.rowIdx, it.rows.length - 1)];
   if (!row) return;
+
+  /* what the closed order had before the change: the settlement (charged) may
+     differ from total after 조기 종료, so the edit keeps that difference */
+  const prevTotal = numOr(o.total, 0);
+  const prevCharged = numOr(o.charged, prevTotal);
+  const prevGirls = {};
+  (o.girls || []).forEach(function (g) { prevGirls[g.id] = g; });
 
   o.itemId = it.id;
   o.itemName = Object.assign({}, it.name);
@@ -4930,18 +4995,31 @@ function saveOrderEdit() {
   o.payments = PAY_METHODS.map(function (m) {
     return { method: m, amount: numOr(E.payments[m]) };
   }).filter(function (p) { return p.amount > 0; });
-  if (o.status !== 'active' && (o.charged === null || o.charged === undefined)) o.charged = o.total;
+  if (closed) {
+    /* 오늘 마감 매출 / 결제수단별 add up orderTotal(), which is charged for a
+       closed order, so the settlement has to move with the new total. */
+    o.charged = Math.max(0, Math.round(prevCharged + (o.total - prevTotal)));
+  }
 
-  if (!locked) {
+  if (closed) {
+    /* The order is over: keep each girl's saved slot and place a newly added
+       girl at the order's own start, so no live timer on the floor moves. */
+    const base = numOr(o.createdAt, 0) || Date.now();
+    o.girls = E.girlIds.map(function (gid) {
+      const g = getGirl(gid);
+      if (!g) return null;
+      const prev = prevGirls[gid];
+      const start = prev && numOr(prev.startAt, 0) ? numOr(prev.startAt) : base;
+      return { id: gid, name: g.name, startAt: start, endAt: start + totalMin * 60000 };
+    }).filter(Boolean);
+  } else {
     const now = Date.now();
-    const oldGirls = {};
-    (o.girls || []).forEach(function (g) { oldGirls[g.id] = g; });
     const newGirls = [];
     E.girlIds.forEach(function (gid) {
       const g = getGirl(gid);
       if (!g) return;
       let start;
-      if (oldGirls[gid] && oldGirls[gid].startAt <= now) start = oldGirls[gid].startAt;
+      if (prevGirls[gid] && prevGirls[gid].startAt <= now) start = prevGirls[gid].startAt;
       else start = girlFreeAtExclude(gid, now, o.id);
       newGirls.push({ id: gid, name: g.name, startAt: start, endAt: start + totalMin * 60000 });
     });
