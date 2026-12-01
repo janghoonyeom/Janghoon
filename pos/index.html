@@ -5623,6 +5623,8 @@ function handleBankPhoto(file, kind) {
           refreshBankPhoto(kind);
           return;
         }
+        /* the picture's own row as well: an older build can never clear it */
+        if (typeof syncPushBankPhotos === 'function') syncPushBankPhotos();
         toast(t('bank.added'), 'ok');
         refreshBankPhoto(kind);
       };
@@ -5777,6 +5779,7 @@ var SYNC_ROW = (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP.row) ? CURRE
 var SYNC_BACKUP_ROW = 100 + SYNC_ROW;
 var SYNC_PHOTO_ROW = 200 + SYNC_ROW;
 var SYNC_PHOTO_BACKUP_ROW = 300 + SYNC_ROW;
+var SYNC_BANK_ROW = 400 + SYNC_ROW;   /* bank account / QR photos — own row, so no build without them can erase them */
 var SYNC_STORAGE_OBJ = 'https://lplxzetyctzoezanuiie.supabase.co/storage/v1/object/photos';
 var SYNC_STORAGE_PUB = 'https://lplxzetyctzoezanuiie.supabase.co/storage/v1/object/public/photos';
 
@@ -5963,6 +5966,101 @@ function syncPullPhotos() {
   });
 }
 
+/* ------------------------------------------------ bank account / QR photos
+   `S.bankPhotos` is also kept in its own row (`400 + SYNC_ROW`). A device that
+   still runs a build whose syncPayload has no `bankPhotos` wipes the pictures
+   out of the main row whenever it saves an order; that row is never written by
+   those builds, so the pictures are taken back from it automatically. */
+var syncBankPulling = null;   /* the bank row request in flight, shared by every caller */
+var syncBankChanged = false;   /* the last bank pull actually filled a missing picture */
+
+function syncBankCount(d) {
+  var b = (d && d.bankPhotos && typeof d.bankPhotos === 'object') ? d.bankPhotos : {};
+  var n = 0;
+  for (var i = 0; i < BANK_KINDS.length; i++) {
+    var v = b[BANK_KINDS[i]];
+    if (typeof v === 'string' && v) n++;
+  }
+  return n;
+}
+
+/* the pictures as they stand on this device ({ bank, kbank } of Storage URLs) */
+function syncBankData() {
+  return (S && S.bankPhotos && typeof S.bankPhotos === 'object') ? S.bankPhotos : {};
+}
+
+/* write this device's pictures to the bank row (an empty object on delete) */
+function syncPushBankPhotos() {
+  if (!SYNC_ON) return Promise.resolve(false);
+  return fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+    method: 'POST',
+    headers: syncPostHeaders(),
+    body: JSON.stringify([{ id: SYNC_BANK_ROW, data: { bankPhotos: syncBankData(), updatedAt: Date.now() } }])
+  }).then(function (r) { return r.ok; }).catch(function () { return false; });
+}
+
+/* copy whatever the bank row holds into the state; returns how many were set */
+function syncApplyBankPhotos(bp) {
+  if (!S || !bp || typeof bp !== 'object') return 0;
+  if (!S.bankPhotos || typeof S.bankPhotos !== 'object') S.bankPhotos = {};
+  var n = 0, changed = 0;
+  for (var i = 0; i < BANK_KINDS.length; i++) {
+    var k = BANK_KINDS[i], v = bp[k];
+    if (typeof v !== 'string' || !v) continue;
+    n++;
+    if (S.bankPhotos[k] !== v) { S.bankPhotos[k] = v; changed++; }
+  }
+  syncBankChanged = changed > 0;
+  return n;
+}
+
+/* the pay screen and an open bank photo popup show the restored picture */
+function syncRefreshBankUI() {
+  try {
+    var f = document.getElementById('bankFile');
+    if (document.querySelector('.modal.bank-modal') && f && typeof refreshBankPhoto === 'function') {
+      refreshBankPhoto(f.getAttribute('data-bank'));
+      return;
+    }
+    if (typeof renderView === 'function') renderView();
+  } catch (e) { /* the next render shows it */ }
+}
+
+/* read the bank row and restore any picture the main row lost */
+function syncPullBankPhotos() {
+  if (!SYNC_ON) return Promise.resolve(0);
+  if (syncBankPulling) return syncBankPulling;
+  var job = fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_BANK_ROW + '&select=data', {
+    headers: syncHeaders(),
+    cache: 'no-store'
+  }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (rows) {
+    syncBankPulling = null;
+    var doc = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
+    var bp = (doc && typeof doc === 'object') ? doc.bankPhotos : null;
+    var n = syncApplyBankPhotos(bp);
+    if (!n) return 0;
+    if (typeof syncSaveLocal === 'function') syncSaveLocal();
+    syncRefreshBankUI();
+    /* put them back into the main row too, so even an older device shows them */
+    if (SYNC_READY && syncBankChanged) syncSchedule(400);
+    return n;
+  }).catch(function () {
+    syncBankPulling = null;
+    return 0;
+  });
+  syncBankPulling = job;
+  return job;
+}
+
+/* boot / adopt: the state just taken has no picture — take it from its own row */
+function syncBankRestore() {
+  if (!SYNC_ON || !S) return Promise.resolve(0);
+  if (syncBankCount(S) > 0) return Promise.resolve(0);
+  return syncPullBankPhotos();
+}
 function syncJson() {
   try { return JSON.stringify(syncPayload()); } catch (e) { return ''; }
 }
@@ -6099,6 +6197,7 @@ function syncAdopt(data) {
   SYNC_LAST_OK = Date.now();
   setSyncState('ok');
   if (needPhotoPull) syncPullPhotos();
+  syncBankRestore();   /* a build without bankPhotos may have just cleared them */
   if (SYNC_READY && nextActiveCount > prevActiveCount && typeof playAlarm === 'function') playAlarm('order');
   if (modalOpen()) {
     PENDING_REMOTE = true;          /* re-render once the modal closes */
@@ -6324,6 +6423,10 @@ function syncStart() {
     else if (syncDirty) { syncSchedule(60); }
     syncSchedulePoll();
     syncStartRealtime();
+    syncBankRestore().then(function (n) {
+      /* seed the bank row from a device that still holds the pictures */
+      if (n > 0 || syncBankCount(S) > 0) syncPushBankPhotos();
+    });
   }).catch(function () {
     setSyncState('offline');
     if (!syncBootTimer) {
@@ -6779,6 +6882,8 @@ function onClick(e) {
         if (!r) return;
         setBankPhotoUrl(kind, null);
         save();
+        /* the picture's own row is emptied too, so it is not restored later */
+        if (typeof syncPushBankPhotos === 'function') syncPushBankPhotos();
         toast(t('bank.deleted'), 'ok');
         refreshBankPhoto(kind);
       });
