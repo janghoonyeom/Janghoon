@@ -1666,7 +1666,7 @@ function seedData() {
       },
       {
         id: 'std_full', sectionId: 'sec_std', badge: '',
-        name: L('샤워 + B2B + BJ + 연애', 'Shower + B2B + BJ + Full', 'シャワー + B2B + フェラ + フルサービス', '洗澡 + B2B + 口交 + 全面服务'),
+        name: L('스탠다드 룸', 'Standard Room', 'スタンダードルーム', '标准房'),
         desc: L('샤워부터 풀 서비스까지', 'Everything from shower to full service', 'シャワーからフルサービスまで', '从洗澡到全面服务的完整体验'),
         requires2: false, addonId: '',
         rows: [
@@ -2090,6 +2090,96 @@ function dnaSeedData() {
   };
 }
 
+/* ------------------------------------------------------- course label fix ---
+   Two DonQuixote courses went onto the board without their room name in it, so
+   a bill and an order list read as if no room had been chosen: the standard
+   room course was saved as its service line ('샤워 + B2B + BJ + 연애') and the
+   VIP mat as the bare 'VIP 누루매트'. Since 2026-12-01 both carry the room: the
+   menu items are renamed here (existing shop state included) and orders saved
+   before keep their room too, through courseNameOf() below.
+   Cube and DNA print their own wording and keep it: only DonQuixote's bare
+   'VIP 누루매트' becomes 'VIP 자쿠지 누루매트'. */
+const STD_ROOM_LABEL = { ko: '스탠다드 룸', en: 'Standard Room', ja: 'スタンダードルーム', zh: '标准房' };
+const DNA_STD_ROOM_LABEL = { ko: '스탠다드룸', en: 'Standard', ja: 'スタンダードルーム', zh: '标准房' };
+const VIP_NURU_LABEL = { ko: 'VIP 자쿠지 누루매트', en: 'VIP Jacuzzi Nuru Mat', ja: 'VIP ジャグジーヌルマット', zh: 'VIP 按摩浴缸 Nuru 气垫床' };
+const COURSE_LABEL_FIX = {
+  donquixote: { std_full: STD_ROOM_LABEL, vip_nuru: VIP_NURU_LABEL },
+  cube: { std_full: STD_ROOM_LABEL },
+  dna: { std_full: DNA_STD_ROOM_LABEL }
+};
+/* what the same two courses were saved as before the rename, in any language */
+const COURSE_OLD_NAMES = [
+  {
+    label: 'std_full',
+    names: [
+      '샤워 + B2B + BJ + 연애', 'Shower + B2B + BJ + Full',
+      'シャワー + B2B + フェラ + フルサービス', '洗澡 + B2B + 口交 + 全面服务',
+      '샤워+바디투바디+BJ+연애마무리', 'Shower+B2B+BJ+Full Service', '샤워 + 바디투바디 + BJ + 연애'
+    ]
+  },
+  {
+    label: 'vip_nuru',
+    names: [
+      'VIP 누루매트', 'VIP Nuru Mat', 'VIP ヌルジェルマット', 'VIP nuru 气垫床'
+    ]
+  }
+];
+function courseLabelFor(st, shopId, itemId) {
+  const fix = COURSE_LABEL_FIX[shopId];
+  if (!fix || !itemId) return null;
+  const lab = fix[itemId];
+  if (!lab) return null;
+  /* the room as this shop names it today wins over the constant copy */
+  if (itemId === 'std_full') {
+    const secs = (st && Array.isArray(st.sections)) ? st.sections : [];
+    const sec = secs.filter(function (s) { return s && s.id === 'sec_std'; })[0];
+    if (sec && sec.name && sec.name.ko) return sec.name;
+  }
+  return lab;
+}
+/* the same label worked out from a course name alone (orders saved before item
+   ids were written, or before the menu was renamed) */
+function courseLabelForName(st, shopId, name) {
+  if (!name || typeof name !== 'object') return null;
+  for (let i = 0; i < COURSE_OLD_NAMES.length; i++) {
+    const grp = COURSE_OLD_NAMES[i];
+    const hit = grp.names.some(function (n) {
+      return name.ko === n || name.en === n || name.ja === n || name.zh === n;
+    });
+    if (!hit) continue;
+    const fix = COURSE_LABEL_FIX[shopId];
+    if (!fix || !fix[grp.label]) continue;
+    return courseLabelFor(st, shopId, grp.label);
+  }
+  return null;
+}
+/* the name an order's course is shown with: its room, in the reader's language */
+function courseNameOf(o) {
+  if (!o) return '';
+  const shopId = (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP) ? CURRENT_SHOP.id : '';
+  let lab = courseLabelFor(S, shopId, o.itemId);
+  if (!lab) lab = courseLabelForName(S, shopId, o.itemName);
+  if (lab) return tr(lab);
+  return tr(o.itemName);
+}
+/* the saved menu copy gets the same rename, so a new order is written with the
+   room in its course name and the board / cart label matches the bill */
+function migrateCourseLabels(st) {
+  if (!st || !Array.isArray(st.items)) return false;
+  const shopId = (typeof CURRENT_SHOP !== 'undefined' && CURRENT_SHOP) ? CURRENT_SHOP.id : '';
+  let changed = false;
+  st.items.forEach(function (it) {
+    if (!it || !it.id) return;
+    const lab = courseLabelFor(st, shopId, it.id);
+    if (!lab) return;
+    const nm = it.name || {};
+    if (nm.ko === lab.ko && nm.en === lab.en && nm.ja === lab.ja && nm.zh === lab.zh) return;
+    it.name = { ko: lab.ko, en: lab.en, ja: lab.ja, zh: lab.zh };
+    changed = true;
+  });
+  return changed;
+}
+
 /* A shop row first opened while the app still shipped one shared menu carries
    that old list. Swap only the menu (rooms, courses, options) for the shop's
    own one; girls, orders and uploaded photos stay as they are. Runs once per
@@ -2100,12 +2190,13 @@ const SHOP_MENU_SWAP = {
 };
 function migrateShopMenu(st) {
   if (!st || typeof st !== 'object') return false;
-  if (typeof CURRENT_SHOP === 'undefined' || !CURRENT_SHOP) return false;
+  const renamed = migrateCourseLabels(st);   /* every shop, whatever its menu */
+  if (typeof CURRENT_SHOP === 'undefined' || !CURRENT_SHOP) return renamed;
   const swap = SHOP_MENU_SWAP[CURRENT_SHOP.id];
-  if (!swap) return false;
-  if (st.menuVer === swap.ver) return false;
+  if (!swap) return renamed;
+  if (st.menuVer === swap.ver) return renamed;
   /* a shop that is already trading keeps the menu it opened with */
-  if (Array.isArray(st.orders) && st.orders.length) return false;
+  if (Array.isArray(st.orders) && st.orders.length) return renamed;
   const ids = (st.items || []).map(function (i) { return i.id; });
   if (swap.marks.every(function (m) { return ids.indexOf(m) >= 0; })) {
     /* this state already carries the shop's own menu, only an older version of
@@ -2121,7 +2212,7 @@ function migrateShopMenu(st) {
       added = true;
     });
     st.menuVer = swap.ver;
-    return added;
+    return added || renamed;
   }
   const seed = swap.seed();
   const keepPhoto = {};
@@ -4167,7 +4258,7 @@ function ticketHTML(o) {
   return '<div class="ticket"><div class="ticket-top"><span class="ticket-no">' + esc(t('done.orderNo')) + ' ' + orderNo(o) + '</span>'
     + '<span style="font-size:12px;color:var(--muted)">' + langFlag(o.lang) + ' ' + esc(langLabel(o.lang)) + '</span></div>'
     + '<div class="ticket-body">'
-    + '<div class="ticket-course">' + esc(tr(o.itemName)) + '</div>'
+    + '<div class="ticket-course">' + esc(courseNameOf(o)) + '</div>'
     + '<div class="ticket-meta">' + esc(durLabel(o.minutes)) + (o.shots ? ' · ' + o.shots + 'S' : '')
     + (o.options && o.options.length ? ' · ' + o.options.map(function (x) { return esc(tr(x.name)); }).join(', ') : '')
     + (o.addon ? ' · ' + esc(tr(o.addon.name)) : '') + '</div>'
@@ -4348,7 +4439,7 @@ function orderRowHTML(o) {
     + '<div class="order-time"><span class="ot-names">' + esc(who) + '</span>'
     + '<span class="ot-clock">' + fmtClock(o.createdAt) + '</span>'
     + '<span class="no">' + orderNo(o) + '</span></div>'
-    + '<div class="order-main"><div class="order-title">' + esc(tr(o.itemName)) + statusTagHTML(o) + '</div>'
+    + '<div class="order-main"><div class="order-title">' + esc(courseNameOf(o)) + statusTagHTML(o) + '</div>'
     + '<div class="order-sub">' + langFlag(o.lang) + ' ' + esc(langLabel(o.lang)) + ' · ' + esc(durLabel(o.minutes))
     + (o.shots ? ' · ' + o.shots + 'S' : '')
     + (o.options && o.options.length ? ' · ' + esc(o.options.map(function (x) { return tr(x.name); }).join(', ')) : '')
@@ -4508,7 +4599,7 @@ function orderDetailHTML(o) {
   const payLines = (o.payments || []).map(function (p) {
     return '<div class="ot-line"><span class="k">' + esc(t('pay.' + p.method)) + '</span><span class="v">' + money(p.amount) + '</span></div>';
   }).join('');
-  return '<div class="ot-head"><div><div class="ot-course">' + esc(tr(o.itemName)) + '</div>'
+  return '<div class="ot-head"><div><div class="ot-course">' + esc(courseNameOf(o)) + '</div>'
     + '<div class="ot-sub">' + orderNo(o) + ' · ' + statusTagHTML(o) + ' · ' + esc(durLabel(o.minutes + numOr(o.extraMin, 0))) + (o.shots ? ' · ' + o.shots + 'S' : '') + '</div></div>'
     + '<div class="ot-amount"><div class="k">' + esc(t('order.total')) + '</div><div class="v">' + money(orderTotal(o)) + '</div></div></div>'
     + '<div class="ot-sec"><div class="ot-sec-title">' + esc(t('order.girls')) + '</div><div class="ot-girls">'
@@ -4608,7 +4699,7 @@ function completeOrderFlow() {
   if (!o) return;
   confirmBox({
     title: t('orders.complete') + ' — ' + orderNo(o),
-    msg: orderNo(o) + ' · ' + tr(o.itemName) + '\n' + money(o.total),
+    msg: orderNo(o) + ' · ' + courseNameOf(o) + '\n' + money(o.total),
     ok: t('orders.complete')
   }).then(function (res) {
     if (!res) return;
@@ -4621,7 +4712,7 @@ function deleteOrderFlow() {
   if (!o) return;
   confirmBox({
     title: '주문 기록 삭제',
-    msg: orderNo(o) + ' · ' + tr(o.itemName) + '\n삭제하면 되돌릴 수 없습니다.',
+    msg: orderNo(o) + ' · ' + courseNameOf(o) + '\n삭제하면 되돌릴 수 없습니다.',
     ok: '삭제', danger: true
   }).then(function (res) {
     if (!res) return;
@@ -4848,7 +4939,7 @@ function exportCSV(day) {
     lines.push([
       orderNo(o), fmtDay(o.createdAt) + ' ' + fmtClockSec(o.createdAt),
       o.status === 'active' ? '진행중' : (o.status === 'early' ? '조기종료' : '완료'),
-      langLabel(o.lang), sec ? tr(sec.name) : '', tr(o.itemName), o.minutes, numOr(o.extraMin),
+      langLabel(o.lang), sec ? tr(sec.name) : '', courseNameOf(o), o.minutes, numOr(o.extraMin),
       o.shots === null || o.shots === undefined ? '' : o.shots,
       optTxt, o.addon ? tr(o.addon.name) + '+' + o.addon.price : '',
       girlNamesText(o), o.basePrice, (o.options || []).reduce(function (s, x) { return s + numOr(x.price); }, 0) + (o.addon ? numOr(o.addon.price) : 0) + numOr(o.extraPrice),
@@ -7049,8 +7140,12 @@ function onKeydown(e) {
 /* ------------------------------------------------------------------- boot */
 function boot() {
   loadState();
-  /* the Cube row still held the old shared menu: send the swapped one up */
-  if (MENU_MIGRATED && typeof syncSchedule === 'function') syncSchedule(600);
+  /* a menu / course label renamed on this device is pushed once the first pull
+     has told us the row's stamp: a blind push at boot could overwrite orders
+     another device added meanwhile. Until then the pull path re-applies the
+     rename to the state it adopts and pushes it from there. */
+  if (MENU_MIGRATED && typeof syncSchedule === 'function'
+      && typeof SYNC_READY !== 'undefined' && SYNC_READY) syncSchedule(600);
   if (S.lang && T[S.lang]) document.documentElement.lang = S.lang;
   D = newDraft();
   VIEW = 'menu';
