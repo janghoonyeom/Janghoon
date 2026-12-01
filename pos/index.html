@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261202020840">
+<meta name="app-build" content="20261202021324">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -6904,6 +6904,13 @@ function syncAdopt(data, force) {
   next.seq = rec.seq;
   next.checkSeq = rec.checkSeq;
   next.shiftStartAt = rec.shiftStartAt;
+  /* An older build in the shop can save an order and drop these two fields from
+     the row. Then this device keeps the setting it already holds instead of
+     falling back to 04:00 (a brand-new device still starts at the default). */
+  if (data.autoCloseEnabled === undefined && data.autoCloseTime === undefined && S && typeof S === 'object') {
+    if (S.autoCloseEnabled !== undefined) next.autoCloseEnabled = autoCloseIsOn(S);
+    if (S.autoCloseTime !== undefined) next.autoCloseTime = autoCloseTimeText(S);
+  }
   if (typeof normalizeAutoClose === 'function') normalizeAutoClose(next);
   if (typeof ensureShiftStart === 'function') ensureShiftStart(next);
   var recovered = rec.more;
