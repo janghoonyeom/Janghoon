@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261202165837">
+<meta name="app-build" content="20261202234712">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -1752,7 +1752,7 @@ function seedDoc() {
         desc: L('샤워부터 풀 서비스까지', 'Everything from shower to full service', 'シャワーからフルサービスまで', '从洗澡到全面服务的完整体验'),
         requires2: false, addonId: '',
         rows: [
-          { min: 40, shots: 1, price: 2400 },
+          { min: 40, shots: 1, price: 2400, koOnly: true },
           { min: 60, shots: 1, price: 2600 },
           { min: 60, shots: 2, price: 3600 },
           { min: 90, shots: 1, price: 3200 },
@@ -1894,7 +1894,7 @@ function cubeSeedData() {
         desc: SERVICE,
         requires2: false, addonId: '',
         rows: [
-          { min: 40, shots: 1, price: 2400 },
+          { min: 40, shots: 1, price: 2400, koOnly: true },
           { min: 60, shots: 1, price: 2600 },
           { min: 60, shots: 2, price: 3600 },
           { min: 90, shots: 1, price: 3200 },
@@ -2070,7 +2070,7 @@ function dnaSeedData() {
         name: STDROOM, desc: SERVICE,
         requires2: false, addonId: '',
         rows: [
-          { min: 40, shots: 1, price: 2400 },
+          { min: 40, shots: 1, price: 2400, koOnly: true },
           { min: 60, shots: 1, price: 2600 },
           { min: 60, shots: 2, price: 3600 },
           { min: 90, shots: 1, price: 3200 },
@@ -3986,15 +3986,40 @@ function sectionCrown(sec) {
   return /VIP/i.test(all) || sec.art === 'mat2' || sec.art === 'suite';
 }
 
+/* The standard room's 40-minute / 2,400฿ row is Korean-menu only (asked
+   2026-12-02): the English, Japanese and Chinese posters do not list it.
+   The row itself stays in `it.rows` — the Korean board and orders already
+   booked with it keep working, and the admin price editor still shows it —
+   and it is only skipped while drawing the menu board in another language.
+   Rows saved before the `koOnly` flag existed are recognised by duration and
+   price, so a tablet holding older cloud data hides it too. */
+function isKoOnlyRow(row) {
+  if (!row) return false;
+  if (row.koOnly === true) return true;
+  if (numOr(row.min, 0) !== 40 || numOr(row.price, 0) !== 2400) return false;
+  return row.shots === 1 || row.shots === null || row.shots === undefined;
+}
+
+function rowShown(row) {
+  return S.lang === 'ko' || !isKoOnlyRow(row);
+}
+
+function shownRows(it) {
+  const rows = it && it.rows ? it.rows : [];
+  return rows.filter(rowShown);
+}
+
 function isSingleLineItem(it) {
-  if (!it || it.rows.length !== 1) return false;
-  const s = it.rows[0].shots;
+  const rows = shownRows(it);
+  if (!it || rows.length !== 1) return false;
+  const s = rows[0].shots;
   return s === null || s === undefined || numOr(s, 0) === 0;
 }
 
 function priceGroups(it) {
   const groups = [];
   it.rows.forEach(function (r, i) {
+    if (!rowShown(r)) return;
     let g = null;
     for (let k = 0; k < groups.length; k++) if (groups[k].min === r.min) g = groups[k];
     if (!g) { g = { min: r.min, rows: [] }; groups.push(g); }
@@ -4055,7 +4080,12 @@ function menuBadgeText(badge) {
 }
 
 function sectionRowHTML(sec) {
-  const items = S.items.filter(function (i) { return i.sectionId === sec.id; });
+  const items = S.items.filter(function (i) {
+    if (i.sectionId !== sec.id) return false;
+    /* A course whose every price row is hidden for this language (only the
+       Korean-only 40 min row exists) is left off the board entirely. */
+    return !(i.rows && i.rows.length) || shownRows(i).length > 0;
+  });
   if (!items.length) return '';
   const lineItems = items.filter(isSingleLineItem);
   const tableItems = items.filter(function (it) { return !isSingleLineItem(it); });
