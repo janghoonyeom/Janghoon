@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261203151341">
+<meta name="app-build" content="20261203161652">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -1737,6 +1737,10 @@ function seedData() {
      saved before this feature existed picks them up as well. */
   if (d.autoCloseEnabled === undefined) d.autoCloseEnabled = true;
   if (d.autoCloseTime === undefined) d.autoCloseTime = AUTO_CLOSE_DEFAULT_TIME;
+  /* When a shift start was repaired by hand, this is the moment of the
+     repair. 0 means "never repaired" and the merge keeps its old rule
+     (the later shift start wins). */
+  if (d.shiftOverrideAt === undefined) d.shiftOverrideAt = 0;
   d._isSeed = true;
   return d;
 }
@@ -6660,6 +6664,11 @@ function syncPayload() {
     seq: S.seq,
     checkSeq: S.checkSeq,
     shiftStartAt: numOr(S.shiftStartAt, 0),
+    /* When the shift start was repaired by hand (a late automatic close hid the
+       day's orders), this is the moment of that repair. The newest repair wins
+       the merge, so the repaired (earlier) shift start reaches a tablet that is
+       left running — no restart needed. */
+    shiftOverrideAt: numOr(S.shiftOverrideAt, 0),
     /* the shop's own closing time (Thai time), so every tablet closes the same
        shift at the same moment, and a device switched off at 04:00 catches it
        up as soon as it comes back */
@@ -7211,6 +7220,11 @@ function syncMergeRecordsWith(d, L) {
   /* the row's own list, as the merge would keep it without this device */
   var orders = mergeOrders(rowOrders, localOrders, delOrd, cleared, reset, now);
   var girls = mergeGirls(rowGirls, localGirls, delGirl, now);
+  var ovL = numOr(L.shiftOverrideAt, 0), ovR = numOr(d.shiftOverrideAt, 0);
+  var shiftStart, shiftOverride;
+  if (ovR > ovL) { shiftStart = numOr(d.shiftStartAt, 0); shiftOverride = ovR; }
+  else if (ovL > ovR) { shiftStart = numOr(L.shiftStartAt, 0); shiftOverride = ovL; }
+  else { shiftStart = Math.max(numOr(L.shiftStartAt, 0), numOr(d.shiftStartAt, 0)); shiftOverride = ovL; }
   var rowClear = numOr(d.ordersClearedAt, 0), myClear = numOr(L.ordersClearedAt, 0);
   var freshClear = rowClear > myClear && rowClear > 0;
   if (freshClear) {
@@ -7231,8 +7245,12 @@ function syncMergeRecordsWith(d, L) {
     checkSeq: Math.max(numOr(L.checkSeq, 0), numOr(d.checkSeq, 0), maxGirlTurn(girls)),
     /* the shift start only ever moves forward (a close, manual or automatic);
        keeping the later one stops a stale tablet from un-closing the shop and
-       closing the same 04:00 boundary a second time */
-    shiftStartAt: Math.max(numOr(L.shiftStartAt, 0), numOr(d.shiftStartAt, 0)),
+       closing the same 04:00 boundary a second time.
+       A hand repair is the one exception: whoever repaired it later stamped
+       `shiftOverrideAt`, and that side's shift start wins — even when it is
+       earlier — so a running tablet adopts the repair by pulling alone. */
+    shiftStartAt: shiftStart,
+    shiftOverrideAt: shiftOverride,
     /* the later "closing time was changed at" wins too: an old tablet must not
        make a changed time close the shift straight away */
     autoCloseSkipBefore: Math.max(numOr(L.autoCloseSkipBefore, 0), numOr(d.autoCloseSkipBefore, 0)),
@@ -7257,6 +7275,7 @@ function syncMergeRecords(d) {
   S.seq = m.seq;
   S.checkSeq = m.checkSeq;
   S.shiftStartAt = m.shiftStartAt;
+  S.shiftOverrideAt = m.shiftOverrideAt;
   S.autoCloseSkipBefore = m.autoCloseSkipBefore;
   return m.more;
 }
@@ -7380,6 +7399,7 @@ function syncAdopt(data, force) {
   next.seq = rec.seq;
   next.checkSeq = rec.checkSeq;
   next.shiftStartAt = rec.shiftStartAt;
+  next.shiftOverrideAt = rec.shiftOverrideAt;
   next.autoCloseSkipBefore = rec.autoCloseSkipBefore;
   /* An older build in the shop can save an order and drop these two fields from
      the row. Then this device keeps the setting it already holds instead of
