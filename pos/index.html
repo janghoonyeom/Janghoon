@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261203144501">
+<meta name="app-build" content="20261203151341">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -439,6 +439,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 .girl-state{
   margin:0 9px 9px;padding:4px 8px;border-radius:7px;font-size:11px;font-weight:700;
   display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;width:fit-content;
+  max-width:calc(100% - 18px);line-height:1.25;
 }
 .state-free{background:rgba(111,211,156,.12);color:var(--green)}
 .state-busy{background:rgba(240,124,124,.12);color:#ffa8a8}
@@ -875,7 +876,7 @@ body.girl-lb-open{overflow:hidden}
 .girl-lb-name .lb-num{position:static;background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold2)}
 .girl-lb-state{
   display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:5px 10px;border-radius:8px;
-  font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;width:fit-content;
+  font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;width:fit-content;max-width:100%;
   border:none;cursor:pointer;font-family:inherit;
 }
 .girl-lb-state.state-free{background:rgba(111,211,156,.12);color:var(--green)}
@@ -2764,6 +2765,15 @@ function mergeGirls(serverGirls, localGirls, deletedIds, now) {
     if (!out.photo && other.photo) out.photo = other.photo;
     if (!out.hasPhoto && other.hasPhoto) out.hasPhoto = true;
     if (!String(out.name || '') && other.name) out.name = other.name;
+    /* Her countdown at the shop she is away at is written into this shop's own
+       row by that shop (awayBusyUntil). A copy that never heard of it — an
+       older build, or a device that only renamed her — must not wipe a timer
+       that is still running while she is away. */
+    if (!numOr(out.awayBusyUntil, 0) && String(out.awayShop || '')) {
+      var awayUntil = Math.max(numOr(p.s.awayBusyUntil, 0), numOr(p.l.awayBusyUntil, 0));
+      if (awayUntil > now) out.awayBusyUntil = awayUntil;
+    }
+    if (!out.awayBusyUntil) out.awayBusyUntil = 0;
     return out;
   });
 }
@@ -2794,6 +2804,7 @@ function migrateShiftFields() {
   let maxSeq = numOr(S.checkSeq, 0);
   S.girls.forEach(function (g, i) {
     if (g.checkedIn === undefined || g.checkedIn === null) g.checkedIn = true;
+    if (g.awayBusyUntil === undefined || g.awayBusyUntil === null) g.awayBusyUntil = 0;
     if (g.checkedIn) {
       if (g.checkInSeq === undefined || g.checkInSeq === null) {
         g.checkInSeq = maxSeq + 1;
@@ -3576,6 +3587,7 @@ function runCloseBusinessDay(isAuto, boundaryMs, nowMs) {
     g.checkInSeq = null;
     g.checkInAt = null;
     g.awayShop = '';
+    g.awayBusyUntil = 0;    /* nobody is working at another shop after the close */
     girlTouch(g, at);       /* everyone off shift: a stale tablet must not undo it */
   });
   if (isAuto) S.autoClosedAt = now;
@@ -3675,7 +3687,7 @@ function tick() {
     const away = !busy && g && g.awayShop ? g.awayShop : '';
     el.className = 'girl-state ' + (busy ? 'state-busy' : (away ? 'state-away' : 'state-free'));
     if (busy) el.innerHTML = '<span class="dot"></span>' + esc(t('girls.busy')) + ' · ' + fmtDur(until - now);
-    else if (away && typeof girlAwayLabel === 'function') el.innerHTML = '<span class="dot"></span>' + esc(girlAwayLabel(away));
+    else if (away && typeof girlAwayText === 'function') el.innerHTML = '<span class="dot"></span>' + esc(girlAwayText(g));
     else el.innerHTML = '<span class="dot"></span>' + esc(t('girls.free'));
   });
   /* full-screen girl photo popup: live status + drop it when she leaves */
@@ -4336,7 +4348,7 @@ function girlCardHTML(g) {
   const busy = girlBusyUntil(g.id) > Date.now();
   const away = !busy && g.awayShop ? g.awayShop : '';
   const stCls = busy ? 'state-busy' : (away ? 'state-away' : 'state-free');
-  const stTxt = busy ? (t('girls.busy') + ' · ' + fmtDur(girlBusyUntil(g.id) - Date.now())) : (away ? girlAwayLabel(away) : t('girls.free'));
+  const stTxt = girlStateText(g);
   return '<button class="girl-card' + (picked ? ' selected' : '') + (dim ? ' dimmed' : '') + (other >= 0 ? ' assigned-other' : '') + (away ? ' away-out' : '') + '" data-girl="' + g.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">'
     + '<div class="girl-photo"><img src="' + girlPhoto(g) + '" alt="' + esc(g.name) + '" decoding="async">'
     + '<span class="girl-num">#' + pad2(turn) + '</span>'
@@ -4421,8 +4433,18 @@ function girlAwayLabel(awayShopId) {
 function girlStateText(g) {
   const until = girlBusyUntil(g.id);
   if (until > Date.now()) return t('girls.busy') + ' · ' + fmtDur(until - Date.now());
-  if (g && g.awayShop) return girlAwayLabel(g.awayShop);
+  if (g && g.awayShop) return girlAwayText(g);
   return t('girls.free');
+}
+
+/* `돈키호테 출장 · 58:29` — while she works at the shop she is away at, that
+   shop keeps her remaining time in this shop's row (`awayBusyUntil`), so the
+   card, the photo popup and the 1-second tick count it down here too. Once the
+   time is up (or she is released) only `돈키호테 출장` is left. */
+function girlAwayText(g) {
+  const lbl = girlAwayLabel(g && g.awayShop);
+  const rem = numOr(g && g.awayBusyUntil, 0) - Date.now();
+  return rem > 0 ? lbl + ' · ' + fmtDur(rem) : lbl;
 }
 
 function updateGirlLightboxState() {
@@ -5886,6 +5908,7 @@ function checkOutGirl(id) {
     g.checkInAt = null;
     g.checkInSeq = null;
     g.awaySharedShop = '';
+    g.awayBusyUntil = 0;
     girlTouch(g);            /* a tablet still holding her as on duty must not win */
     D.girlIds = D.girlIds.filter(function (x) { return x !== id; });
     save();
@@ -6867,6 +6890,83 @@ function syncAwayApply(g, prevShared, awayVal, share) {
   return Promise.all(jobs);
 }
 
+/* ------------------------- her countdown on the shop she came from
+   A guest is a girl of another shop: her own shop's screens show `돈키호테 출장`
+   while she works here. So whenever an order with her is started, changed,
+   extended, ended, deleted or cleared, this device writes her current
+   `girlBusyUntil` into HER row (`g.guestFrom`) as `awayBusyUntil` — her card
+   there then reads `돈키호테 출장 · 58:29` and counts down every second.
+   Same safe write as the guest list itself: read, change only `girls`, PATCH
+   under the stamp just read (`data->>stamp=eq.<stamp>`), retried on a fresh
+   read if that shop took a bill in between. Her shop's orders, menu, settings
+   and shift start are never touched. */
+var AWAY_BUSY_GAP_MS = 350;    /* one write for a burst of taps */
+var awayBusyTimer = null;
+var awayBusySent = {};         /* guest id → awayBusyUntil this device last wrote */
+
+/* `guest_dna_g3` on this shop's list → { shop: 'dna', girlId: 'g3' } */
+function awayGuestTarget(g) {
+  if (!g || !g.guestFrom || typeof g.id !== 'string') return null;
+  var pre = 'guest_' + String(g.guestFrom) + '_';
+  if (g.id.indexOf(pre) !== 0) return null;
+  var girlId = g.id.slice(pre.length);
+  return girlId ? { shop: String(g.guestFrom), girlId: girlId } : null;
+}
+
+function syncAwayBusyWrite(t, until) {
+  return syncAwayMutate(t.shop, function (girls) {
+    var now = Date.now(), found = null;
+    for (var i = 0; i < girls.length; i++) {
+      if (girls[i] && girls[i].id === t.girlId) { found = girls[i]; break; }
+    }
+    if (!found) return null;                       /* no longer on their list */
+    if (numOr(found.awayBusyUntil, 0) === numOr(until, 0)) return null;   /* already there */
+    found.awayBusyUntil = numOr(until, 0);
+    girlTouch(found, now);                         /* her card there takes this copy */
+    return { girls: girls };
+  });
+}
+
+/* every guest on this shop's list: how long she is working here right now */
+function syncAwayBusyFlush() {
+  if (!SYNC_ON || !S || !Array.isArray(S.girls)) return;
+  if (typeof SYNC_READY !== 'undefined' && !SYNC_READY) return;
+  var now = Date.now(), jobs = [];
+  S.girls.forEach(function (g) {
+    var t = awayGuestTarget(g);
+    if (!t) return;
+    /* sent home here or there: no countdown is left on her own shop */
+    var until = g.checkedIn ? girlBusyUntil(g.id, now) : 0;
+    if (awayBusySent[g.id] === until) return;
+    awayBusySent[g.id] = until;
+    jobs.push(syncAwayBusyWrite(t, until).catch(function () {
+      /* the write did not land: try again on the next pass */
+      if (awayBusySent[g.id] === until) delete awayBusySent[g.id];
+    }));
+  });
+  if (!jobs.length) return;
+  Promise.all(jobs).catch(function () { /* the next pass retries */ });
+}
+
+function syncAwayBusyReconcile(delay) {
+  if (!SYNC_ON || !S) return;
+  if (typeof SYNC_READY !== 'undefined' && !SYNC_READY) return;
+  if (awayBusyTimer) return;
+  awayBusyTimer = setTimeout(function () {
+    awayBusyTimer = null;
+    syncAwayBusyFlush();
+  }, delay === undefined ? AWAY_BUSY_GAP_MS : delay);
+}
+
+/* A guest booked while she was busy starts later: no save happens at that
+   moment, so a slow pass keeps her own shop's card in step. It writes only
+   when her remaining time differs from what was already written. */
+var syncAwayBusyTick = null;
+function syncAwayBusyStart() {
+  if (syncAwayBusyTick) return;
+  syncAwayBusyTick = setInterval(syncAwayBusyFlush, 20000);
+}
+
 function syncPushPhotos(allowEmpty) {
   if (!SYNC_ON) return;
   if (typeof photoCacheExtract === 'function') photoCacheExtract(S);
@@ -7359,6 +7459,9 @@ function syncSchedule(delay) {
 function syncAfterSave(silent) {
   if (!SYNC_ON || syncMuted) return;
   syncSchedule(silent ? 400 : 80);
+  /* an order started / changed / ended / deleted here moves a guest's remaining
+     time on her own shop's card too */
+  if (typeof syncAwayBusyReconcile === 'function') syncAwayBusyReconcile(silent ? 600 : 200);
 }
 
 function syncFlush(force) {
@@ -7641,6 +7744,7 @@ function syncBoot() {
     });
   }
   syncStart();
+  syncAwayBusyStart();
   appVersionTimerStart();
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (syncDirty) syncFlush(false); }
@@ -8324,6 +8428,9 @@ function applyGirlAway(gid, awayVal, share) {
   const prevShared = g.awaySharedShop || '';
   g.awayShop = awayVal;
   g.awaySharedShop = (awayVal && share) ? awayVal : '';
+  /* a fresh away state starts with no countdown: the shop she goes to writes
+     her remaining time here once a guest order for her begins there */
+  g.awayBusyUntil = 0;
   girlTouch(g);            /* the newest copy of her shift state wins the merge */
   if (typeof markUserEdit === 'function') markUserEdit();
   if (awayVal) {
