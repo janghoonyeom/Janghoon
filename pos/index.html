@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261202234712">
+<meta name="app-build" content="20261203144501">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -418,8 +418,17 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
   position:absolute;top:8px;left:8px;padding:2px 7px;border-radius:6px;font-size:10.5px;font-weight:800;
   background:rgba(10,11,14,.66);color:var(--gold2);letter-spacing:.5px;
 }
-.girl-info{padding:9px 11px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px}
-.girl-info .girl-name{flex:1 1 auto;min-width:0}
+/* a girl sent over from another shop (`Cube 출장`) — small, out of the way */
+.girl-guest-tag{
+  position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:2px 7px;border-radius:6px;
+  font-size:10px;font-weight:800;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:rgba(167,139,250,.2);border:1px solid rgba(167,139,250,.48);color:#d8ccff;
+}
+.photo-item .girl-guest-tag{left:auto;right:6px;bottom:6px;max-width:calc(100% - 12px)}
+.girl-guest-tag.lb-guest-tag{position:static;display:inline-flex;margin-left:6px;max-width:none;font-size:11px;padding:3px 8px}
+.shift-tag.away{background:rgba(167,139,250,.14);color:#c4b5fd;border-color:rgba(167,139,250,.4)}
+.girl-name-static{display:block;font-size:14.5px;font-weight:700;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.girl-info{padding:9px 11px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px}.girl-info .girl-name{flex:1 1 auto;min-width:0}
 .girl-name{font-size:14.5px;font-weight:700;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* finished-job counter: one gold circle per job, 6 then +N */
@@ -1307,6 +1316,15 @@ const T = {
     'girls.full': '2명 모두 선택되었습니다',
     'girls.full1': '선택 완료', 'girls.noneShort': '미선택',
     'girls.assignedTag': '코스 {n}', 'girls.assignedOther': '코스 {n}에 배정된 아가씨입니다',
+    /* 출장 — 상대방 매장 목록에도 띄울지 묻는 확인창 */
+    'awayShare.title': '출장 — {shop}',
+    'awayShare.msg': '상대방 매장({shop}) 아가씨 리스트에도 띄울까요? 띄우면 그 매장에서 이 아가씨로 주문·정산할 수 있습니다.',
+    'awayShare.yes': '예 · 상대 매장에도 띄우기',
+    'awayShare.no': '아니오 · 출장 중만 표시',
+    'awayShare.sent': '{shop} 아가씨 리스트에 띄웠습니다.',
+    'awayShare.fail': '{shop} 목록에 띄우지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    'awayShare.left': '{shop} 아가씨 리스트에서 뺐습니다.',
+    'awayShare.leftFail': '{shop} 목록에서 빼지 못했습니다. 잠시 후 다시 시도해 주세요.',
     'girls.doneN': '이번 출근 완료 작업 {n}건', 'girls.doneAll': '완료 작업 누적 {n}건',
     'lb.deselect': '선택 취소', 'lb.release': '선택 해제', 'lb.confirm': '확인', 'lb.close': '닫기',
     'lb.photo': '사진 크게 보기', 'nav.admin': '관리자 설정',
@@ -1407,6 +1425,15 @@ const T = {
     'girls.full': 'Both girls selected',
     'girls.full1': 'Selected', 'girls.noneShort': 'Not selected',
     'girls.assignedTag': 'Course {n}', 'girls.assignedOther': 'She is assigned to course {n}',
+    /* away — ask whether she should also show on the other shop's list */
+    'awayShare.title': 'Away — {shop}',
+    'awayShare.msg': 'Also show her on the {shop} staff list? The {shop} staff can then take orders and settle her.',
+    'awayShare.yes': 'Yes · Show on {shop} too',
+    'awayShare.no': 'No · Away only',
+    'awayShare.sent': 'Shown on the {shop} staff list.',
+    'awayShare.fail': 'Could not add her to the {shop} list. Please try again.',
+    'awayShare.left': 'Removed from the {shop} staff list.',
+    'awayShare.leftFail': 'Could not remove her from the {shop} list. Please try again.',
     'girls.doneN': '{n} jobs finished this shift', 'girls.doneAll': '{n} jobs finished in total',
     'lb.deselect': 'Deselect', 'lb.release': 'Deselect', 'lb.confirm': 'Confirm', 'lb.close': 'Close',
     'lb.photo': 'View photo', 'nav.admin': 'Admin Settings',
@@ -1507,6 +1534,15 @@ const T = {
     'girls.full': '2人とも選択済みです',
     'girls.full1': '選択済み', 'girls.noneShort': '未選択',
     'girls.assignedTag': 'コース{n}', 'girls.assignedOther': 'コース{n}に割当済みです',
+    /* 出張 — 相手店のリストにも表示するか確認 */
+    'awayShare.title': '出張 — {shop}',
+    'awayShare.msg': '相手店（{shop}）の女の子リストにも表示しますか？ 表示すると、その店でこの女の子を選んで受付・会計できます。',
+    'awayShare.yes': 'はい · {shop}にも表示',
+    'awayShare.no': 'いいえ · 出張中のみ表示',
+    'awayShare.sent': '{shop}の女の子リストに表示しました。',
+    'awayShare.fail': '{shop}のリストに表示できませんでした。しばらくしてからもう一度お試しください。',
+    'awayShare.left': '{shop}の女の子リストから削除しました。',
+    'awayShare.leftFail': '{shop}のリストから削除できませんでした。しばらくしてからもう一度お試しください。',
     'girls.doneN': '今回の出勤で完了 {n}件', 'girls.doneAll': '完了 累計 {n}件',
     'lb.deselect': '選択解除', 'lb.release': '選択解除', 'lb.confirm': '確認', 'lb.close': '閉じる',
     'lb.photo': '写真を大きく見る', 'nav.admin': '管理者設定',
@@ -1607,6 +1643,15 @@ const T = {
     'girls.full': '2位女孩已选好',
     'girls.full1': '已选择', 'girls.noneShort': '未选择',
     'girls.assignedTag': '套餐 {n}', 'girls.assignedOther': '该女孩已分配到套餐 {n}',
+    /* 外派 — 询问是否也在对方店的列表中显示 */
+    'awayShare.title': '外派 — {shop}',
+    'awayShare.msg': '要也在对方店（{shop}）的女孩列表中显示吗？ 显示后可在该店选中这位女孩并接单、结算。',
+    'awayShare.yes': '是 · 也在{shop}显示',
+    'awayShare.no': '否 · 仅显示外派中',
+    'awayShare.sent': '已显示在{shop}的女孩列表中。',
+    'awayShare.fail': '未能显示在{shop}列表中。请稍后再试。',
+    'awayShare.left': '已从{shop}的女孩列表中移除。',
+    'awayShare.leftFail': '未能从{shop}列表中移除。请稍后再试。',
     'girls.doneN': '本次上班已完成 {n}单', 'girls.doneAll': '累计完成 {n}单',
     'lb.deselect': '取消选择', 'lb.release': '取消选择', 'lb.confirm': '确定', 'lb.close': '关闭',
     'lb.photo': '查看照片', 'nav.admin': '管理设置',
@@ -2964,6 +3009,34 @@ function getOrder(id) {
   for (let i = 0; i < S.orders.length; i++) if (S.orders[i].id === id) return S.orders[i];
   return null;
 }
+
+/* -------------------------------------------- guest staff (출장 목록 공유)
+   An away girl can also be shown on the other shop's staff list: that shop's
+   row (`SHOPS[].row`) holds a copy of her with `guestFrom` = the shop she
+   belongs to, so the shop she is visiting can take an order for her and settle
+   it there. Both shops derive the same id (`guest_<shop>_<girl>`), so the copy
+   can be found again from either side.
+   When she is sent home the copy stays in the row as a hidden record
+   (`checkedIn: false`), so a tablet that still holds her on duty cannot win the
+   merge and put her back on the list. */
+function isGuestGirl(g) { return !!(g && g.guestFrom); }
+function guestGirlId(shopId, girlId) { return 'guest_' + String(shopId) + '_' + String(girlId); }
+function shopById(id) {
+  if (typeof SHOPS === 'undefined') return null;
+  for (let i = 0; i < SHOPS.length; i++) if (SHOPS[i].id === id) return SHOPS[i];
+  return null;
+}
+/* shop name in the language on screen (DonQuixote / 돈키호테) */
+function shopDisplayName(id) {
+  const sh = shopById(id);
+  if (!sh) return String(id || '');
+  return (S && S.lang === 'ko') ? sh.ko : sh.name;
+}
+/* a guest already sent home: kept in the row, never on a list */
+function girlHidden(g) { return isGuestGirl(g) && !girlIsIn(g); }
+function girlsVisible() { return (S.girls || []).filter(function (g) { return !girlHidden(g); }); }
+/* the small badge on a guest's card: `Cube 출장` in the language on screen */
+function guestBadgeText(g) { return isGuestGirl(g) ? girlAwayLabel(g.guestFrom) : ''; }
 /* The shop's bank account / QR photo kept for `태국은행 입금` (bank) and
    `한국은행 입금` (kbank). The picture is a Storage URL like every girl photo;
    a state saved before this feature simply has no bankPhotos yet. */
@@ -3493,7 +3566,12 @@ function runCloseBusinessDay(isAuto, boundaryMs, nowMs) {
   var at = Math.max(numOr(boundaryMs, 0), now);
   S.shiftStartAt = at;
   S.checkSeq = 0;
+  var shared = [];          /* guests this shop put on another shop's list */
   (S.girls || []).forEach(function (g) {
+    if (g.awaySharedShop) {
+      shared.push({ shop: g.awaySharedShop, girlId: g.id });
+      g.awaySharedShop = '';
+    }
     g.checkedIn = false;
     g.checkInSeq = null;
     g.checkInAt = null;
@@ -3506,6 +3584,8 @@ function runCloseBusinessDay(isAuto, boundaryMs, nowMs) {
   renderHeader();
   renderView();
   if (document.getElementById('adminBody')) renderAdminBody();
+  /* the other shop's list must not keep showing a girl who has gone home */
+  if (shared.length && typeof syncAwayReleaseGuests === 'function') syncAwayReleaseGuests(shared);
   if (isAuto) {
     toast(tIn(S.lang, 'autoClose.toast').replace('{t}', autoCloseTimeText(S)), 'ok');
   }
@@ -4260,6 +4340,7 @@ function girlCardHTML(g) {
   return '<button class="girl-card' + (picked ? ' selected' : '') + (dim ? ' dimmed' : '') + (other >= 0 ? ' assigned-other' : '') + (away ? ' away-out' : '') + '" data-girl="' + g.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">'
     + '<div class="girl-photo"><img src="' + girlPhoto(g) + '" alt="' + esc(g.name) + '" decoding="async">'
     + '<span class="girl-num">#' + pad2(turn) + '</span>'
+    + (g.guestFrom ? '<span class="girl-guest-tag">' + esc(guestBadgeText(g)) + '</span>' : '')
     + (other >= 0 ? '<span class="girl-tag">' + esc(t('girls.assignedTag').replace('{n}', String(other + 1))) + '</span>' : '')
     + '<span class="girl-pick">✓</span></div>'
     + '<div class="girl-info"><span class="girl-name">' + esc(g.name) + '</span>' + girlDotsHTML(g) + '</div>'
@@ -4405,10 +4486,11 @@ function girlLightboxHTML(g, mode, otherSlot) {
     + '<div class="girl-lb-meta">'
     + '<div class="girl-lb-name"><span class="nm">' + esc(g.name) + '</span>'
     + '<span class="girl-num lb-num">#' + pad2(girlTurn(g.id)) + '</span>'
+    + (g.guestFrom ? '<span class="girl-guest-tag lb-guest-tag">' + esc(guestBadgeText(g)) + '</span>' : '')
     + girlDotsHTML(g) + '</div>'
     + '<button type="button" class="girl-lb-state ' + (busy ? 'state-busy' : (away ? 'state-away' : 'state-free')) + '" id="girlLBState" data-action="lb-toggle-away">'
     + '<span class="dot"></span>' + esc(girlStateText(g)) + (busy ? '' : '<span class="lb-st-caret">▾</span>') + '</button>'
-    + (busy ? '' : girlAwayPickerHTML(g))
+    + (busy || g.guestFrom ? '' : girlAwayPickerHTML(g))
     + '</div>'
     + '<div class="girl-lb-actions">' + actions + '</div>'
     + '</div></div>';
@@ -5799,14 +5881,20 @@ function checkOutGirl(id) {
     return o.status === 'active' && (o.girls || []).some(function (e) { return e.id === id; });
   });
   const finish = function () {
+    const sharedShop = g.awaySharedShop || '';
     g.checkedIn = false;
     g.checkInAt = null;
     g.checkInSeq = null;
+    g.awaySharedShop = '';
     girlTouch(g);            /* a tablet still holding her as on duty must not win */
     D.girlIds = D.girlIds.filter(function (x) { return x !== id; });
     save();
     renderAdminBody();
     renderView();
+    /* she is no longer on duty here, so she must leave the other shop's list */
+    if (sharedShop && typeof syncAwayReleaseGuests === 'function') {
+      syncAwayReleaseGuests([{ shop: sharedShop, girlId: id }]);
+    }
     toast(al(g.name + ' 퇴근 처리되었습니다.', g.name + ' is off shift.'));
   };
   const msg = hasActive
@@ -5867,39 +5955,50 @@ function adminOptionsHTML() {
 
 /* ------------------------------------------------------------------ girls */
 function adminGirlsHTML() {
-  const onDuty = S.girls.filter(girlIsIn).length;
+  const listed = S.girls.filter(function (g) { return !girlHidden(g); });
+  const onDuty = listed.filter(girlIsIn).length;
   let html = '<div class="section-label">' + esc(al('아가씨 · 사진', 'Staff · Photos'))
     + ' <button class="btn btn-sm" data-action="add-girl">+ ' + esc(al('아가씨 추가', 'Add Staff')) + '</button></div>';
   html += '<div class="step-note" style="margin:0 0 12px">'
-    + al('출근 <b>' + onDuty + '명</b> · 퇴근 <b>' + (S.girls.length - onDuty) + '명</b>',
-      'On shift <b>' + onDuty + '</b> · Off shift <b>' + (S.girls.length - onDuty) + '</b>')
+    + al('출근 <b>' + onDuty + '명</b> · 퇴근 <b>' + (listed.length - onDuty) + '명</b>',
+      'On shift <b>' + onDuty + '</b> · Off shift <b>' + (listed.length - onDuty) + '</b>')
     + ' — ' + al('손님 화면(아가씨 선택)에는 <b>출근 중인 아가씨만 출근 순서대로</b> 나옵니다.',
       'the customer staff screen shows <b>only staff on shift, in check-in order.</b>') + '</div>';
-  html += '<div class="photo-list">' + S.girls.map(function (g) {
+  html += '<div class="photo-list">' + listed.map(function (g) {
     const busy = girlBusyUntil(g.id) > Date.now();
     const on = girlIsIn(g);
     const turn = girlTurn(g.id);
+    const guest = isGuestGirl(g);
+    const away = g.awayShop || '';
     return '<div class="photo-item"><div class="ph"><img src="' + girlPhoto(g) + '" alt="">'
       + '<span class="girl-num">' + girlNumber(g.id) + '</span>'
       + (busy ? '<span class="mini-tag tag-active" style="position:absolute;bottom:6px;left:6px">' + esc(al('이용 중', 'Busy')) + '</span>' : '')
+      + (guest ? '<span class="girl-guest-tag">' + esc(guestBadgeText(g)) + '</span>' : '')
       + '</div>'
-      + '<div class="nm"><button type="button" class="girl-name-btn" data-action="girl-rename" data-gid="' + g.id + '"><span>' + esc(g.name) + '</span><span class="girl-edit-ico">✎</span></button></div>'
+      + '<div class="nm">' + (guest
+        ? '<span class="girl-name-static">' + esc(g.name) + '</span>'
+        : '<button type="button" class="girl-name-btn" data-action="girl-rename" data-gid="' + g.id + '"><span>' + esc(g.name) + '</span><span class="girl-edit-ico">✎</span></button>')
+      + '</div>'
       + '<div class="shift-line"><span class="shift-tag ' + (on ? 'in' : 'out') + '">'
-      + (on ? esc(al('출근 중 · 순번 #' + turn, 'On Shift · #' + turn)) : esc(al('퇴근 (미출근)', 'Off Shift'))) + '</span>' + (on ? girlDotsHTML(g) : '') + '</div>'
+      + (on ? esc(al('출근 중 · 순번 #' + turn, 'On Shift · #' + turn)) : esc(al('퇴근 (미출근)', 'Off Shift'))) + '</span>'
+      + (on ? girlDotsHTML(g) : '')
+      + (!guest && away ? '<span class="shift-tag away">' + esc(girlAwayLabel(away))
+        + (g.awaySharedShop ? ' · ' + esc(al('상대 목록에 표시', 'Shared')) : '') + '</span>' : '')
+      + '</div>'
       + '<div class="acts">'
       + (on
         ? '<button class="btn shift-out" data-action="girl-checkout" data-gid="' + g.id + '">' + esc(al('퇴근', 'Check Out')) + '</button>'
         : '<button class="btn shift-in" data-action="girl-checkin" data-gid="' + g.id + '">' + esc(al('출근', 'Check In')) + '</button>')
-      + '<button class="btn" data-action="girl-photo" data-gid="' + g.id + '">' + esc(al('사진', 'Photo')) + '</button>'
-      + (g.photo ? '<button class="btn" data-action="girl-photo-clear" data-gid="' + g.id + '">' + esc(al('초기화', 'Reset')) + '</button>' : '')
-      + '<button class="btn btn-danger" data-action="del-girl" data-gid="' + g.id + '">' + esc(al('삭제', 'Delete')) + '</button></div>'
-      + '</div>';
+      + (guest ? '' : '<button class="btn" data-action="girl-photo" data-gid="' + g.id + '">' + esc(al('사진', 'Photo')) + '</button>'
+        + (g.photo ? '<button class="btn" data-action="girl-photo-clear" data-gid="' + g.id + '">' + esc(al('초기화', 'Reset')) + '</button>' : '')
+        + '<button class="btn btn-danger" data-action="del-girl" data-gid="' + g.id + '">' + esc(al('삭제', 'Delete')) + '</button>')
+      + '</div></div>';
   }).join('') + '</div>';
   html += '<p class="hint">' + esc(al('사진은 업로드 시 가로/세로 최대 560px JPEG(약 40~55KB)로 자동 압축되어 저장됩니다. 세로 사진(3:4)을 권장합니다.',
     'Photos are compressed to JPEG at max 560px (about 40–55KB) on upload. Portrait (3:4) photos are recommended.')) + '</p>';
   html += '<div class="data-box" style="margin-top:12px"><h4>' + esc(al('출근 · 퇴근 안내', 'Shift guide')) + '</h4><p style="margin:0;line-height:1.55">'
-    + al('<b>출근</b>을 누르면 순번이 매겨져 손님 화면 맨 뒤에 붙고, <b>퇴근</b>을 누르면 손님 화면 목록에서 바로 빠집니다.<br>출근/퇴근은 태블릿·PC 모두 실시간으로 함께 반영됩니다. 사진은 바꾸면 즉시 고객 화면에 반영됩니다.',
-      '<b>Check In</b> gives her the next turn at the end of the customer list; <b>Check Out</b> removes her from it.<br>Check-in and check-out are shared live across tablet and PC. A new photo shows on the customer screen right away.')
+    + al('<b>출근</b>을 누르면 순번이 매겨져 손님 화면 맨 뒤에 붙고, <b>퇴근</b>을 누르면 손님 화면 목록에서 바로 빠집니다.<br>출근/퇴근은 태블릿·PC 모두 실시간으로 함께 반영됩니다. 사진은 바꾸면 즉시 고객 화면에 반영됩니다.<br>다른 매장에서 출장 온 아가씨는 <b>상대 매장명 + 출장</b> 배지와 함께 목록에 뜨고, 이 매장 주문·정산에 그대로 잡힙니다.',
+      '<b>Check In</b> gives her the next turn at the end of the customer list; <b>Check Out</b> removes her from it.<br>Check-in and check-out are shared live across tablet and PC. A new photo shows on the customer screen right away.<br>A girl visiting from another shop shows with a <b>shop + Away</b> badge and can be booked and settled here like any other.')
     + '</p></div>';
   return html;
 }
@@ -6127,10 +6226,14 @@ function delGirl(id) {
     ok: al('삭제', 'Delete'), cancel: al('취소', 'Cancel'), danger: true
   }).then(function (r) {
     if (!r) return;
+    const sharedShop = g.awaySharedShop || '';
     girlDeleteRecord(g);        /* a sync merge must not bring her back */
     S.girls = S.girls.filter(function (x) { return x.id !== id; });
     D.girlIds = D.girlIds.filter(function (x) { return x !== id; });
     save(); renderAdminBody(); renderView(); toast(al('삭제되었습니다.', 'Deleted.'));
+    if (sharedShop && typeof syncAwayReleaseGuests === 'function') {
+      syncAwayReleaseGuests([{ shop: sharedShop, girlId: id }]);
+    }
   });
 }
 function clearGirlPhoto(id) {
@@ -6548,6 +6651,220 @@ function syncPayload() {
     stamp: S.stamp || '',
     clientId: CLIENT_ID
   };
+}
+
+/* ------------------------------------ away girls on the other shop's list
+   `출장` to another shop can be mirrored onto that shop's row (`SHOPS[].row`)
+   so she appears on their staff list and can be booked and settled there.
+   Only `girls` (and the turn counter) are written: their orders, menu,
+   settings and shift start are copied back exactly as they were read, and the
+   PATCH only applies while the row still carries the stamp that was read
+   (`data->>stamp=eq.<stamp>`). If they took a bill in the meantime the write
+   misses, and the whole read-merge-write is tried again instead of losing it. */
+var AWAY_SHARE_TRIES = 3;
+
+function syncPatchHeaders() {
+  return {
+    'apikey': SYNC_KEY,
+    'Authorization': 'Bearer ' + SYNC_KEY,
+    'Content-Type': 'application/json',
+    'Prefer': 'return=representation'
+  };
+}
+
+function syncReadRowData(rowId) {
+  return fetch(SYNC_ENDPOINT + '?id=eq.' + rowId + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (rows) {
+      var d = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
+      return (d && typeof d === 'object') ? d : null;
+    });
+}
+
+function syncPatchRowGirls(rowId, girls, base, checkSeq, dropDeletedId) {
+  var data = {};
+  if (base && typeof base === 'object') {
+    Object.keys(base).forEach(function (k) { data[k] = base[k]; });
+  }
+  data.girls = girls;
+  if (checkSeq !== undefined && checkSeq !== null) data.checkSeq = checkSeq;
+  /* an older build there may have "deleted" the guest; forget that so she can
+     be shown again */
+  if (dropDeletedId && base && base.deletedGirlIds && typeof base.deletedGirlIds === 'object'
+      && base.deletedGirlIds[dropDeletedId]) {
+    var keep = {};
+    Object.keys(base.deletedGirlIds).forEach(function (k) {
+      if (k !== dropDeletedId) keep[k] = base.deletedGirlIds[k];
+    });
+    data.deletedGirlIds = keep;
+  }
+  data.stamp = syncNewStamp();
+  data.updatedAt = Date.now();
+  data.clientId = CLIENT_ID;
+  var q = '?id=eq.' + rowId;
+  if (base && base.stamp) q += '&' + encodeURIComponent('data->>stamp') + '=eq.' + encodeURIComponent(String(base.stamp));
+  return fetch(SYNC_ENDPOINT + q, {
+    method: 'PATCH',
+    headers: syncPatchHeaders(),
+    body: JSON.stringify({ data: data })
+  }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json().catch(function () { return null; });
+  }).then(function (rows) {
+    if (Array.isArray(rows)) return rows.length > 0;   /* 0 rows: the shop wrote first */
+    return true;                                       /* no body: accepted */
+  });
+}
+
+/* read → change the staff list → write, guarded by the stamp just read. A
+   conflicting write is retried with a fresh read, so the other shop's new
+   orders and staff survive. `mutate(girls, base)` returns null when there is
+   nothing to write. */
+function syncAwayMutate(shopId, mutate) {
+  var shop = shopById(shopId);
+  if (!shop) return Promise.reject(new Error('unknown shop'));
+  var rowId = shop.row;
+  var tries = 0;
+  function attempt() {
+    tries += 1;
+    return syncReadRowData(rowId).then(function (base) {
+      if (!base) throw new Error('missing row');
+      var girls = Array.isArray(base.girls) ? base.girls.slice() : [];
+      var res = mutate(girls, base);
+      if (!res) return true;
+      return syncPatchRowGirls(rowId, res.girls, base, res.checkSeq, res.dropDeleted).then(function (written) {
+        if (written) return true;
+        if (tries < AWAY_SHARE_TRIES) return attempt();
+        throw new Error('conflict');
+      });
+    });
+  }
+  return attempt();
+}
+
+/* her photo is a Storage URL like every other girl; a picture still held as
+   image data on this device is uploaded first, and without a cloud she keeps
+   the built-in avatar on the other shop's list */
+function syncAwayGuestPhoto(g) {
+  var ph = String((g && g.photo) || '');
+  if (ph.indexOf('http') === 0) return Promise.resolve(ph);
+  if (ph.indexOf('data:image') === 0 && SYNC_ON && typeof syncUploadPhoto === 'function') {
+    var name = 'guest_' + CURRENT_SHOP.id + '_' + (g.id || '') + '_' + Date.now() + '.jpg';
+    return syncUploadPhoto(name, ph).catch(function () { return ''; });
+  }
+  return Promise.resolve('');
+}
+
+/* put her (or refresh her) on the other shop's list */
+function syncAwayAdd(shopId, g) {
+  var nm = shopDisplayName(shopId);
+  var done = function (ok) {
+    toast(t(ok ? 'awayShare.sent' : 'awayShare.fail').replace(/\{shop\}/g, nm), ok ? 'ok' : 'err');
+  };
+  if (!SYNC_ON || !g || isGuestGirl(g) || String(shopId) === CURRENT_SHOP.id) {
+    done(false);
+    return Promise.resolve(false);
+  }
+  return syncAwayGuestPhoto(g).then(function (photoUrl) {
+    return syncAwayMutate(shopId, function (girls, base) {
+      var now = Date.now();
+      var gid = guestGirlId(CURRENT_SHOP.id, g.id);
+      var at = -1;
+      for (var i = 0; i < girls.length; i++) if (girls[i] && girls[i].id === gid) { at = i; break; }
+      var old = at >= 0 ? girls[at] : null;
+      var seq = (old && numOr(old.checkInSeq, 0)) || (Math.max(numOr(base.checkSeq, 0), maxGirlTurn(girls)) + 1);
+      var entry = {
+        id: gid,
+        name: g.name,
+        photo: photoUrl || null,
+        hasPhoto: !!photoUrl,
+        hue: numOr(g.hue, 320),
+        checkedIn: true,
+        checkInAt: (old && numOr(old.checkInAt, 0)) || now,
+        checkInSeq: seq,
+        awayShop: '',
+        guestFrom: CURRENT_SHOP.id,
+        statusUpdatedAt: now
+      };
+      if (at >= 0) girls[at] = entry;
+      else girls.push(entry);
+      return { girls: girls, checkSeq: Math.max(numOr(base.checkSeq, 0), seq), dropDeleted: gid };
+    });
+  }).then(function () {
+    done(true);
+    return true;
+  }).catch(function () {
+    done(false);
+    return false;
+  });
+}
+
+/* take her off the other shop's list: kept as a hidden record so a tablet
+   there that still holds her on duty cannot put her back */
+function syncAwayRemove(shopId, girlIds, quiet) {
+  var nm = shopDisplayName(shopId);
+  var ids = {};
+  (girlIds || []).forEach(function (id) {
+    if (id) ids[guestGirlId(CURRENT_SHOP.id, id)] = 1;
+  });
+  if (!Object.keys(ids).length) return Promise.resolve(true);
+  var done = function (ok) {
+    if (quiet) return;
+    toast(t(ok ? 'awayShare.left' : 'awayShare.leftFail').replace(/\{shop\}/g, nm), ok ? '' : 'err');
+  };
+  if (!SYNC_ON) {
+    done(false);
+    return Promise.resolve(false);
+  }
+  return syncAwayMutate(shopId, function (girls) {
+    var now = Date.now(), changed = false;
+    (girls || []).forEach(function (gg) {
+      if (!gg || gg.guestFrom !== CURRENT_SHOP.id || !ids[gg.id]) return;
+      if (!gg.checkedIn && gg.guestRemovedAt) return;   /* already sent home */
+      gg.checkedIn = false;
+      gg.checkInSeq = null;
+      gg.checkInAt = null;
+      gg.guestRemovedAt = now;
+      gg.statusUpdatedAt = now;
+      changed = true;
+    });
+    return changed ? { girls: girls } : null;
+  }).then(function () {
+    done(true);
+    return true;
+  }).catch(function () {
+    done(false);
+    return false;
+  });
+}
+
+/* [{ shop, girlId }] → one write per shop */
+function syncAwayReleaseGuests(list) {
+  var byShop = {}, order = [];
+  (list || []).forEach(function (x) {
+    if (!x || !x.shop || !x.girlId) return;
+    if (!byShop[x.shop]) { byShop[x.shop] = []; order.push(x.shop); }
+    byShop[x.shop].push(x.girlId);
+  });
+  order.forEach(function (shopId) { syncAwayRemove(shopId, byShop[shopId]); });
+}
+
+/* what the picker did: `share` = also show her on that shop's list */
+function syncAwayApply(g, prevShared, awayVal, share) {
+  if (!g) return Promise.resolve(false);
+  var jobs = [];
+  if (!awayVal) {
+    if (prevShared) jobs.push(syncAwayRemove(prevShared, [g.id]));
+  } else if (share) {
+    if (prevShared && prevShared !== awayVal) jobs.push(syncAwayRemove(prevShared, [g.id], true));
+    jobs.push(syncAwayAdd(awayVal, g));
+  } else if (prevShared) {
+    jobs.push(syncAwayRemove(prevShared, [g.id]));
+  }
+  return Promise.all(jobs);
 }
 
 function syncPushPhotos(allowEmpty) {
@@ -7851,31 +8168,21 @@ function onClick(e) {
       const g = getGirl(gid);
       if (!g) break;
       const awayVal = act.getAttribute('data-away') || '';
-      g.awayShop = awayVal;
-      girlTouch(g);            /* the newest copy of her shift state wins the merge */
-      if (awayVal) {
-        (D.cart || []).forEach(function (s) {
-          if (s && Array.isArray(s.girlIds)) {
-            const idx = s.girlIds.indexOf(gid);
-            if (idx >= 0) s.girlIds.splice(idx, 1);
-          }
-        });
+      /* Sending her to another shop: ask first whether she should also appear
+         on that shop's staff list. Only then can that shop take an order for
+         her; `아니오` keeps her merely `출장 중` here. Releasing her (`''`) is
+         applied at once without a question. */
+      if (awayVal && !isGuestGirl(g)) {
+        const shopNm = shopDisplayName(awayVal);
+        confirmBox({
+          title: t('awayShare.title').replace(/\{shop\}/g, shopNm),
+          msg: t('awayShare.msg').replace(/\{shop\}/g, shopNm),
+          ok: t('awayShare.yes').replace(/\{shop\}/g, shopNm),
+          cancel: t('awayShare.no')
+        }).then(function (r) { applyGirlAway(gid, awayVal, !!r); });
+        break;
       }
-      save();
-      renderView();
-      const row = document.getElementById('girlLBAwayRow');
-      if (row) row.classList.remove('open');
-      updateGirlLightboxState();
-      const slot = activeSlot();
-      const limit = slotNeed(slot);
-      const otherIdx = girlSlotIndex(gid);
-      const busy = girlBusyUntil(gid) > Date.now();
-      let mode = 'sel';
-      if (slot && (slot.girlIds || []).indexOf(gid) >= 0) mode = 'release';
-      else if (!busy && g.awayShop) mode = 'away';
-      else if (otherIdx >= 0 && otherIdx !== D.active) mode = 'other';
-      else if (slot && (slot.girlIds || []).length >= limit && limit > 1) mode = 'full';
-      if (lb) lb.innerHTML = girlLightboxHTML(g, mode, otherIdx);
+      applyGirlAway(gid, awayVal, false);
       break;
     }
     case 'lb-deselect': {
@@ -8005,6 +8312,59 @@ function onClick(e) {
       break;
     }
     case 'sec-photo-clear': clearRoomPhoto(act.getAttribute('data-sec')); break;
+  }
+}
+
+/* Set (or clear) `출장` for a girl and, when the shop said so, mirror her onto
+   the other shop's staff list so an order can be taken and settled there.
+   `share` is the answer to the confirm box: true = show her there too. */
+function applyGirlAway(gid, awayVal, share) {
+  const g = getGirl(gid);
+  if (!g) return;
+  const prevShared = g.awaySharedShop || '';
+  g.awayShop = awayVal;
+  g.awaySharedShop = (awayVal && share) ? awayVal : '';
+  girlTouch(g);            /* the newest copy of her shift state wins the merge */
+  if (typeof markUserEdit === 'function') markUserEdit();
+  if (awayVal) {
+    (D.cart || []).forEach(function (s) {
+      if (s && Array.isArray(s.girlIds)) {
+        const idx = s.girlIds.indexOf(gid);
+        if (idx >= 0) s.girlIds.splice(idx, 1);
+      }
+    });
+  }
+  save();
+  renderView();
+  const row = document.getElementById('girlLBAwayRow');
+  if (row) row.classList.remove('open');
+  updateGirlLightboxState();
+  const lb = document.getElementById('girlLB');
+  const slot = activeSlot();
+  const limit = slotNeed(slot);
+  const otherIdx = girlSlotIndex(gid);
+  const busy = girlBusyUntil(gid) > Date.now();
+  let mode = 'sel';
+  if (slot && (slot.girlIds || []).indexOf(gid) >= 0) mode = 'release';
+  else if (!busy && g.awayShop) mode = 'away';
+  else if (otherIdx >= 0 && otherIdx !== D.active) mode = 'other';
+  else if (slot && (slot.girlIds || []).length >= limit && limit > 1) mode = 'full';
+  if (lb) lb.innerHTML = girlLightboxHTML(g, mode, otherIdx);
+  /* tell the other shop's row: put her on its list, take her off, or move her */
+  if (!isGuestGirl(g) && typeof syncAwayApply === 'function') {
+    syncAwayApply(g, prevShared, awayVal, share).then(function (r) {
+      var last = Array.isArray(r) ? r[r.length - 1] : r;
+      /* the other shop never got her: do not keep claiming she is on its list */
+      if (awayVal && share && last === false) {
+        var now = getGirl(gid);
+        if (now && now.awaySharedShop === awayVal) {
+          now.awaySharedShop = '';
+          girlTouch(now);
+          save();
+          renderView();
+        }
+      }
+    }).catch(function () {});
   }
 }
 
