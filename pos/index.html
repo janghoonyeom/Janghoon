@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261204152833">
+<meta name="app-build" content="20261204160251">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -71,6 +71,47 @@ b,strong{font-weight:700}
 .update-btn .ub-ic{font-size:14px}
 .update-btn:active{background:rgba(212,175,55,.18)}
 .update-bar.on + .topbar{padding-top:0}
+/* the same notice as a card in the middle of the screen: the small bar on top
+   was easy to miss on a busy tablet. Shown only when the page cannot reload by
+   itself (a dialog is open, an order is being built, a change is still to be
+   written); the bar stays for later. Old iPadOS 14 Safari: this block sticks to
+   what that version reads — top/right/bottom/left placement, no blur. */
+body.update-open{overflow:hidden}
+.update-root{position:fixed;top:0;right:0;bottom:0;left:0;z-index:65;display:none;place-items:center;padding:18px}
+.update-root.open{display:grid}
+.update-back{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(3,4,7,.84)}
+.update-card{
+  position:relative;z-index:1;width:min(430px,100%);max-height:90vh;overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:26px 22px 18px;border-radius:22px;border:1px solid var(--gold-line);
+  background:linear-gradient(175deg,#1b1e26,#101218);box-shadow:var(--shadow);
+  animation:update-pop .2s ease-out;
+}
+@keyframes update-pop{from{transform:translateY(14px) scale(.97);opacity:.45}to{transform:none;opacity:1}}
+.update-ic{font-size:40px;line-height:1;margin-bottom:10px}
+.update-title{font-family:var(--serif);font-size:23px;font-weight:600;color:var(--gold2);margin-bottom:9px;line-height:1.25}
+.update-msg{font-size:13.5px;line-height:1.6;color:var(--muted);max-width:330px}
+.update-go{
+  width:100%;margin-top:19px;padding:16px 18px;border:0;border-radius:14px;cursor:pointer;
+  background:linear-gradient(180deg,#e9cb7f,#c9a227);color:#1a1509;
+  font-family:inherit;font-size:17px;font-weight:800;letter-spacing:.01em;
+}
+.update-go:active{transform:translateY(1px)}
+.update-later{
+  width:100%;margin-top:9px;padding:13px 18px;border:1px solid var(--line2);border-radius:13px;
+  background:transparent;color:var(--txt);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;
+}
+.update-later:hover{background:rgba(255,255,255,.04)}
+.update-later:active{background:rgba(255,255,255,.08)}
+@media(max-width:520px){
+  .update-root{padding:14px}
+  .update-card{padding:22px 17px 14px;border-radius:19px}
+  .update-ic{font-size:34px}
+  .update-title{font-size:20px}
+  .update-msg{font-size:13px}
+  .update-go{padding:15px 14px;font-size:16px}
+  .update-later{padding:12px 14px}
+}
 .topbar{
   position:sticky;top:0;z-index:40;
   padding-top:env(safe-area-inset-top,0px);
@@ -1235,6 +1276,7 @@ body.nuru-lb-open{overflow:hidden}
 
 <div class="modal-root" id="modalRoot" aria-live="polite"></div>
 <div class="confirm-root" id="confirmRoot"></div>
+<div class="update-root" id="updateRoot" aria-live="polite"></div>
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <input type="file" id="girlFile" accept="image/*" hidden>
@@ -1452,6 +1494,9 @@ const T = {
     'sync.last': '마지막 동기화', 'sync.hint': '눌러서 지금 동기화',
     'sync.localHint': '이 기기에만 저장 중입니다 (동기화 꺼짐)',
     'update.new': '새 버전 업데이트 · 눌러서 새로고침',
+    'update.title': '새 버전 업데이트',
+    'update.desc': '새로운 기능과 안전 업데이트가 있습니다. 지금 새로고침하면 최신 버전이 바로 적용됩니다.',
+    'update.now': '지금 업데이트', 'update.later': '나중에',
     'autoClose.title': '🌙 자동 영업 종료 (태국 시간)',
     'autoClose.on': '자동 종료 켜짐', 'autoClose.off': '자동 종료 꺼짐',
     'autoClose.at': '종료 시각', 'autoClose.now': '지금 태국 시간',
@@ -1567,6 +1612,9 @@ const T = {
     'sync.last': 'Last sync', 'sync.hint': 'Tap to sync now',
     'sync.localHint': 'Saved on this device only (sync off)',
     'update.new': 'New version · tap to refresh',
+    'update.title': 'New Version Available',
+    'update.desc': 'New features and safety updates are ready. Refresh now to use the latest version.',
+    'update.now': 'Update Now', 'update.later': 'Later',
     'autoClose.title': '🌙 Auto Close (Thai Time)',
     'autoClose.on': 'Auto close ON', 'autoClose.off': 'Auto close OFF',
     'autoClose.at': 'Close at', 'autoClose.now': 'Thai time now',
@@ -1682,6 +1730,9 @@ const T = {
     'sync.last': '最終同期', 'sync.hint': 'タップで今すぐ同期',
     'sync.localHint': 'この端末にのみ保存中（同期オフ）',
     'update.new': '新しいバージョン · タップで更新',
+    'update.title': '新しいバージョンのお知らせ',
+    'update.desc': '新機能と安全更新があります。今すぐ再読み込みすると最新版が適用されます。',
+    'update.now': '今すぐ更新', 'update.later': 'あとで',
     'autoClose.title': '🌙 自動営業終了（タイ時間）',
     'autoClose.on': '自動終了 オン', 'autoClose.off': '自動終了 オフ',
     'autoClose.at': '終了時刻', 'autoClose.now': '現在のタイ時間',
@@ -1797,6 +1848,9 @@ const T = {
     'sync.last': '上次同步', 'sync.hint': '点击立即同步',
     'sync.localHint': '仅保存在本机（同步已关闭）',
     'update.new': '新版本 · 点击刷新',
+    'update.title': '新版本更新',
+    'update.desc': '有新功能和安全更新。现在刷新即可使用最新版本。',
+    'update.now': '立即更新', 'update.later': '稍后',
     'autoClose.title': '🌙 自动营业结束（泰国时间）',
     'autoClose.on': '自动结束 开', 'autoClose.off': '自动结束 关',
     'autoClose.at': '结束时间', 'autoClose.now': '当前泰国时间',
@@ -3585,6 +3639,7 @@ function closeModal() {
   root.innerHTML = '';
   document.body.style.overflow = '';
   if (typeof syncAfterModalClose === 'function') syncAfterModalClose();
+  if (typeof appUpdateAfterModal === 'function') appUpdateAfterModal();
 }
 function modalOpen() {
   return document.getElementById('modalRoot').classList.contains('open');
@@ -3616,6 +3671,7 @@ function confirmBox(opt) {
     function done(val) {
       root.classList.remove('open');
       root.innerHTML = '';
+      if (typeof appUpdateAfterModal === 'function') appUpdateAfterModal();
       resolve(val);
     }
     root.querySelectorAll('[data-cf]').forEach(function (b) {
@@ -8003,7 +8059,7 @@ function syncWake() {
 
 /* the wake pull has landed (or failed): now a new build may be taken */
 function appVersionSettled() {
-  if (appNewBuild && !appReloaded && !appReloadIfIdle(appNewBuild)) renderUpdateBar();
+  if (appNewBuild && !appReloaded && !appReloadIfIdle(appNewBuild)) showUpdateBanner(appNewBuild);
   appVersionCheck();
 }
 
@@ -8152,7 +8208,7 @@ function appVersionCheck() {
       if (!/^\d{14}$/.test(v) || v <= APP_BUILD) return;
       appNewBuild = v;
       appReloadIfIdle(v);      /* take the new build at once when nothing is being done */
-      if (!appReloaded) renderUpdateBar();
+      if (!appReloaded) showUpdateBanner(v);
     })
     .catch(function () { /* offline: the next check tries again */ });
 }
@@ -8219,6 +8275,155 @@ function appReloadNewBuild() {
   try { location.reload(); } catch (e) { /* nothing else to do */ }
 }
 
+/* -------------------------------------------------------- new build card ---
+   The one-line bar on top was easy to miss on a tablet that is in the middle
+   of a guest, so the same notice also comes as a card in the middle of the
+   screen. It appears only when the page cannot take the new build by itself
+   (appReloadIfIdle said no: a dialog is open, an order is being built, a
+   change is still to be written) and at most once per build per session:
+   지금 업데이트 reloads with ?v= (keeping ?shop=), 나중에 closes the card and
+   leaves the 🔄 bar on top for later. A dialog that is open when a new build
+   is found gets the card right after it closes, so no half-typed input is
+   covered. */
+var appUpdateWaitTimer = null;
+var appUpdateWaiting = false;
+
+function appUpdateSeen(key, v) {
+  try { return sessionStorage.getItem(key) === v; } catch (e) { return false; }
+}
+
+/* a dialog, a photo viewer or a confirm box owns the screen right now */
+function appUpdateBlocked() {
+  try {
+    if (typeof modalOpen === 'function' && modalOpen()) return true;
+    var cf = document.getElementById('confirmRoot');
+    if (cf && cf.classList.contains('open')) return true;
+    var b = document.body;
+    if (b && b.classList
+        && (b.classList.contains('girl-lb-open') || b.classList.contains('nuru-lb-open'))) return true;
+  } catch (e) { return true; }
+  return false;
+}
+
+/* entry point for a detected build: the bar always, the card when nothing is
+   in the way and this session has not seen it (or said 나중에) already */
+function showUpdateBanner(remoteVer) {
+  renderUpdateBar();
+  appUpdateTryShow();
+}
+
+function appUpdateTryShow() {
+  if (!appNewBuild) return false;
+  if (appUpdateSeen('pos_auto_reload', appNewBuild)) return false;   /* already taken once */
+  if (appUpdateSeen('pos_update_later', appNewBuild)) return false;  /* the shop said 나중에 */
+  if (appUpdateBlocked()) {
+    appUpdateWaiting = true;
+    appUpdateWaitStart();
+    return false;
+  }
+  appUpdateWaiting = false;
+  appUpdateRender();
+  return true;
+}
+
+/* a dialog can also go away without closeModal(): look again now and then
+   until the card is up or the shop said 나중에 */
+function appUpdateWaitStop() {
+  if (appUpdateWaitTimer) { clearInterval(appUpdateWaitTimer); appUpdateWaitTimer = null; }
+}
+function appUpdateWaitStart() {
+  if (appUpdateWaitTimer) return;
+  appUpdateWaitTimer = setInterval(function () {
+    if (!appNewBuild || !appUpdateWaiting) { appUpdateWaitStop(); return; }
+    if (appUpdateTryShow()) appUpdateWaitStop();
+  }, 2000);
+}
+
+/* a dialog just closed: the card that was waiting may come now */
+function appUpdateAfterModal() {
+  if (!appUpdateWaiting) return;
+  setTimeout(function () { if (appUpdateTryShow()) appUpdateWaitStop(); }, 120);
+}
+
+function appUpdateRender() {
+  var root = document.getElementById('updateRoot');
+  if (!root) return;
+  var lang = String((S && S.lang) || '');
+  if (root.classList.contains('open')
+      && root.getAttribute('data-lang') === lang
+      && root.getAttribute('data-build') === appNewBuild) return;
+  root.setAttribute('data-lang', lang);
+  root.setAttribute('data-build', appNewBuild);
+  root.innerHTML =
+    '<div class="update-back"></div>'
+    + '<div class="update-card" role="dialog" aria-modal="true" aria-labelledby="updateTitle">'
+    + '<div class="update-ic" aria-hidden="true">🔄</div>'
+    + '<div class="update-title" id="updateTitle">' + esc(t('update.title')) + '</div>'
+    + '<div class="update-msg">' + esc(t('update.desc')) + '</div>'
+    + '<button type="button" class="update-go" data-upd="now">' + esc(t('update.now')) + '</button>'
+    + '<button type="button" class="update-later" data-upd="later">' + esc(t('update.later')) + '</button>'
+    + '</div>';
+  root.onclick = appUpdateClick;
+  root.classList.add('open');
+  try { document.body.classList.add('update-open'); } catch (e) { /* nothing */ }
+}
+
+function appUpdateClick(e) {
+  var tgt = e.target;
+  var b = (tgt && tgt.closest) ? tgt.closest('[data-upd]') : null;
+  if (!b) return;
+  e.preventDefault();
+  if (b.getAttribute('data-upd') === 'now') appUpdateNow();
+  else appUpdateLater();
+}
+
+function appUpdateNow() {
+  var v = appNewBuild || '';
+  /* same marker appReloadIfIdle uses: one reload per build, no nagging after */
+  try { if (v) sessionStorage.setItem('pos_auto_reload', v); } catch (e) { /* private mode */ }
+  appReloaded = true;
+  appUpdateHide();
+  appReloadNewBuild();
+}
+
+function appUpdateLater() {
+  try { if (appNewBuild) sessionStorage.setItem('pos_update_later', appNewBuild); } catch (e) { /* private mode */ }
+  appUpdateWaiting = false;
+  appUpdateWaitStop();
+  appUpdateHide();
+}
+
+function appUpdateHide() {
+  var root = document.getElementById('updateRoot');
+  if (!root) return;
+  root.classList.remove('open');
+  root.innerHTML = '';
+  root.removeAttribute('data-lang');
+  root.removeAttribute('data-build');
+  try { document.body.classList.remove('update-open'); } catch (e) { /* nothing */ }
+}
+
+function appUpdatePopupOpen() {
+  var root = document.getElementById('updateRoot');
+  return !!(root && root.classList && root.classList.contains('open'));
+}
+
+/* Escape on the card means 나중에, like the button */
+function appUpdateEscape() {
+  if (!appUpdatePopupOpen()) return false;
+  appUpdateLater();
+  return true;
+}
+
+/* the screen language changed: the bar and, if it is up, the card follow it */
+function appUpdateLangChanged() {
+  renderUpdateBar();
+  if (!appUpdatePopupOpen()) return;
+  var root = document.getElementById('updateRoot');
+  if (root) root.removeAttribute('data-lang');
+  appUpdateTryShow();
+}
+
 function appVersionTimerStart() {
   if (appVersionTimer) return;
   appVersionTimer = setInterval(appVersionCheck, APP_VERSION_MS);
@@ -8242,6 +8447,7 @@ function setLang(code) {
   renderHeader();
   renderView();
   if (document.getElementById('ordersBody')) renderOrdersBody();
+  if (typeof appUpdateLangChanged === 'function') appUpdateLangChanged();
 }
 
 function createOrder() {
@@ -9026,6 +9232,7 @@ function onKeydown(e) {
       if (cancel) cancel.click();
       return;
     }
+    if (typeof appUpdateEscape === 'function' && appUpdateEscape()) return;
     if (modalOpen()) closeModal();
     return;
   }
