@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261204140847">
+<meta name="app-build" content="20261204141354">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -6536,19 +6536,26 @@ function resetAll() {
    ask — the clock is not a stray tap. */
 const CLOSE_PIN = '0705';
 
+/* The button lives in the settings screen, which has its own 한/EN pill: an
+   admin working in English gets English even when the customer screen is
+   Korean, and the other customer languages still work. */
+function closePinText(key) {
+  return tIn(ADMIN_LANG === 'en' ? 'en' : S.lang, key);
+}
+
 function closeBusinessPinGate() {
   return confirmBox({
-    title: t('close.pinTitle'),
-    msg: t('close.pinMsg'),
+    title: closePinText('close.pinTitle'),
+    msg: closePinText('close.pinMsg'),
     ok: t('confirm.ok'), cancel: t('confirm.cancel'),
     input: {
-      label: t('close.pinLabel'), type: 'password', inputmode: 'numeric',
-      maxlength: 4, value: '', hint: t('close.pinHint')
+      label: closePinText('close.pinLabel'), type: 'password', inputmode: 'numeric',
+      maxlength: 4, value: '', hint: closePinText('close.pinHint')
     }
   }).then(function (r) {
     if (!r) return false;
     if (String(r.value === undefined || r.value === null ? '' : r.value).trim() !== CLOSE_PIN) {
-      toast(t('toast.badPin'), 'err');
+      toast(closePinText('toast.badPin'), 'err');
       return false;
     }
     return true;
