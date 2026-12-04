@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261204141354">
+<meta name="app-build" content="20261204142848">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -260,6 +260,27 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 }
 .p-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .p-photo-glare{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:linear-gradient(120deg,rgba(255,255,255,.10),transparent 42%)}
+
+/* nuru mat card: the photo is a button that opens the nuru video popup */
+.p-photo-video{
+  display:block;width:100%;padding:0;margin:0;text-align:left;cursor:pointer;font:inherit;color:inherit;
+  -webkit-appearance:none;appearance:none;
+}
+.p-photo-video:focus{outline:none}
+.p-photo-video:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.p-photo-video img{transition:transform .28s ease}
+.p-photo-video:hover img{transform:scale(1.035)}
+.p-play{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,5,8,0) 44%,rgba(4,5,8,.5))}
+.p-play-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 7px;border-radius:99px;white-space:nowrap;
+  background:rgba(8,9,12,.68);border:1px solid rgba(220,185,121,.6);box-shadow:0 12px 30px rgba(0,0,0,.55);
+  color:#ffe9bb;font-size:13px;font-weight:800;letter-spacing:.02em}
+.p-play-ico{width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 25px;
+  background:linear-gradient(160deg,#f4dca8,var(--gold));color:#1b1505;font-size:10px;line-height:1;text-indent:1px}
+@media(max-width:640px){
+  .p-play-pill{font-size:12px;padding:6px 12px 6px 6px;gap:7px}
+  .p-play-ico{width:23px;height:23px;flex:0 0 23px}
+}
 
 .p-body{min-width:0;padding-top:2px}
 .p-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:7px}
@@ -904,6 +925,40 @@ body.girl-lb-open{overflow:hidden}
   .girl-lb-hint{flex:1 1 100%}
 }
 
+/* ------------------------------------------------ nuru mat video popup */
+/* Same shape as the girl lightbox: dark backdrop, video centred, ✕ closes.
+   Old iPadOS 14 Safari: only top/right/bottom/left, no `inset`, no blur. */
+body.nuru-lb-open{overflow:hidden}
+.nuru-lb{position:fixed;top:0;right:0;bottom:0;left:0;z-index:75;display:flex;align-items:center;justify-content:center}
+.nuru-lb-back{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(3,4,6,.94)}
+.nuru-lb-box{
+  position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:100%;max-width:1040px;max-height:100vh;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(14px + var(--safe-b));
+  animation:lbIn .2s ease-out;
+}
+.nuru-video{
+  display:block;width:auto;height:auto;max-width:100%;max-height:74vh;background:#000;
+  border-radius:14px;border:1px solid var(--gold-line);box-shadow:0 26px 70px rgba(0,0,0,.62);
+}
+.nuru-lb-x{
+  position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:16px;z-index:3;
+  width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:18px;color:var(--txt);background:rgba(12,14,18,.8);border:1px solid rgba(255,255,255,.22);
+}
+.nuru-lb-x:hover{background:rgba(255,255,255,.12)}
+.nuru-lb-foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;width:100%;max-width:100%;padding:11px 2px 0}
+.nuru-lb-title{font-family:var(--serif);font-size:16px;font-weight:700;color:#f3dda9}
+.nuru-lb-hint{font-size:12.5px;color:var(--muted)}
+.nuru-lb-err{font-size:12.5px;font-weight:700;color:#ffa8a8}
+@media(max-width:640px){
+  .nuru-lb-box{padding:10px 11px calc(10px + var(--safe-b))}
+  .nuru-video{max-height:66vh;border-radius:12px}
+  .nuru-lb-x{top:calc(6px + env(safe-area-inset-top,0px));right:10px;width:36px;height:36px;font-size:16px}
+  .nuru-lb-title{font-size:15px}
+  .nuru-lb-hint{font-size:12px}
+}
+
 /* --------------------------------------------------- admin language pill */
 .admin-head .modal-title{flex:1 1 auto;overflow:hidden}
 /* ----------------------------------------------------------- sound alarm */
@@ -1329,6 +1384,10 @@ const T = {
     'girls.doneN': '이번 출근 완료 작업 {n}건', 'girls.doneAll': '완료 작업 누적 {n}건',
     'lb.deselect': '선택 취소', 'lb.release': '선택 해제', 'lb.confirm': '확인', 'lb.close': '닫기',
     'lb.photo': '사진 크게 보기', 'nav.admin': '관리자 설정',
+    /* 누루매트 카드 사진 위의 ▶ 배지 + 영상 팝업 */
+    'nuru.play': '영상 보기', 'nuru.title': '누루매트 영상',
+    'nuru.hint': '누루매트 플레이 영상입니다.',
+    'nuru.fail': '영상을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
     'pay.title': '결제 방법 선택', 'pay.desc': '결제 수단과 금액을 입력해 주세요. (기록용)',
     'pay.recordOnly': '실제 결제는 카운터에서 진행되며, 여기에는 기록만 남깁니다.',
     'pay.cash': '현금', 'pay.card': '카드', 'pay.wechat': '위챗페이', 'pay.alipay': '알리페이',
@@ -1441,6 +1500,9 @@ const T = {
     'girls.doneN': '{n} jobs finished this shift', 'girls.doneAll': '{n} jobs finished in total',
     'lb.deselect': 'Deselect', 'lb.release': 'Deselect', 'lb.confirm': 'Confirm', 'lb.close': 'Close',
     'lb.photo': 'View photo', 'nav.admin': 'Admin Settings',
+    'nuru.play': 'Watch video', 'nuru.title': 'Nuru mat video',
+    'nuru.hint': 'A short look at the nuru mat play.',
+    'nuru.fail': 'Could not load the video. Please try again in a moment.',
     'pay.title': 'Payment Method', 'pay.desc': 'Enter the payment methods and amounts.',
     'pay.recordOnly': 'Actual payment is taken at the counter; this is only a record.',
     'pay.cash': 'Cash', 'pay.card': 'Card', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
@@ -1553,6 +1615,9 @@ const T = {
     'girls.doneN': '今回の出勤で完了 {n}件', 'girls.doneAll': '完了 累計 {n}件',
     'lb.deselect': '選択解除', 'lb.release': '選択解除', 'lb.confirm': '確認', 'lb.close': '閉じる',
     'lb.photo': '写真を大きく見る', 'nav.admin': '管理者設定',
+    'nuru.play': '動画を見る', 'nuru.title': 'ヌルジェルマット動画',
+    'nuru.hint': 'ヌルジェルマットプレイの動画です。',
+    'nuru.fail': '動画を読み込めませんでした。しばらくしてからもう一度お試しください。',
     'pay.title': 'お支払い方法', 'pay.desc': 'お支払い方法と金額をご入力ください。',
     'pay.recordOnly': '実際のお支払いはカウンターで行います。ここには記録のみ残します。',
     'pay.cash': '現金', 'pay.card': 'カード', 'pay.wechat': 'WeChat Pay', 'pay.alipay': 'Alipay',
@@ -1665,6 +1730,9 @@ const T = {
     'girls.doneN': '本次上班已完成 {n}单', 'girls.doneAll': '累计完成 {n}单',
     'lb.deselect': '取消选择', 'lb.release': '取消选择', 'lb.confirm': '确定', 'lb.close': '关闭',
     'lb.photo': '查看照片', 'nav.admin': '管理设置',
+    'nuru.play': '观看视频', 'nuru.title': 'Nuru 气垫床视频',
+    'nuru.hint': '气垫床 nuru 按摩视频。',
+    'nuru.fail': '视频加载失败，请稍后再试。',
     'pay.title': '选择支付方式', 'pay.desc': '请输入支付方式和金额。',
     'pay.recordOnly': '实际付款在前台完成，此处仅作记录。',
     'pay.cash': '现金', 'pay.card': '银行卡', 'pay.wechat': '微信支付', 'pay.alipay': '支付宝',
@@ -4222,6 +4290,14 @@ function menuBadgeText(badge) {
   return '';
 }
 
+/* The main nuru mat card of every shop (section id `sec_nuru`) shows the shop's
+   nuru video: its photo area becomes a button with a ▶ badge. The price chips
+   below it stay separate buttons, so tapping a course still selects the course. */
+const NURU_VIDEO_SRC = 'media/nuru.mp4';
+function hasNuruVideo(sec) {
+  return !!sec && sec.id === 'sec_nuru';
+}
+
 function sectionRowHTML(sec) {
   const items = S.items.filter(function (i) {
     if (i.sectionId !== sec.id) return false;
@@ -4264,9 +4340,17 @@ function sectionRowHTML(sec) {
   });
   if (sec.note && tr(sec.note)) body += '<div class="p-note">' + esc(tr(sec.note)) + '</div>';
   const rev = sec.art === 'mat' || sec.art === 'mat2';
+  const vid = hasNuruVideo(sec);
+  const photoInner = '<img src="' + sectionPhoto(sec) + '" alt="" loading="lazy">'
+    + '<span class="p-photo-glare" aria-hidden="true"></span>'
+    + (vid ? '<span class="p-play" aria-hidden="true"><span class="p-play-pill">'
+      + '<span class="p-play-ico">▶</span>' + esc(t('nuru.play')) + '</span></span>' : '');
+  const photoHTML = vid
+    ? '<button type="button" class="p-photo p-photo-video" data-nuru-video="1"'
+      + ' aria-label="' + esc(tr(sec.name)) + ' — ' + esc(t('nuru.play')) + '">' + photoInner + '</button>'
+    : '<div class="p-photo">' + photoInner + '</div>';
   return '<div class="p-row' + (rev ? ' rev' : '') + '" data-sec-row="' + sec.id + '">'
-    + '<div class="p-photo"><img src="' + sectionPhoto(sec) + '" alt="" loading="lazy">'
-    + '<span class="p-photo-glare" aria-hidden="true"></span></div>'
+    + photoHTML
     + '<div class="p-body">'
     + '<div class="p-head">'
     + (sectionCrown(sec) ? '<span class="p-crown" aria-hidden="true">👑</span>' : '')
@@ -4529,6 +4613,57 @@ function closeGirlPhoto() {
   const lb = document.getElementById('girlLB');
   if (lb && lb.parentNode) lb.parentNode.removeChild(lb);
   document.body.classList.remove('girl-lb-open');
+}
+
+/* ------------------------------------------------ nuru mat video popup */
+/* The nuru card's photo opens the shop video in a lightbox. Closing it — ✕,
+   the dark backdrop or Esc — pauses the video before the node goes away. */
+function nuruVideoHTML() {
+  return '<div class="nuru-lb-back" data-action="nuru-close"></div>'
+    + '<div class="nuru-lb-box" role="dialog" aria-modal="true" aria-label="' + esc(t('nuru.title')) + '">'
+    + '<button type="button" class="nuru-lb-x" data-action="nuru-close" aria-label="' + esc(t('lb.close')) + '">✕</button>'
+    + '<video id="nuruVideo" class="nuru-video" src="' + NURU_VIDEO_SRC + '"'
+    + ' controls playsinline webkit-playsinline preload="metadata"'
+    + ' aria-label="' + esc(t('nuru.title')) + '"></video>'
+    + '<div class="nuru-lb-foot">'
+    + '<span class="nuru-lb-title">▶ ' + esc(t('nuru.title')) + '</span>'
+    + '<span class="nuru-lb-hint">' + esc(t('nuru.hint')) + '</span>'
+    + '<span class="nuru-lb-err" id="nuruVideoErr" hidden>' + esc(t('nuru.fail')) + '</span>'
+    + '</div></div>';
+}
+
+function closeNuruVideo() {
+  const v = document.getElementById('nuruVideo');
+  if (v) {
+    try { v.pause(); } catch (e) {}
+    try { v.removeAttribute('src'); v.load(); } catch (e) {}
+  }
+  const lb = document.getElementById('nuruLB');
+  if (lb && lb.parentNode) lb.parentNode.removeChild(lb);
+  document.body.classList.remove('nuru-lb-open');
+}
+
+function openNuruVideo() {
+  if (document.getElementById('girlLB')) closeGirlPhoto();
+  let lb = document.getElementById('nuruLB');
+  if (!lb) {
+    lb = document.createElement('div');
+    lb.id = 'nuruLB';
+    document.body.appendChild(lb);
+  }
+  lb.className = 'nuru-lb';
+  lb.innerHTML = nuruVideoHTML();
+  document.body.classList.add('nuru-lb-open');
+  const v = document.getElementById('nuruVideo');
+  if (v) {
+    v.addEventListener('error', function () {
+      const er = document.getElementById('nuruVideoErr');
+      if (er) er.hidden = false;
+    });
+    /* the tap that opened this is the user gesture Safari needs */
+    const playing = v.play();
+    if (playing && playing.catch) playing.catch(function () {});
+  }
 }
 
 function girlLightboxHTML(g, mode, otherSlot) {
@@ -4974,6 +5109,7 @@ function buildDone() {
 function renderView() {
   const app = document.getElementById('view');
   if (VIEW !== 'girls' && document.getElementById('girlLB')) closeGirlPhoto();
+  if (document.getElementById('nuruLB')) closeNuruVideo();
   let html = '';
   if (VIEW === 'menu') html = buildMenu();
   else if (VIEW === 'girls') html = buildGirls();
@@ -8181,6 +8317,11 @@ function onClick(e) {
   const langBtn = tgt.closest ? tgt.closest('[data-lang]') : null;
   if (langBtn && !(langBtn.closest && langBtn.closest('.admin-lang'))) { setLang(langBtn.getAttribute('data-lang')); return; }
 
+  /* nuru mat card photo: the ▶ badge opens the shop's nuru video popup. The
+     price chips below it are separate buttons and keep selecting the course. */
+  const vidBtn = tgt.closest ? tgt.closest('[data-nuru-video]') : null;
+  if (vidBtn) { openNuruVideo(); return; }
+
   /* price button (inside item card): every price is one guest's course, so a
      tap that is not the course already in the slot being edited adds a slot.
      This is how two guests in the same room take 90m 1S and 90m 2S: tap one
@@ -8340,6 +8481,7 @@ function onClick(e) {
       break;
     }
     case 'shop-picker': openShopPicker(); break;
+    case 'nuru-close': closeNuruVideo(); break;
     case 'switch-shop': switchShop(act.getAttribute('data-shop')); break;
     case 'admin': openAdmin(ADMIN_TAB); break;
     case 'admin-lang': {
@@ -8858,6 +9000,7 @@ function onChange(e) {
 /* -------------------------------------------------------------- keyboard */
 function onKeydown(e) {
   if (e.key === 'Escape') {
+    if (document.getElementById('nuruLB')) { closeNuruVideo(); return; }
     if (document.getElementById('girlLB')) { closeGirlPhoto(); return; }
     const cf = document.getElementById('confirmRoot');
     if (cf && cf.classList.contains('open')) {
