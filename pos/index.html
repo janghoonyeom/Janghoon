@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261203161652">
+<meta name="app-build" content="20261204140847">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -1366,6 +1366,9 @@ const T = {
     'edit.pinTitle': '완료된 주문 수정',
     'edit.pinMsg': '완료된 주문을 수정하려면 비밀번호를 입력하세요.',
     'edit.pinLabel': '비밀번호', 'edit.pinHint': '4자리 숫자',
+    'close.pinTitle': '🔐 영업 종료',
+    'close.pinMsg': '영업을 종료하려면 비밀번호를 입력하세요.',
+    'close.pinLabel': '비밀번호', 'close.pinHint': '4자리 숫자',
     'edit.extraMin': '연장 시간 (분)', 'edit.extraPrice': '연장 금액 (฿)',
     'toast.badPin': '비밀번호가 올바르지 않습니다',
     'toast.cleared': '주문 내역이 초기화되었습니다.',
@@ -1475,6 +1478,9 @@ const T = {
     'edit.pinTitle': 'Edit a completed order',
     'edit.pinMsg': 'Enter the password to edit a completed order.',
     'edit.pinLabel': 'Password', 'edit.pinHint': '4-digit number',
+    'close.pinTitle': '🔐 Close Business Day',
+    'close.pinMsg': 'Enter the password to close the business day.',
+    'close.pinLabel': 'Password', 'close.pinHint': '4-digit number',
     'edit.extraMin': 'Extra minutes', 'edit.extraPrice': 'Extra charge (฿)',
     'toast.badPin': 'Incorrect PIN',
     'toast.cleared': 'Order history cleared.',
@@ -1584,6 +1590,9 @@ const T = {
     'edit.pinTitle': '完了注文の修正',
     'edit.pinMsg': '完了した注文を修正するにはパスワードを入力してください。',
     'edit.pinLabel': 'パスワード', 'edit.pinHint': '4桁の数字',
+    'close.pinTitle': '🔐 営業終了',
+    'close.pinMsg': '営業を終了するにはパスワードを入力してください。',
+    'close.pinLabel': 'パスワード', 'close.pinHint': '4桁の数字',
     'edit.extraMin': '延長時間 (分)', 'edit.extraPrice': '延長料金 (฿)',
     'toast.badPin': 'パスワードが正しくありません',
     'toast.cleared': '注文履歴をリセットしました。',
@@ -1693,6 +1702,9 @@ const T = {
     'edit.pinTitle': '修改已完成订单',
     'edit.pinMsg': '修改已完成订单需要输入密码。',
     'edit.pinLabel': '密码', 'edit.pinHint': '4位数字',
+    'close.pinTitle': '🔐 结束营业',
+    'close.pinMsg': '结束营业需要输入密码。',
+    'close.pinLabel': '密码', 'close.pinHint': '4位数字',
     'edit.extraMin': '延长分钟', 'edit.extraPrice': '延长时间费用 (฿)',
     'toast.badPin': '密码不正确',
     'toast.cleared': '订单记录已清空。',
@@ -2444,6 +2456,8 @@ function deepMerge(base, over) {
 var BKK_OFFSET_MS = 7 * 3600 * 1000;
 var AUTO_CLOSE_DEFAULT_TIME = '04:00';
 var AUTO_CLOSE_RUNNING = false;   /* one close at a time, even mid-render */
+var AUTO_CLOSE_SYNC_KICK_AT = 0;  /* when a stale/awake tablet last asked for a pull */
+var TICK_LAST_MS = 0;             /* previous tick, to notice a sleep gap */
 
 /* `HH:MM` of the shop's close time ({ h, m }); anything odd falls back to 04:00 */
 function autoCloseHM(st) {
@@ -3619,6 +3633,31 @@ function maybeAutoCloseBusinessDay(nowMs) {
      starter data must not wipe a shift another tablet is running. */
   if (typeof SYNC_ON !== 'undefined' && SYNC_ON
       && (typeof SYNC_HAS_PULLED === 'undefined' || !SYNC_HAS_PULLED)) return false;
+  /* A tablet that was asleep (screen off, app in the background, charger) keeps
+     the state it went to sleep with: yesterday's shiftStartAt and yesterday's
+     on-duty list. Judging the close on that is how three shops were emptied at
+     13:21 on 2026-12-04: the stale tablet woke, the clock saw yesterday's 04:00
+     as missed and "closed" the shift at 13:21, pushing an empty shift and
+     "everyone home" over the row. So while sync is on, the clock may only
+     close the shop on the row it has just read: not mid-wake, and not on a
+     sync that is old. Both cases pull first; the close is judged after the pull
+     has landed (syncWake / syncAdopt call this again). */
+  if (typeof SYNC_ON !== 'undefined' && SYNC_ON) {
+    var waking = (typeof SYNC_WAKE_PENDING !== 'undefined') && SYNC_WAKE_PENDING;
+    var lastOk = numOr(typeof SYNC_LAST_OK !== 'undefined' ? SYNC_LAST_OK : 0, 0);
+    /* stale is measured on the wall clock, not on nowMs: the tests pass a
+       simulated instant here, the freshness of the row is always real */
+    var stale = !lastOk || (Date.now() - lastOk > 30000);
+    if (waking || stale) {
+      if (Date.now() - numOr(AUTO_CLOSE_SYNC_KICK_AT, 0) > 5000
+          && (typeof syncPulling === 'undefined' || !syncPulling)) {
+        AUTO_CLOSE_SYNC_KICK_AT = Date.now();
+        if (typeof syncWake === 'function') syncWake();
+        else if (typeof syncPull === 'function') syncPull();
+      }
+      return false;
+    }
+  }
   if (AUTO_CLOSE_RUNNING) return false;
   var now = numOr(nowMs, 0) || Date.now();
   var hm = autoCloseHM(S);
@@ -3645,6 +3684,14 @@ function maybeAutoCloseBusinessDay(nowMs) {
 
 function tick() {
   const now = Date.now();
+  /* A long gap between two ticks means this tab was asleep or frozen (screen
+     off, iPad in the background). The state on screen may be hours old, so pull
+     the row again before anything is judged on it — the automatic close waits
+     for that pull (see maybeAutoCloseBusinessDay). */
+  const gap = TICK_LAST_MS ? now - TICK_LAST_MS : 0;
+  TICK_LAST_MS = now;
+  if (gap > 60000 && typeof syncWake === 'function'
+      && (typeof document === 'undefined' || document.visibilityState !== 'hidden')) syncWake();
   if (typeof soundCheckOrders === 'function') soundCheckOrders(now);
   autoFinishExpiredOrders(now);
   maybeAutoCloseBusinessDay(now);   /* 🌙 the shop's own Thai close time */
@@ -6483,7 +6530,40 @@ function resetAll() {
   });
 }
 
+/* Closing the shift wipes the whole day (revenue, counts, everyone goes home),
+   so the 🌙 영업 종료 button asks for the same 4-digit PIN the reset and the
+   completed-order edit use. The automatic close at the shop's set time does not
+   ask — the clock is not a stray tap. */
+const CLOSE_PIN = '0705';
+
+function closeBusinessPinGate() {
+  return confirmBox({
+    title: t('close.pinTitle'),
+    msg: t('close.pinMsg'),
+    ok: t('confirm.ok'), cancel: t('confirm.cancel'),
+    input: {
+      label: t('close.pinLabel'), type: 'password', inputmode: 'numeric',
+      maxlength: 4, value: '', hint: t('close.pinHint')
+    }
+  }).then(function (r) {
+    if (!r) return false;
+    if (String(r.value === undefined || r.value === null ? '' : r.value).trim() !== CLOSE_PIN) {
+      toast(t('toast.badPin'), 'err');
+      return false;
+    }
+    return true;
+  });
+}
+
 function closeBusinessDay() {
+  /* the PIN comes first: a wrong or empty one must not even open the summary */
+  closeBusinessPinGate().then(function (go) {
+    if (!go) return;
+    confirmCloseBusinessDay();
+  });
+}
+
+function confirmCloseBusinessDay() {
   const onCount = S.girls.filter(function (g) { return g.checkedIn; }).length;
   const actCount = activeOrders().length;
   const shiftRev = shiftOrders().filter(function (o) { return o.status !== 'active'; })
@@ -6587,6 +6667,9 @@ var SYNC_READY = false;      /* first successful pull finished */
 var SYNC_HAS_PULLED = false; /* this device holds the server state (adopted it, or the row was empty) */
 var SYNC_STATE = 'boot';     /* boot | ok | saving | offline | local */
 var SYNC_LAST_OK = 0;        /* ms of last successful push/pull */
+var SYNC_WAKE_PENDING = false; /* a pull that follows a wake is in flight */
+var syncPulling = false;     /* the main row is being read right now */
+var syncPhotoGuardAt = 0;    /* last try to bring photos back before a push */
 var SYNC_REALTIME = false;   /* Realtime channel subscribed */
 var syncPushTimer = null;
 var syncPollTimer = null;
@@ -7497,23 +7580,39 @@ function syncFlush(force) {
     S._slimPhotos = true;
   }
   if (S && S._slimPhotos) {
-    /* Never overwrite cloud photos with a slimmed local cache: restore cloud photos first */
+    /* Never overwrite cloud photos with a slimmed local cache: restore cloud
+       photos first. If the row has no picture to give back, this used to call
+       itself again for ever (fetch row → still no photos → flush → fetch …),
+       which alone could keep a tablet busy and hammer the row. Now it tries at
+       most once a minute, asks the photo row for them, and leaves the cloud row
+       alone instead of writing a photoless shop over it. */
+    var nowGuard = Date.now();
+    if (nowGuard - syncPhotoGuardAt < 60000) { syncDirty = true; return; }
+    syncPhotoGuardAt = nowGuard;
     syncPushing = true;
     fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
         syncPushing = false;
         var d = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
+        var back = 0;
         if (d && typeof d === 'object') {
           var gMap = {};
           (d.girls || []).forEach(function (g) { if (g && g.id && g.photo) gMap[g.id] = g.photo; });
-          (S.girls || []).forEach(function (g) { if (!g.photo && gMap[g.id]) g.photo = gMap[g.id]; });
+          (S.girls || []).forEach(function (g) { if (!g.photo && gMap[g.id]) { g.photo = gMap[g.id]; back += 1; } });
           var sMap = {};
           (d.sections || []).forEach(function (s) { if (s && s.id && s.photo) sMap[s.id] = s.photo; });
-          (S.sections || []).forEach(function (s) { if (!s.photo && sMap[s.id]) s.photo = sMap[s.id]; });
+          (S.sections || []).forEach(function (s) { if (!s.photo && sMap[s.id]) { s.photo = sMap[s.id]; back += 1; } });
         }
-        delete S._slimPhotos;
-        syncFlush(true);
+        if (back > 0) {
+          delete S._slimPhotos;
+          syncFlush(true);
+          return;
+        }
+        /* nothing to restore here: the photos live in the photo row */
+        if (typeof syncPullPhotos === 'function') syncPullPhotos();
+        syncDirty = true;
+        setSyncState('ok');
       })
       .catch(function () { syncPushing = false; });
     return;
@@ -7610,7 +7709,8 @@ function syncWritePush() {
 
 /* ---------------------------------------------------------------- pulling */
 function syncPull(force) {
-  return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
+  syncPulling = true;
+  var job = fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
     headers: syncHeaders(),
     cache: 'no-store'
   }).then(function (r) {
@@ -7628,6 +7728,10 @@ function syncPull(force) {
     }
     return syncAdopt(d, force) ? 'adopted' : 'same';
   });
+  /* the flag must fall whether the pull worked or not: a stuck flag would keep
+     the automatic close waiting for ever */
+  return job.then(function (res) { syncPulling = false; return res; },
+                  function (err) { syncPulling = false; throw err; });
 }
 
 function syncPollOnce() {
@@ -7715,15 +7819,30 @@ function syncWake() {
   var now = Date.now();
   if (now - syncWakeAt < 800) return;      /* visible + focus arrive together */
   syncWakeAt = now;
+  SYNC_WAKE_PENDING = true;   /* the clock must not close the shop mid-wake */
   syncFastPollUntil = now + 60000;         /* a websocket that died asleep may take a while */
   if (syncDirty) syncFlush(false);         /* write this device's change first (it merges) */
   syncPull().then(function (res) {
+    SYNC_WAKE_PENDING = false;
     SYNC_LAST_OK = Date.now();
     setSyncState('ok');
     if (typeof maybeAutoCloseBusinessDay === 'function') maybeAutoCloseBusinessDay();
     if (res === 'empty' && !syncPushing) syncFlush(true);
-  }).catch(function () { setSyncState('offline'); });
+    appVersionSettled();
+  }).catch(function () {
+    /* no row read: the automatic close stays blocked on the old SYNC_LAST_OK
+       until a later poll lands, which is the safe side of this decision */
+    SYNC_WAKE_PENDING = false;
+    setSyncState('offline');
+    appVersionSettled();
+  });
   syncSchedulePoll(3000);
+  if (typeof appVersionCheck === 'function') appVersionCheck();
+}
+
+/* the wake pull has landed (or failed): now a new build may be taken */
+function appVersionSettled() {
+  if (appNewBuild && !appReloaded && !appReloadIfIdle(appNewBuild)) renderUpdateBar();
   appVersionCheck();
 }
 
@@ -7854,20 +7973,60 @@ var appNewBuild = '';
 var appVersionTimer = null;
 var APP_VERSION_MS = 600000;     /* look for a new build every 10 minutes */
 
+var appVersionAt = 0;            /* last read of version.txt */
 function appVersionCheck() {
   try {
     /* a file:// copy (or a build without a stamp) has nothing to compare with */
     if (!APP_BUILD || location.protocol === 'file:') return;
   } catch (e) { return; }
-  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+  var t = Date.now();
+  /* a wake, a focus and the 10-minute timer can arrive together: one read is
+     enough, and a check is never repeated inside 30 seconds */
+  if (t - appVersionAt < 30000) return;
+  appVersionAt = t;
+  fetch('version.txt?t=' + t, { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.text() : ''; })
     .then(function (txt) {
       var v = String(txt || '').trim();
       if (!/^\d{14}$/.test(v) || v <= APP_BUILD) return;
       appNewBuild = v;
-      renderUpdateBar();
+      appReloadIfIdle(v);      /* take the new build at once when nothing is being done */
+      if (!appReloaded) renderUpdateBar();
     })
     .catch(function () { /* offline: the next check tries again */ });
+}
+
+/* A tablet that comes back from sleep should be running what the shop has now,
+   not the code it slept with. Reloading drops whatever is half-typed, so it only
+   happens when nothing is open: no dialog, no order being built, nothing waiting
+   to be written. Otherwise the 🔄 bar waits for the shop to finish. */
+var appReloaded = false;
+function appReloadIfIdle(v) {
+  var safe = true;
+  try {
+    if (typeof modalOpen === 'function' && modalOpen()) safe = false;
+    if (typeof syncDirty !== 'undefined' && syncDirty) safe = false;
+    if (typeof syncPushing !== 'undefined' && syncPushing) safe = false;
+    if (typeof SYNC_WAKE_PENDING !== 'undefined' && SYNC_WAKE_PENDING) safe = false;
+    if (typeof EDIT_ID !== 'undefined' && EDIT_ID) safe = false;
+    if (safe && typeof D !== 'undefined' && D) {
+      var cart = Array.isArray(D.cart) ? D.cart : [];
+      var busy = cart.some(function (s) {
+        return s && (s.itemId || (s.optIds && s.optIds.length) || (s.girlIds && s.girlIds.length) || s.addon);
+      });
+      if (busy || D.addon) safe = false;
+    }
+  } catch (e) { safe = false; }
+  if (!safe) return false;
+  /* one reload per build: a page that keeps reading the same newer version.txt
+     after reloading must not reload again */
+  try {
+    if (sessionStorage.getItem('pos_auto_reload') === v) return false;
+    sessionStorage.setItem('pos_auto_reload', v);
+  } catch (e) { /* private mode: appNewBuild stays, the bar still offers it */ }
+  appReloaded = true;
+  appReloadNewBuild();
+  return true;
 }
 
 function renderUpdateBar() {
