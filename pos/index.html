@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261204170931">
+<meta name="app-build" content="20261204175126">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -807,7 +807,11 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 .data-box h4{font-size:13.5px;font-weight:700;margin-bottom:3px}
 .data-box p{font-size:12px;color:var(--muted);margin-bottom:9px}
 .kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;color:var(--muted)}
-.kv b{color:var(--txt);font-variant-numeric:tabular-nums}
+.kv span{min-width:0}
+.kv b{color:var(--txt);font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere;text-align:right}
+/* the device id: the tail in full size, the whole id small under it */
+.kv b.dev-id{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.kv b.dev-id .dev-id-full{font-size:10.5px;font-weight:400;color:var(--muted2)}
 
 /* confirm dialog */
 .confirm-root{position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;display:none;place-items:center;padding:18px}
@@ -2917,8 +2921,10 @@ function isDefaultGirlName(name) {
    then the row's copy stands. A girl on one side only is kept. Her name is the
    exception: a real name always beats a birth name whichever side is newer,
    and two birth names never overwrite each other so the shop's own language
-   stands. */
-function mergeGirls(serverGirls, localGirls, deletedIds, now) {
+   stands. `bulkCloseAt` is set by the caller when the row turns out to be a late
+   automatic close from an older build (see girlsBulkClose): then this device's
+   on-duty staff stay on duty. */
+function mergeGirls(serverGirls, localGirls, deletedIds, now, bulkCloseAt) {
   now = numOr(now, 0) || Date.now();
   var deleted = (deletedIds && typeof deletedIds === 'object') ? deletedIds : {};
   var slots = {}, keys = [];
@@ -2953,8 +2959,62 @@ function mergeGirls(serverGirls, localGirls, deletedIds, now) {
       if (awayUntil > now) out.awayBusyUntil = awayUntil;
     }
     if (!out.awayBusyUntil) out.awayBusyUntil = 0;
+    /* A tablet left on an older build wakes hours later and runs its 04:00
+       close on the shift it went to sleep with: the row then says the whole
+       staff went home at one and the same instant, in the middle of the shop's
+       day (2026-12-04: Cube 15:01 / 17:19, DNA 17:37). That is not this shop's
+       own close — the shop closes from a current build, whose row carries
+       `appBuild` — so she stays on duty here, stamped now so the row follows
+       on the next push. One girl tapped off on her own is not a bulk close.
+       (`bulkCloseAt` is 0 unless the caller found that signature.) */
+    if (bulkCloseAt && p.l && p.l.checkedIn === true && p.s.checkedIn !== true
+        && Math.abs(numOr(p.s.statusUpdatedAt, 0) - numOr(bulkCloseAt, 0)) <= 2000
+        && numOr(p.l.statusUpdatedAt, 0) <= numOr(p.s.statusUpdatedAt, 0)) {
+      out.checkedIn = true;
+      out.checkInAt = (p.l.checkInAt === undefined) ? null : p.l.checkInAt;
+      out.checkInSeq = (p.l.checkInSeq === undefined) ? null : p.l.checkInSeq;
+      out.awayShop = p.l.awayShop || '';
+      out.awaySharedShop = p.l.awaySharedShop || '';
+      out.awayBusyUntil = numOr(p.l.awayBusyUntil, 0);
+      out.statusUpdatedAt = Math.max(numOr(now, 0) || Date.now(), numOr(p.s.statusUpdatedAt, 0) + 1);
+    }
     return out;
   });
+}
+
+/* The trace of a close that took everyone home at once: five or more cards
+   checked out with the same statusUpdatedAt (within two seconds of each other),
+   half the shop at least as many times as this device has people on duty.
+   Returns that instant, or 0 when the row looks like ordinary single taps. */
+var BULK_CLOSE_MIN = 5;
+function girlsBulkCloseAt(girls) {
+  var ts = [];
+  (Array.isArray(girls) ? girls : []).forEach(function (g) {
+    if (!g || g.checkedIn) return;
+    var v = numOr(g.statusUpdatedAt, 0);
+    if (v) ts.push(v);
+  });
+  ts.sort(function (a, b) { return a - b; });
+  var best = 0, bestAt = 0, j = 0;
+  for (var i = 0; i < ts.length; i += 1) {
+    while (ts[i] - ts[j] > 2000) j += 1;
+    if (i - j + 1 > best) { best = i - j + 1; bestAt = ts[i]; }
+  }
+  return best >= BULK_CLOSE_MIN ? bestAt : 0;
+}
+
+/* `localOnDuty` people were on duty on this device: a close that took fewer
+   than that home is the staff being trimmed one by one, not a close. */
+function girlsBulkClose(girls, localOnDuty) {
+  var at = girlsBulkCloseAt(girls);
+  if (!at) return 0;
+  var n = 0;
+  (Array.isArray(girls) ? girls : []).forEach(function (g) {
+    if (g && !g.checkedIn && Math.abs(numOr(g.statusUpdatedAt, 0) - at) <= 2000) n += 1;
+  });
+  if (n < BULK_CLOSE_MIN) return 0;
+  if (numOr(localOnDuty, 0) > 0 && n < numOr(localOnDuty, 0)) return 0;
+  return at;
 }
 
 /* a cheap fingerprint of a list: which items it holds, as of when */
@@ -6430,6 +6490,19 @@ function adminAutoCloseHTML() {
 }
 
 /* ------------------------------------------------------------------- data */
+/* Who saved the row last, as far as this device knows: the machine, the build
+   and the tail of its id. A row without `appBuild` was written by a build older
+   than this one — the tablet that keeps closing the shop by mistake is one of
+   those, so the shop can look for it. */
+function serverSavedByText() {
+  if (!S || typeof S !== 'object') return '—';
+  var parts = [];
+  if (S.clientDevice) parts.push(String(S.clientDevice));
+  parts.push(S.appBuild ? String(S.appBuild) : al('구버전 빌드', 'old build'));
+  if (S.clientId) parts.push(shortDeviceId(S.clientId));
+  return parts.length ? parts.join(' · ') : '—';
+}
+
 function adminDataHTML() {
   const bytes = JSON.stringify(S).length;
   const photos = S.girls.filter(function (g) { return !!g.photo; }).length;
@@ -6457,7 +6530,11 @@ function adminDataHTML() {
     + '<div class="data-box"><h4>' + esc(al('클라우드 동기화', 'Cloud Sync')) + '</h4>'
     + '<div class="kv"><span>' + esc(al('상태', 'Status')) + '</span><b>' + esc(SYNC_ON ? tIn(ADMIN_LANG, syncStatusInfo().key) : tIn(ADMIN_LANG, 'sync.local')) + '</b></div>'
     + '<div class="kv"><span>' + esc(al('마지막 동기화', 'Last sync')) + '</span><b>' + (SYNC_LAST_OK ? fmtClockSec(SYNC_LAST_OK) : '—') + '</b></div>'
-    + '<div class="kv"><span>' + esc(al('기기 ID', 'Device ID')) + '</span><b>' + esc(CLIENT_ID) + '</b></div>'
+    + '<div class="kv"><span>' + esc(al('내 기기 ID', 'My Device ID')) + '</span><b class="dev-id">' + esc(shortDeviceId(CLIENT_ID))
+    + ' <span class="dev-id-full">' + esc(CLIENT_ID) + '</span></b></div>'
+    + '<div class="kv"><span>' + esc(al('기기 모델', 'Device model')) + '</span><b>' + esc(CLIENT_DEVICE) + '</b></div>'
+    + '<div class="kv"><span>' + esc(al('내 앱 빌드', 'My app build')) + '</span><b>' + esc(APP_BUILD || '—') + '</b></div>'
+    + '<div class="kv"><span>' + esc(al('서버 마지막 저장', 'Last saved by')) + '</span><b>' + esc(serverSavedByText()) + '</b></div>'
     + '<p>' + esc(al('주문·타이머·코스·아가씨·사진은 모든 기기가 함께 씁니다. 표시 언어는 기기마다 따로 저장됩니다.',
       'Orders, timers, courses, staff and photos are shared by every device. The display language is saved per device.')) + '</p>'
     + '<div class="row"><button class="btn" data-action="sync-now">' + esc(al('지금 동기화', 'Sync Now')) + '</button>'
@@ -6939,6 +7016,44 @@ var CLIENT_ID = (function () {
   return id;
 })();
 
+/* What kind of machine this is, so the shop can find the tablet that keeps
+   doing something wrong: the random `dev-…` id alone says nothing when you are
+   standing in front of three tablets and two phones. iPadOS 13 and later send a
+   desktop "Macintosh" user agent, so the touch screen is what tells an iPad
+   from a real Mac there. Android UAs carry the model name (SM-S911B …). */
+function deviceNameFromUa(ua, touch) {
+  try {
+    ua = String(ua || '');
+    touch = Number(touch || 0);
+    if (!ua) return 'Unknown';
+    if ((/Macintosh/.test(ua) && touch > 1) || /iPad/.test(ua)) return 'iPad';
+    if (/iPhone|iPod/.test(ua)) return 'iPhone';
+    if (/Android/.test(ua)) {
+      var m = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build[/;]|[;)])/);
+      var model = m ? String(m[1]).replace(/\s+/g, ' ').trim() : '';
+      if (/^(K|wv|Mobile|Tablet)$/i.test(model) || model.length < 2) model = '';
+      return model ? 'Android ' + model : 'Android';
+    }
+    if (/CrOS/.test(ua)) return 'Chromebook';
+    if (/Windows/.test(ua)) return 'Windows';
+    if (/Macintosh|Mac OS X/.test(ua)) return 'Mac';
+    if (/Linux/.test(ua)) return 'Linux';
+    return 'Other';
+  } catch (e) { return 'Unknown'; }
+}
+
+var CLIENT_DEVICE = deviceNameFromUa((function () {
+  try { return String((typeof navigator !== 'undefined' && navigator.userAgent) || ''); } catch (e) { return ''; }
+})(), (function () {
+  try { return Number((typeof navigator !== 'undefined' && navigator.maxTouchPoints) || 0); } catch (e) { return 0; }
+})());
+
+/* the tail of a device id: what a person reads out loud to find the machine */
+function shortDeviceId(id) {
+  var s = String(id === undefined || id === null ? '' : id);
+  return s.length > 6 ? s.slice(-6) : s;
+}
+
 var SYNC_ON = true;          /* cloud sync allowed on this device */
 var SYNC_READY = false;      /* first successful pull finished */
 var SYNC_HAS_PULLED = false; /* this device holds the server state (adopted it, or the row was empty) */
@@ -7041,7 +7156,12 @@ function syncPayload() {
     bankPhotos: (S.bankPhotos && typeof S.bankPhotos === 'object') ? S.bankPhotos : {},
     updatedAt: S.updatedAt || 0,
     stamp: S.stamp || '',
-    clientId: CLIENT_ID
+    clientId: CLIENT_ID,
+    /* which build and which machine last saved this row: the admin screen shows
+       it, so a tablet still running an older build can be spotted (and a close
+       it pushes by mistake can be recognised — see mergeGirls) */
+    appBuild: APP_BUILD || '',
+    clientDevice: CLIENT_DEVICE
   };
 }
 
@@ -7598,7 +7718,19 @@ function syncMergeRecordsWith(d, L) {
   if (numOr(d.resetAt, 0) > numOr(L.resetAt, 0)) { localOrders = []; localGirls = []; }
   /* the row's own list, as the merge would keep it without this device */
   var orders = mergeOrders(rowOrders, localOrders, delOrd, cleared, reset, now);
-  var girls = mergeGirls(rowGirls, localGirls, delGirl, now);
+  /* A row written by an older build (no `appBuild` on it) that took the whole
+     staff home at one instant is the late automatic close of a tablet that woke
+     up on the shift it went to sleep with (2026-12-04: Cube 15:01 / 17:19, DNA
+     17:37). The shop's own close — the 🌙 button with the PIN, or the clock on a
+     current build — writes `appBuild` into the row, so this never holds back a
+     real close; a girl checked out on her own is not a bulk close either. */
+  var bulkCloseAt = 0;
+  if (!d.appBuild) {
+    var onDuty = 0;
+    localGirls.forEach(function (g) { if (g && g.checkedIn) onDuty += 1; });
+    bulkCloseAt = (typeof girlsBulkClose === 'function') ? girlsBulkClose(rowGirls, onDuty) : 0;
+  }
+  var girls = mergeGirls(rowGirls, localGirls, delGirl, now, bulkCloseAt);
   var ovL = numOr(L.shiftOverrideAt, 0), ovR = numOr(d.shiftOverrideAt, 0);
   var shiftStart, shiftOverride;
   if (ovR > ovL) { shiftStart = numOr(d.shiftStartAt, 0); shiftOverride = ovR; }
