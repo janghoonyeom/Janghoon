@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261204160251">
+<meta name="app-build" content="20261204170541">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -490,8 +490,28 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 .girl-guest-tag.lb-guest-tag{position:static;display:inline-flex;margin-left:6px;max-width:none;font-size:11px;padding:3px 8px}
 .shift-tag.away{background:rgba(167,139,250,.14);color:#c4b5fd;border-color:rgba(167,139,250,.4)}
 .girl-name-static{display:block;font-size:14.5px;font-weight:700;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.girl-info{padding:9px 11px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px}.girl-info .girl-name{flex:1 1 auto;min-width:0}
+.girl-info{padding:9px 11px 10px;display:flex;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:wrap;row-gap:4px}.girl-info .girl-name{flex:0 1 auto;min-width:0}
+.girl-info .work-dots{margin-left:auto}
 .girl-name{font-size:14.5px;font-weight:700;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* `2Lady` mark — green (default) or red, set on the staff card in admin.
+   Small enough for a 390px phone card; wraps under the name with the dots
+   instead of pushing the card wider (no `inset`, no `backdrop-filter`). */
+.girl-2lady{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  padding:2px 5px;border-radius:6px;border:1px solid transparent;
+  font-size:9.5px;font-weight:800;letter-spacing:.03em;line-height:1.25;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.girl-2lady.is-green{color:#a8f0c8;background:rgba(111,211,156,.2);border-color:rgba(111,211,156,.58)}
+.girl-2lady.is-red{color:#ffbdbd;background:rgba(240,124,124,.26);border-color:rgba(240,124,124,.62)}
+.girl-2lady.lb-2lady{font-size:11px;padding:3px 7px;border-radius:7px}
+.photo-item .acts-2lady{padding:0 6px 7px}
+.photo-item .acts .btn-2lady{flex:1 1 100%;font-weight:800;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.photo-item .acts .btn-2lady.is-green{background:rgba(111,211,156,.2);border-color:rgba(111,211,156,.58);color:#a8f0c8}
+.photo-item .acts .btn-2lady.is-red{background:rgba(240,124,124,.26);border-color:rgba(240,124,124,.62);color:#ffbdbd}
+.photo-item .acts .btn-2lady.is-green:hover{background:rgba(111,211,156,.24)}
+.photo-item .acts .btn-2lady.is-red:hover{background:rgba(240,124,124,.24)}
 
 /* finished-job counter: one gold circle per job, 6 then +N */
 .work-dots{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;margin-left:2px;vertical-align:middle}
@@ -1885,7 +1905,7 @@ function seedDoc() {
   const L = (ko, en, ja, zh) => ({ ko: ko, en: en, ja: ja, zh: zh });
   const now = Date.now();
   const G = function (id, name, hue, seq) {
-    return { id: id, name: name, photo: null, hue: hue, checkedIn: true, checkInAt: now - (7 - seq) * 60000, checkInSeq: seq };
+    return { id: id, name: name, photo: null, hue: hue, checkedIn: true, checkInAt: now - (7 - seq) * 60000, checkInSeq: seq, twoLady: 'green' };
   };
   return {
     version: 2,
@@ -2020,7 +2040,7 @@ function cubeSeedData() {
   const L = (ko, en, ja, zh) => ({ ko: ko, en: en, ja: ja, zh: zh });
   const now = Date.now();
   const G = function (id, name, hue, seq) {
-    return { id: id, name: name, photo: null, hue: hue, checkedIn: true, checkInAt: now - (7 - seq) * 60000, checkInSeq: seq };
+    return { id: id, name: name, photo: null, hue: hue, checkedIn: true, checkInAt: now - (7 - seq) * 60000, checkInSeq: seq, twoLady: 'green' };
   };
   const SERVICE = L('샤워 + 바디투바디 + BJ + 연애', 'Shower + B2B + BJ + Full Service', 'シャワー + B2B + フェラ + フルサービス', '洗澡 + B2B + 口交 + 全面服务');
   const NURU = L('일본식 누루 튜브매트', 'B2B Nuru Mat', '日本式ヌルジェルマット', '中式气垫床nuru按摩');
@@ -2194,7 +2214,7 @@ function dnaSeedData() {
   const L = (ko, en, ja, zh) => ({ ko: ko, en: en, ja: ja, zh: zh });
   const now = Date.now();
   const G = function (id, name, hue, seq) {
-    return { id: id, name: name, photo: null, hue: hue, checkedIn: true, checkInAt: now - (7 - seq) * 60000, checkInSeq: seq };
+    return { id: id, name: name, photo: null, hue: hue, checkedIn: true, checkInAt: now - (7 - seq) * 60000, checkInSeq: seq, twoLady: 'green' };
   };
   const SERVICE = L('샤워+바디투바디+BJ+연애마무리', 'Shower+B2B+BJ+Full Service', 'シャワー+B2B+フェラ+フルサービス', '洗澡 + B2B + 口交 + 全面服务');
   const NURU = L('중국식 누루매트', 'Chinese Style Nuru Mat', '中式ヌルジェルマット', '中式 气垫床nuru 按摩');
@@ -2920,6 +2940,10 @@ function mergeGirls(serverGirls, localGirls, deletedIds, now) {
     if (!out.photo && other.photo) out.photo = other.photo;
     if (!out.hasPhoto && other.hasPhoto) out.hasPhoto = true;
     if (isDefaultGirlName(out.name) && !isDefaultGirlName(other.name)) out.name = other.name;
+    /* The `2Lady` mark is a field that may be absent: a copy that never heard of
+       it (an older build, a card saved before the mark) must not turn her red
+       mark green. A copy that carries it explicitly wins as usual. */
+    if (!out.twoLady && other && other.twoLady) out.twoLady = other.twoLady;
     /* Her countdown at the shop she is away at is written into this shop's own
        row by that shop (awayBusyUntil). A copy that never heard of it — an
        older build, or a device that only renamed her — must not wipe a timer
@@ -2944,7 +2968,8 @@ function girlsSignature(list) {
   return (Array.isArray(list) ? list : []).map(function (g) {
     return String(g && g.id) + ':' + numOr(g && g.statusUpdatedAt, 0) + ':'
       + (g && g.checkedIn ? 1 : 0) + ':' + String((g && g.awayShop) || '') + ':'
-      + numOr(g && g.checkInSeq, 0) + ':' + String((g && g.name) || '') + ':' + ((g && (g.photo || g.hasPhoto)) ? 1 : 0);
+      + numOr(g && g.checkInSeq, 0) + ':' + String((g && g.name) || '') + ':' + ((g && (g.photo || g.hasPhoto)) ? 1 : 0)
+      + ':' + girlTwoLady(g);
   }).sort().join(',');
 }
 
@@ -3230,6 +3255,11 @@ function girlNumber(gid) {
 /* ------------------------------------------------------- check-in / turn */
 function girlIsIn(g) { return !!(g && g.checkedIn === true); }
 
+/* `2Lady` — the shop's own mark on her card: green (default) or red, pressed
+   in 관리자 → 아가씨 · 사진 and shown beside her name on the customer card.
+   A card saved before this mark existed carries no field and reads green. */
+function girlTwoLady(g) { return (g && g.twoLady === 'red') ? 'red' : 'green'; }
+
 /* girls on duty, strictly in the order they checked in */
 function girlsOnDuty() {
   return S.girls.filter(girlIsIn).sort(function (a, b) {
@@ -3299,6 +3329,13 @@ function girlDotsHTML(g) {
   if (n <= 0) return '';
   const key = numOr(g && g.checkInAt, 0) ? 'girls.doneN' : 'girls.doneAll';
   return renderWorkDots(n, t(key).replace('{n}', String(n)));
+}
+
+/* the small `2Lady` mark beside her name, green or red as the shop set it.
+   The label stays `2Lady` in every language, like the course name. */
+function girlTwoLadyBadgeHTML(g, extra) {
+  const v = girlTwoLady(g);
+  return '<span class="girl-2lady is-' + v + (extra ? ' ' + extra : '') + '" title="2Lady">2Lady</span>';
 }
 
 function nextCheckSeq() {
@@ -4561,7 +4598,7 @@ function girlCardHTML(g) {
     + (g.guestFrom ? '<span class="girl-guest-tag">' + esc(guestBadgeText(g)) + '</span>' : '')
     + (other >= 0 ? '<span class="girl-tag">' + esc(t('girls.assignedTag').replace('{n}', String(other + 1))) + '</span>' : '')
     + '<span class="girl-pick">✓</span></div>'
-    + '<div class="girl-info"><span class="girl-name">' + esc(g.name) + '</span>' + girlDotsHTML(g) + '</div>'
+    + '<div class="girl-info"><span class="girl-name">' + esc(g.name) + '</span>' + girlTwoLadyBadgeHTML(g) + girlDotsHTML(g) + '</div>'
     + '<div class="girl-state ' + stCls + '" data-gstate="' + g.id + '"><span class="dot"></span>' + esc(stTxt) + '</div>'
     + '</button>';
 }
@@ -4764,6 +4801,7 @@ function girlLightboxHTML(g, mode, otherSlot) {
     + '<div class="girl-lb-foot">'
     + '<div class="girl-lb-meta">'
     + '<div class="girl-lb-name"><span class="nm">' + esc(g.name) + '</span>'
+    + girlTwoLadyBadgeHTML(g, 'lb-2lady')
     + '<span class="girl-num lb-num">#' + pad2(girlTurn(g.id)) + '</span>'
     + (g.guestFrom ? '<span class="girl-guest-tag lb-guest-tag">' + esc(guestBadgeText(g)) + '</span>' : '')
     + girlDotsHTML(g) + '</div>'
@@ -6195,6 +6233,21 @@ function checkOutGirl(id) {
   }).then(function (r) { if (r) finish(); });
 }
 
+/* `2Lady` on her card: green ↔ red, saved and shared at once. She is marked on
+   her own shop; a shop she is visiting gets the same mark on her guest card. */
+function toggleGirlTwoLady(id) {
+  const g = getGirl(id);
+  if (!g || isGuestGirl(g)) return;
+  g.twoLady = girlTwoLady(g) === 'red' ? 'green' : 'red';
+  girlTouch(g);            /* the newest copy of her card wins the merge */
+  save();
+  renderAdminBody();
+  renderView();
+  if (g.awaySharedShop && typeof syncAwaySetTwoLady === 'function') {
+    syncAwaySetTwoLady(g.awaySharedShop, g);
+  }
+}
+
 function renameGirl(id) {
   const g = getGirl(id);
   if (!g) return;
@@ -6276,6 +6329,13 @@ function adminGirlsHTML() {
       + (guest ? '' : '<button class="btn" data-action="girl-photo" data-gid="' + g.id + '">' + esc(al('사진', 'Photo')) + '</button>'
         + (g.photo ? '<button class="btn" data-action="girl-photo-clear" data-gid="' + g.id + '">' + esc(al('초기화', 'Reset')) + '</button>' : '')
         + '<button class="btn btn-danger" data-action="del-girl" data-gid="' + g.id + '">' + esc(al('삭제', 'Delete')) + '</button>')
+      + '</div>'
+      /* `2Lady` — green / red, one press flips it. A guest copy belongs to her
+         own shop: hers is shown as a read-only mark here. */
+      + '<div class="acts acts-2lady">' + (guest
+        ? girlTwoLadyBadgeHTML(g)
+        : '<button type="button" class="btn btn-2lady is-' + girlTwoLady(g) + '" data-action="girl-twolady" data-gid="' + g.id
+          + '" aria-pressed="' + (girlTwoLady(g) === 'red' ? 'true' : 'false') + '" title="2Lady">2Lady</button>')
       + '</div></div>';
   }).join('') + '</div>';
   html += '<p class="hint">' + esc(al('사진은 업로드 시 가로/세로 최대 560px JPEG(약 40~55KB)로 자동 압축되어 저장됩니다. 세로 사진(3:4)을 권장합니다.',
@@ -6493,7 +6553,7 @@ function delOption(id) {
 }
 function addGirl() {
   const hue = Math.floor(Math.random() * 360);
-  S.girls.push({ id: uid('g'), name: al('새 아가씨', 'New Staff'), photo: null, hue: hue, checkedIn: false, checkInAt: null, checkInSeq: null, statusUpdatedAt: Date.now() });
+  S.girls.push({ id: uid('g'), name: al('새 아가씨', 'New Staff'), photo: null, hue: hue, checkedIn: false, checkInAt: null, checkInSeq: null, twoLady: 'green', statusUpdatedAt: Date.now() });
   save(); renderAdminBody(); renderView();
   toast(al('추가했습니다. 손님 화면에 보이려면 출근을 눌러 주세요.', 'Added. Press Check In to show her on the customer screen.'));
 }
@@ -7119,6 +7179,7 @@ function syncAwayAdd(shopId, g) {
         checkInSeq: seq,
         awayShop: '',
         guestFrom: CURRENT_SHOP.id,
+        twoLady: girlTwoLady(g),
         statusUpdatedAt: now
       };
       if (at >= 0) girls[at] = entry;
@@ -7171,6 +7232,24 @@ function syncAwayRemove(shopId, girlIds, quiet) {
     done(false);
     return false;
   });
+}
+
+/* Her `2Lady` mark changed while she is on the other shop's list: write it onto
+   her guest card there, so the two screens never disagree. Only that field is
+   touched; a guest the other shop already sent home is left alone. */
+function syncAwaySetTwoLady(shopId, g) {
+  if (!SYNC_ON || !g || isGuestGirl(g) || !shopId) return Promise.resolve(false);
+  var gid = guestGirlId(CURRENT_SHOP.id, g.id);
+  var val = girlTwoLady(g);
+  return syncAwayMutate(shopId, function (girls) {
+    var now = Date.now(), found = null;
+    for (var i = 0; i < girls.length; i++) if (girls[i] && girls[i].id === gid) { found = girls[i]; break; }
+    if (!found || !found.checkedIn) return null;
+    if (girlTwoLady(found) === val) return null;
+    found.twoLady = val;
+    girlTouch(found, now);
+    return { girls: girls };
+  }).catch(function () { return false; });
 }
 
 /* [{ shop, girlId }] → one write per shop */
@@ -8962,6 +9041,7 @@ function onClick(e) {
     case 'girl-photo-clear': clearGirlPhoto(act.getAttribute('data-gid')); break;
     case 'girl-checkin': checkInGirl(act.getAttribute('data-gid')); break;
     case 'girl-checkout': checkOutGirl(act.getAttribute('data-gid')); break;
+    case 'girl-twolady': toggleGirlTwoLady(act.getAttribute('data-gid')); break;
     case 'sec-photo': {
       const inp = document.getElementById('roomFile');
       if (inp) { inp.value = ''; inp.setAttribute('data-sec', act.getAttribute('data-sec')); inp.click(); }
