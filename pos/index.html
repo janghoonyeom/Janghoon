@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261204142848">
+<meta name="app-build" content="20261204143740">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -5109,7 +5109,10 @@ function buildDone() {
 function renderView() {
   const app = document.getElementById('view');
   if (VIEW !== 'girls' && document.getElementById('girlLB')) closeGirlPhoto();
-  if (document.getElementById('nuruLB')) closeNuruVideo();
+  /* the video popup lives over the menu board and is appended to body, so a
+     sync-driven re-render of the menu keeps it playing; leave the menu and it
+     closes (pausing the video) with the step. */
+  if (VIEW !== 'menu' && document.getElementById('nuruLB')) closeNuruVideo();
   let html = '';
   if (VIEW === 'menu') html = buildMenu();
   else if (VIEW === 'girls') html = buildGirls();
