@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261204143740">
+<meta name="app-build" content="20261204152833">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -2825,10 +2825,25 @@ function renumberDuplicateOrders(list) {
   return changed;
 }
 
+/* The name a girl carries until someone types her real one: a card added on a
+   tablet is born as al('새 아가씨', 'New Staff'), and another language's build
+   writes 新しいスタッフ / 新员工. Two tablets can therefore hold the same girl
+   under different birth names — and an old build that re-sends her card with a
+   newer status can put the birth name back over the real one (Cola → New Staff
+   on 2026-12-04). */
+var DEFAULT_GIRL_NAMES = { 'New Staff': 1, '새 아가씨': 1, '新しいスタッフ': 1, '新员工': 1 };
+function isDefaultGirlName(name) {
+  var n = String(name === undefined || name === null ? '' : name).trim();
+  return !n || DEFAULT_GIRL_NAMES[n] === 1;
+}
+
 /* Merge two staff lists by `id`. Her shift state (on duty, off, away shop, the
    turn she came in at) is what two devices fight over, so the side whose
    statusUpdatedAt is newer decides it; an older build left none behind, and
-   then the row's copy stands. A girl on one side only is kept. */
+   then the row's copy stands. A girl on one side only is kept. Her name is the
+   exception: a real name always beats a birth name whichever side is newer,
+   and two birth names never overwrite each other so the shop's own language
+   stands. */
 function mergeGirls(serverGirls, localGirls, deletedIds, now) {
   now = numOr(now, 0) || Date.now();
   var deleted = (deletedIds && typeof deletedIds === 'object') ? deletedIds : {};
@@ -2850,7 +2865,7 @@ function mergeGirls(serverGirls, localGirls, deletedIds, now) {
     var out = Object.assign({}, base);
     if (!out.photo && other.photo) out.photo = other.photo;
     if (!out.hasPhoto && other.hasPhoto) out.hasPhoto = true;
-    if (!String(out.name || '') && other.name) out.name = other.name;
+    if (isDefaultGirlName(out.name) && !isDefaultGirlName(other.name)) out.name = other.name;
     /* Her countdown at the shop she is away at is written into this shop's own
        row by that shop (awayBusyUntil). A copy that never heard of it — an
        older build, or a device that only renamed her — must not wipe a timer
