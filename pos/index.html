@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261204175126">
+<meta name="app-build" content="20261205145817">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -3017,6 +3017,54 @@ function girlsBulkClose(girls, localOnDuty) {
   return at;
 }
 
+/* Cards taken home within two seconds of `at` — the trace a close leaves on
+   the staff list. */
+function girlsHomeAt(girls, at) {
+  var n = 0;
+  (Array.isArray(girls) ? girls : []).forEach(function (g) {
+    if (g && !g.checkedIn && Math.abs(numOr(g.statusUpdatedAt, 0) - numOr(at, 0)) <= 2000) n += 1;
+  });
+  return n;
+}
+
+/* The fingerprint of a whole close written by a build without `appBuild` (an
+   un-refreshed tablet that woke up and ran the close it slept through): the
+   staff went home at the very instant the row's shift starts. That is enough
+   with two cards — a small shift closing is still a close — and the older
+   five-at-one-instant signature is kept for a row whose shift start is not the
+   same reading. `localOnDuty` is how many people this device has at work: a
+   row that took fewer than that home is the staff being trimmed one by one,
+   not a close. Returns the instant, or 0. */
+var STALE_CLOSE_MIN_AT_SHIFT = 2;
+function staleCloseAt(girls, shiftStartAt, localOnDuty) {
+  var shift = numOr(shiftStartAt, 0);
+  if (shift && girlsHomeAt(girls, shift) >= STALE_CLOSE_MIN_AT_SHIFT) return shift;
+  var at = (typeof girlsBulkCloseAt === 'function') ? girlsBulkCloseAt(girls) : 0;
+  if (!at) return 0;
+  var onDuty = numOr(localOnDuty, 0);
+  if (onDuty > 0 && girlsHomeAt(girls, at) < onDuty) return 0;
+  return at;
+}
+
+/* Everyone whose course is running at `now` is certainly at work. Used when a
+   row turns out to hold a close pushed by a build without `appBuild` and this
+   device has nobody on duty of its own (it had just booted or been reloaded):
+   the row's "everyone home" would otherwise be adopted and saved again as if
+   the shop had really closed. Returns a map of girl id → 1. */
+function girlsWorkingNow(orders, now) {
+  var ids = {};
+  now = numOr(now, 0) || Date.now();
+  (Array.isArray(orders) ? orders : []).forEach(function (o) {
+    if (!o || o.status !== 'active') return;
+    (o.girls || []).forEach(function (e) {
+      if (!e || !e.id) return;
+      var start = numOr(e.startAt, 0), end = numOr(e.endAt, 0);
+      if (start && start <= now && (!end || end > now)) ids[e.id] = 1;
+    });
+  });
+  return ids;
+}
+
 /* a cheap fingerprint of a list: which items it holds, as of when */
 function ordersSignature(list) {
   return (Array.isArray(list) ? list : []).map(function (o) {
@@ -3844,7 +3892,14 @@ function runCloseBusinessDay(isAuto, boundaryMs, nowMs) {
     g.awayBusyUntil = 0;    /* nobody is working at another shop after the close */
     girlTouch(g, at);       /* everyone off shift: a stale tablet must not undo it */
   });
+  /* what closed the shift, and when: written into the row so the server log
+     itself says `auto` (the 04:00 clock) or `manual` (the 🌙 button with the
+     PIN). Without it a close could only be guessed at afterwards — on
+     2026-12-05 a stale tablet's close looked exactly like a manual one.
+     `autoClosedAt` stays for the old meaning (an automatic close only). */
   if (isAuto) S.autoClosedAt = now;
+  S.lastCloseAt = at;                       /* the shift start this close made */
+  S.lastCloseKind = isAuto ? 'auto' : 'manual';
   D = newDraft();
   save();
   renderHeader();
@@ -6503,6 +6558,19 @@ function serverSavedByText() {
   return parts.length ? parts.join(' · ') : '—';
 }
 
+/* How the last shift was closed — the 🌙 button with the PIN (`manual`) or the
+   shop's own clock (`auto`) — and when. A close with no kind (older build) says
+   so instead of guessing. */
+function lastCloseText() {
+  if (!S || typeof S !== 'object') return '—';
+  var kind = String(S.lastCloseKind || '');
+  var at = numOr(S.lastCloseAt, 0);
+  if (!kind && !at) return al('기록 없음', 'not recorded');
+  var name = kind === 'auto' ? al('자동', 'automatic')
+    : (kind === 'manual' ? al('수동', 'manual') : al('알 수 없음', 'unknown'));
+  return (at ? fmtClockSec(at) + ' · ' : '') + name;
+}
+
 function adminDataHTML() {
   const bytes = JSON.stringify(S).length;
   const photos = S.girls.filter(function (g) { return !!g.photo; }).length;
@@ -6535,6 +6603,12 @@ function adminDataHTML() {
     + '<div class="kv"><span>' + esc(al('기기 모델', 'Device model')) + '</span><b>' + esc(CLIENT_DEVICE) + '</b></div>'
     + '<div class="kv"><span>' + esc(al('내 앱 빌드', 'My app build')) + '</span><b>' + esc(APP_BUILD || '—') + '</b></div>'
     + '<div class="kv"><span>' + esc(al('서버 마지막 저장', 'Last saved by')) + '</span><b>' + esc(serverSavedByText()) + '</b></div>'
+    + '<div class="kv"><span>' + esc(al('마지막 마감', 'Last close')) + '</span><b>' + esc(lastCloseText()) + '</b></div>'
+    + (numOr(S.staleCloseGuardAt, 0)
+      ? '<div class="kv"><span>' + esc(al('구버전 마감 차단', 'Old-build close blocked')) + '</span><b>'
+        + esc(fmtClockSec(numOr(S.staleCloseGuardAt, 0))
+              + (numOr(S.staleCloseBlockedShift, 0) ? ' → ' + fmtClockSec(numOr(S.staleCloseBlockedShift, 0)) : '')) + '</b></div>'
+      : '')
     + '<p>' + esc(al('주문·타이머·코스·아가씨·사진은 모든 기기가 함께 씁니다. 표시 언어는 기기마다 따로 저장됩니다.',
       'Orders, timers, courses, staff and photos are shared by every device. The display language is saved per device.')) + '</p>'
     + '<div class="row"><button class="btn" data-action="sync-now">' + esc(al('지금 동기화', 'Sync Now')) + '</button>'
@@ -7152,6 +7226,17 @@ function syncPayload() {
     /* the moment the closing time was last changed: boundaries before it are
        skipped, so a change on one tablet is not "un-done" by another one */
     autoCloseSkipBefore: numOr(S.autoCloseSkipBefore, 0),
+    /* what closed the last shift and when: `auto` (the clock) or `manual` (the
+       🌙 button with the PIN). Also lets the shop tell a real close from one a
+       stale tablet pushed by mistake when reading the row later. */
+    autoClosedAt: numOr(S.autoClosedAt, 0),
+    lastCloseAt: numOr(S.lastCloseAt, 0),
+    lastCloseKind: String(S.lastCloseKind || ''),
+    /* the last time this guard refused a close pushed by a build without
+       `appBuild`, and the shift start it refused — so the shop (and the row)
+       can see that a stale tablet tried and was stopped */
+    staleCloseGuardAt: numOr(S.staleCloseGuardAt, 0),
+    staleCloseBlockedShift: numOr(S.staleCloseBlockedShift, 0),
     /* the shop's bank account / QR photos — Storage URLs, never image data */
     bankPhotos: (S.bankPhotos && typeof S.bankPhotos === 'object') ? S.bankPhotos : {},
     updatedAt: S.updatedAt || 0,
@@ -7721,14 +7806,30 @@ function syncMergeRecordsWith(d, L) {
   /* A row written by an older build (no `appBuild` on it) that took the whole
      staff home at one instant is the late automatic close of a tablet that woke
      up on the shift it went to sleep with (2026-12-04: Cube 15:01 / 17:19, DNA
-     17:37). The shop's own close — the 🌙 button with the PIN, or the clock on a
-     current build — writes `appBuild` into the row, so this never holds back a
-     real close; a girl checked out on her own is not a bulk close either. */
+     17:37; 2026-12-05: DonQuixote 14:21, Cube 11:09, DNA 12:07). The shop's own
+     close — the 🌙 button with the PIN, or the clock on a current build — writes
+     `appBuild` into the row, so this never holds back a real close; a girl
+     checked out on her own is not a bulk close either.
+
+     The close has two halves and both must be held back, or the shop is empty
+     either way: the staff go home (`mergeGirls` below) AND the shift start
+     jumps to the instant of the close (`shiftStart` below), which hides every
+     order taken earlier that business day. The second half is why a device
+     that had nobody on duty of its own (a reload, a boot) still needs the
+     guard: `staleCloseAt` recognises the close by its own stamp — cards
+     checked out together at the very instant the row's shift starts — without
+     needing anyone on duty here to compare against. */
   var bulkCloseAt = 0;
+  var staleClose = 0;
   if (!d.appBuild) {
     var onDuty = 0;
     localGirls.forEach(function (g) { if (g && g.checkedIn) onDuty += 1; });
-    bulkCloseAt = (typeof girlsBulkClose === 'function') ? girlsBulkClose(rowGirls, onDuty) : 0;
+    staleClose = (typeof staleCloseAt === 'function') ? staleCloseAt(rowGirls, d.shiftStartAt, onDuty) : 0;
+    if (staleClose) {
+      /* the row says the staff went home and the shift began at one instant:
+         a whole close, written by a build that has no `appBuild` — stale */
+      bulkCloseAt = staleClose;
+    }
   }
   var girls = mergeGirls(rowGirls, localGirls, delGirl, now, bulkCloseAt);
   var ovL = numOr(L.shiftOverrideAt, 0), ovR = numOr(d.shiftOverrideAt, 0);
@@ -7736,6 +7837,49 @@ function syncMergeRecordsWith(d, L) {
   if (ovR > ovL) { shiftStart = numOr(d.shiftStartAt, 0); shiftOverride = ovR; }
   else if (ovL > ovR) { shiftStart = numOr(L.shiftStartAt, 0); shiftOverride = ovL; }
   else { shiftStart = Math.max(numOr(L.shiftStartAt, 0), numOr(d.shiftStartAt, 0)); shiftOverride = ovL; }
+  /* Keep the shift where it was: a close this row did not really make may not
+     move it forward over this device's own shift. A hand repair (`shiftOverrideAt`
+     from the row) is not touched here — it moves the start back, not forward. */
+  var shiftGuardAt = numOr(L.staleCloseGuardAt, 0), blockedShift = numOr(L.staleCloseBlockedShift, 0);
+  var skipBefore = Math.max(numOr(L.autoCloseSkipBefore, 0), numOr(d.autoCloseSkipBefore, 0));
+  if (staleClose && numOr(L.shiftStartAt, 0) > 0 && shiftStart > numOr(L.shiftStartAt, 0)) {
+    blockedShift = shiftStart;
+    shiftStart = numOr(L.shiftStartAt, 0);
+    /* Stamp the same kind of repair as the hand fix: `shiftOverrideAt` wins the
+       merge even when the shift it carries is earlier, so a tablet that had
+       already taken the bogus close comes back to this shift, and an old build
+       that saves again (dropping the guard fields) cannot put the bogus shift
+       back over a device that holds this one. */
+    shiftOverride = Math.max(numOr(shiftOverride, 0), now);
+    shiftGuardAt = now;
+    /* The clock must not treat that close as a shift boundary this device
+       missed: with this device's own shift still from the day before, the next
+       tick would otherwise "catch up" the boundary at 04:00 and take the whole
+       staff home — the same wipe by another road. Boundaries before the refused
+       close are skipped; the next real one (tomorrow 04:00) still runs. */
+    skipBefore = Math.max(skipBefore, blockedShift);
+  }
+  /* Nobody on duty here (this device booted after the close) and the row is
+     the stale close: the row's "everyone home" would simply be adopted and
+     saved back with `appBuild`, which is how the accident became the truth on
+     2026-12-05. The guests' running courses prove who is at work, so those
+     cards come back instead of waiting to be checked in by hand. */
+  if (staleClose) {
+    var working = (typeof girlsWorkingNow === 'function') ? girlsWorkingNow(orders, now) : {};
+    var turn = Math.max(numOr(L.checkSeq, 0), numOr(d.checkSeq, 0), maxGirlTurn(girls));
+    girls.forEach(function (g) {
+      if (!g || g.checkedIn || !working[g.id]) return;
+      /* only the cards that close itself took home — a girl who went home
+         earlier on her own stays home */
+      if (typeof girlsHomeAt === 'function' && girlsHomeAt([g], staleClose) < 1) return;
+      g.checkedIn = true;
+      g.checkInAt = numOr(g.checkInAt, 0) || now;
+      g.checkInSeq = numOr(g.checkInSeq, 0) || (turn += 1);
+      g.awayShop = g.awayShop || '';
+      g.awayBusyUntil = numOr(g.awayBusyUntil, 0);
+      g.statusUpdatedAt = Math.max(now, numOr(staleClose, 0) + 1);
+    });
+  }
   var rowClear = numOr(d.ordersClearedAt, 0), myClear = numOr(L.ordersClearedAt, 0);
   var freshClear = rowClear > myClear && rowClear > 0;
   if (freshClear) {
@@ -7744,6 +7888,13 @@ function syncMergeRecordsWith(d, L) {
     orders.slice().sort(function (a, b) { return orderCreatedAt(a) - orderCreatedAt(b); })
       .forEach(function (o, i) { o.no = i + 1; });
   }
+  /* which side closed the shift last, and how: the later close decides; on a
+     tie this device's own record stands unless it has none */
+  var closeSide;
+  var dCloseAt = numOr(d.lastCloseAt, 0), lCloseAt = numOr(L.lastCloseAt, 0);
+  if (dCloseAt > lCloseAt) closeSide = { lastCloseAt: dCloseAt, lastCloseKind: String(d.lastCloseKind || '') };
+  else if (lCloseAt > dCloseAt) closeSide = { lastCloseAt: lCloseAt, lastCloseKind: String(L.lastCloseKind || '') };
+  else closeSide = { lastCloseAt: lCloseAt, lastCloseKind: String(L.lastCloseKind || d.lastCloseKind || '') };
   return {
     orders: orders,
     girls: girls,
@@ -7764,12 +7915,25 @@ function syncMergeRecordsWith(d, L) {
     shiftOverrideAt: shiftOverride,
     /* the later "closing time was changed at" wins too: an old tablet must not
        make a changed time close the shift straight away */
-    autoCloseSkipBefore: Math.max(numOr(L.autoCloseSkipBefore, 0), numOr(d.autoCloseSkipBefore, 0)),
+    autoCloseSkipBefore: skipBefore,
+    /* what closed the last shift, and when. The side that closed later decides;
+       a row written by a build that never heard of these fields carries
+       nothing, so this device's record stands. `autoClosedAt` only ever grows
+       (it is the clock's own close). */
+    autoClosedAt: Math.max(numOr(L.autoClosedAt, 0), numOr(d.autoClosedAt, 0)),
+    lastCloseAt: closeSide.lastCloseAt,
+    lastCloseKind: closeSide.lastCloseKind,
+    staleCloseGuardAt: shiftGuardAt,
+    staleCloseBlockedShift: blockedShift,
     /* the row must be written again when the merge holds something it does not
        (an order this device recovered) or when the row still holds something
-       the merge dropped (a deletion / a cleared history made elsewhere) */
+       the merge dropped (a deletion / a cleared history made elsewhere), and
+       whenever the shift start or the guard record differs from the row's */
     more: ordersSignature(orders) !== ordersSignature(rowOrders)
       || girlsSignature(girls) !== girlsSignature(rowGirls)
+      || shiftStart !== numOr(d.shiftStartAt, 0)
+      || shiftGuardAt !== numOr(d.staleCloseGuardAt, 0)
+      || shiftOverride !== numOr(d.shiftOverrideAt, 0)
   };
 }
 
@@ -7788,6 +7952,11 @@ function syncMergeRecords(d) {
   S.shiftStartAt = m.shiftStartAt;
   S.shiftOverrideAt = m.shiftOverrideAt;
   S.autoCloseSkipBefore = m.autoCloseSkipBefore;
+  S.autoClosedAt = m.autoClosedAt;
+  S.lastCloseAt = m.lastCloseAt;
+  S.lastCloseKind = m.lastCloseKind;
+  S.staleCloseGuardAt = m.staleCloseGuardAt;
+  S.staleCloseBlockedShift = m.staleCloseBlockedShift;
   return m.more;
 }
 
@@ -7912,6 +8081,11 @@ function syncAdopt(data, force) {
   next.shiftStartAt = rec.shiftStartAt;
   next.shiftOverrideAt = rec.shiftOverrideAt;
   next.autoCloseSkipBefore = rec.autoCloseSkipBefore;
+  next.autoClosedAt = rec.autoClosedAt;
+  next.lastCloseAt = rec.lastCloseAt;
+  next.lastCloseKind = rec.lastCloseKind;
+  next.staleCloseGuardAt = rec.staleCloseGuardAt;
+  next.staleCloseBlockedShift = rec.staleCloseBlockedShift;
   /* An older build in the shop can save an order and drop these two fields from
      the row. Then this device keeps the setting it already holds instead of
      falling back to 04:00 (a brand-new device still starts at the default). */
