@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261205145817">
+<meta name="app-build" content="20261205160254">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -1486,6 +1486,9 @@ const T = {
     'orders.clear': '내역 초기화',
     'orders.clearMsg': '주문 내역 {n}건을 모두 삭제할까요? 아가씨 사진과 메뉴·가격 설정은 그대로 유지됩니다.',
     'orders.clearActive': '진행 중인 주문 {a}건의 타이머도 함께 사라집니다.',
+    'orders.clearPinTitle': '🔐 내역 초기화',
+    'orders.clearPinMsg': '주문 내역을 모두 지우려면 비밀번호를 입력하세요.',
+    'orders.clearPinLabel': '비밀번호', 'orders.clearPinHint': '4자리 숫자',
     'edit.closedNotice': '완료된 주문입니다. 코스·아가씨·결제 정보를 모두 수정할 수 있습니다.',
     'edit.activeNotice': '진행 중인 주문입니다. 코스·시간·아가씨를 바꾸면 타이머가 다시 계산됩니다.',
     'edit.pinTitle': '완료된 주문 수정',
@@ -1604,6 +1607,9 @@ const T = {
     'orders.clear': 'Clear Orders',
     'orders.clearMsg': 'Delete all {n} orders? Staff photos and the menu & prices stay as they are.',
     'orders.clearActive': 'The timers of {a} active order(s) disappear too.',
+    'orders.clearPinTitle': '🔐 Clear Orders',
+    'orders.clearPinMsg': 'Enter the password to delete the whole order history.',
+    'orders.clearPinLabel': 'Password', 'orders.clearPinHint': '4-digit number',
     'edit.closedNotice': 'Completed order. You can change the course, staff and payment.',
     'edit.activeNotice': 'Active order. Changing the course, time or staff recalculates the timer.',
     'edit.pinTitle': 'Edit a completed order',
@@ -1722,6 +1728,9 @@ const T = {
     'orders.clear': '履歴リセット',
     'orders.clearMsg': '注文履歴 {n}件をすべて削除しますか？女の子の写真とメニュー・価格設定はそのまま残ります。',
     'orders.clearActive': '進行中の注文 {a}件のタイマーも消えます。',
+    'orders.clearPinTitle': '🔐 履歴リセット',
+    'orders.clearPinMsg': '注文履歴をすべて削除するにはパスワードを入力してください。',
+    'orders.clearPinLabel': 'パスワード', 'orders.clearPinHint': '4桁の数字',
     'edit.closedNotice': '完了した注文です。コース・女の子・支払い情報をすべて修正できます。',
     'edit.activeNotice': '進行中の注文です。コース・時間・女の子を変えるとタイマーが再計算されます。',
     'edit.pinTitle': '完了注文の修正',
@@ -1840,6 +1849,9 @@ const T = {
     'orders.clear': '清空记录',
     'orders.clearMsg': '删除全部 {n} 条订单记录？女孩照片和菜单·价格设置会保留。',
     'orders.clearActive': '进行中订单 {a} 个的计时也会一起消失。',
+    'orders.clearPinTitle': '🔐 清空记录',
+    'orders.clearPinMsg': '删除全部订单记录需要输入密码。',
+    'orders.clearPinLabel': '密码', 'orders.clearPinHint': '4位数字',
     'edit.closedNotice': '这是已完成的订单。可以修改课程、女孩和支付信息。',
     'edit.activeNotice': '这是进行中的订单。修改课程·时间·女孩后计时会重新计算。',
     'edit.pinTitle': '修改已完成订单',
@@ -3877,6 +3889,14 @@ function autoFinishExpiredOrders(now) {
 function runCloseBusinessDay(isAuto, boundaryMs, nowMs) {
   var now = numOr(nowMs, 0) || Date.now();
   var at = Math.max(numOr(boundaryMs, 0), now);
+  /* The close carries its own evidence: which shift it replaced and which
+     clock boundary it was closing. An automatic close can only be real when
+     the shift it replaced began BEFORE that boundary; a tablet that woke on a
+     shift it never pulled closes a boundary that is already behind its own
+     shift, and the row then says so (see syncMergeRecordsWith). Written before
+     `shiftStartAt` moves, so it is the state the close was judged on. */
+  S.prevShiftStartAt = numOr(S.shiftStartAt, 0);
+  S.closeBoundaryAt = isAuto ? numOr(boundaryMs, 0) : 0;
   S.shiftStartAt = at;
   S.checkSeq = 0;
   var shared = [];          /* guests this shop put on another shop's list */
@@ -3935,11 +3955,21 @@ function maybeAutoCloseBusinessDay(nowMs) {
      has landed (syncWake / syncAdopt call this again). */
   if (typeof SYNC_ON !== 'undefined' && SYNC_ON) {
     var waking = (typeof SYNC_WAKE_PENDING !== 'undefined') && SYNC_WAKE_PENDING;
-    var lastOk = numOr(typeof SYNC_LAST_OK !== 'undefined' ? SYNC_LAST_OK : 0, 0);
+    /* A successful network call is not proof that this device holds the shop's
+       row: a pull whose merge was refused (a change still waiting to push, a
+       push in flight) reads the row and keeps the old local state. The close
+       may only be judged on a row that was actually read AND merged here, so
+       it asks for `SYNC_ROW_OK_AT` — set by syncAdopt / a matching stamp read,
+       never by a pull that merely finished. On 2026-12-05 14:21 a tablet woke
+       with an unsent change, its pull was refused, and this clock closed the
+       shop on the shift it had gone to sleep with. */
+    var rowOkAt = numOr(typeof SYNC_ROW_OK_AT !== 'undefined' ? SYNC_ROW_OK_AT : 0, 0);
+    var pending = (typeof syncDirty !== 'undefined' && syncDirty)
+      || (typeof syncPushing !== 'undefined' && syncPushing);
     /* stale is measured on the wall clock, not on nowMs: the tests pass a
        simulated instant here, the freshness of the row is always real */
-    var stale = !lastOk || (Date.now() - lastOk > 30000);
-    if (waking || stale) {
+    var stale = !rowOkAt || (Date.now() - rowOkAt > 30000);
+    if (waking || pending || stale) {
       if (Date.now() - numOr(AUTO_CLOSE_SYNC_KICK_AT, 0) > 5000
           && (typeof syncPulling === 'undefined' || !syncPulling)) {
         AUTO_CLOSE_SYNC_KICK_AT = Date.now();
@@ -5593,8 +5623,43 @@ function openOrders(filter) {
 
 /* ------------------------------------------------ clear the order history */
 /* Removes every order (and the numbering) but leaves staff, photos, courses,
-   options and shop settings exactly as they are. */
+   options and shop settings exactly as they are.
+   It asks for the same 4-digit PIN as 🌙 영업 종료 first: a tap on the red button
+   at the bottom of the list must not be able to wipe the shop's history, and
+   the deletion travels to every device (`ordersClearedAt`), where merge never
+   brings those orders back — so it is not undoable with one more tap. */
+const CLEAR_ORDERS_PIN = '0705';
+
+function clearOrdersPinGate() {
+  return confirmBox({
+    title: t('orders.clearPinTitle'),
+    msg: t('orders.clearPinMsg'),
+    ok: t('confirm.ok'), cancel: t('confirm.cancel'),
+    input: {
+      label: t('orders.clearPinLabel'), type: 'password', inputmode: 'numeric',
+      maxlength: 4, value: '', hint: t('orders.clearPinHint')
+    }
+  }).then(function (r) {
+    if (!r) return false;
+    if (String(r.value === undefined || r.value === null ? '' : r.value).trim() !== CLEAR_ORDERS_PIN) {
+      toast(t('toast.badPin'), 'err');
+      return false;
+    }
+    return true;
+  });
+}
+
 function clearOrdersFlow() {
+  const n = S.orders.length;
+  if (!n) { toast(t('orders.empty')); return; }
+  /* the PIN comes first: a wrong or empty one never opens the confirmation */
+  clearOrdersPinGate().then(function (go) {
+    if (!go) return;
+    confirmClearOrders();
+  });
+}
+
+function confirmClearOrders() {
   const n = S.orders.length;
   if (!n) { toast(t('orders.empty')); return; }
   const active = S.orders.filter(function (o) { return o.status === 'active'; }).length;
@@ -7050,7 +7115,7 @@ function syncUploadPhoto(filename, dataUrl) {
     var arr = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
     var blob = new Blob([arr], { type: 'image/jpeg' });
-    return fetch(SYNC_STORAGE_OBJ + '/' + encodeURIComponent(filename), {
+    return syncFetch(SYNC_STORAGE_OBJ + '/' + encodeURIComponent(filename), {
       method: 'POST',
       headers: {
         'apikey': SYNC_KEY,
@@ -7133,6 +7198,12 @@ var SYNC_READY = false;      /* first successful pull finished */
 var SYNC_HAS_PULLED = false; /* this device holds the server state (adopted it, or the row was empty) */
 var SYNC_STATE = 'boot';     /* boot | ok | saving | offline | local */
 var SYNC_LAST_OK = 0;        /* ms of last successful push/pull */
+var SYNC_ROW_OK_AT = 0;      /* ms the shop's row was last READ and ACCEPTED here
+                                (syncAdopt merged it, or the row carries this
+                                device's own stamp). The automatic close needs
+                                this — a pull that finished but was refused, a
+                                failed push or a wake prove nothing about what
+                                the row holds (2026-12-05 14:21). */
 var SYNC_WAKE_PENDING = false; /* a pull that follows a wake is in flight */
 var syncPulling = false;     /* the main row is being read right now */
 var syncPhotoGuardAt = 0;    /* last try to bring photos back before a push */
@@ -7143,6 +7214,15 @@ var syncRetryTimer = null;
 var syncKickTimer = null;
 var syncPushing = false;
 var syncDirty = false;
+/* every Supabase request is given this long before it is aborted: a request
+   that hangs for ever would leave `syncPushing` up, block every later merge,
+   and (before this) hand the automatic close a state the row never confirmed */
+var SYNC_FETCH_TIMEOUT_MS = 15000;
+/* a push/pull still marked busy after this long is treated as lost and freed
+   (it does NOT refresh SYNC_ROW_OK_AT: nothing was read) */
+var SYNC_STUCK_MS = 60000;
+var SYNC_PUSH_SINCE = 0, SYNC_PULL_SINCE = 0;
+var syncWatchdogTimer = null;
 var syncSkipped = '';        /* JSON we already pushed or adopted */
 var syncRecent = [];         /* stamps pushed/adopted recently, newest first */
 var syncMuted = false;       /* true while a remote state is being applied */
@@ -7176,6 +7256,52 @@ function syncPostHeaders() {
 
 function syncNewStamp() {
   return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+}
+
+/* Every request to the cloud goes through here so that no single one can hang
+   for ever. A browser without AbortController gets the plain fetch (the
+   watchdog below still frees the flags). */
+function syncFetch(url, opt) {
+  opt = opt || {};
+  if (typeof AbortController === 'undefined') return fetch(url, opt);
+  var ctl = new AbortController();
+  var timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, SYNC_FETCH_TIMEOUT_MS);
+  var o = {};
+  Object.keys(opt).forEach(function (k) { o[k] = opt[k]; });
+  o.signal = ctl.signal;
+  var done = function (v) { clearTimeout(timer); return v; };
+  var p;
+  try { p = fetch(url, o); } catch (e) { clearTimeout(timer); throw e; }
+  return p.then(done, function (e) { clearTimeout(timer); throw e; });
+}
+
+/* Safety net for a request that never settles at all (an old browser without
+   AbortController, a socket that stays open): the busy flag is freed after a
+   minute so sync recovers on the next poll. It deliberately does not touch
+   SYNC_ROW_OK_AT — no row was read, so the automatic close must keep waiting. */
+function syncWatchdog() {
+  var now = Date.now();
+  if (syncPushing) {
+    if (!SYNC_PUSH_SINCE) SYNC_PUSH_SINCE = now;
+    else if (now - SYNC_PUSH_SINCE > SYNC_STUCK_MS) {
+      syncPushing = false;
+      SYNC_PUSH_SINCE = 0;
+      syncDirty = true;
+      if (SYNC_STATE === 'saving') setSyncState('offline');
+      if (!syncRetryTimer) {
+        syncRetryTimer = setTimeout(function () { syncRetryTimer = null; syncFlush(true); }, 2500);
+      }
+    }
+  } else SYNC_PUSH_SINCE = 0;
+  if (syncPulling) {
+    if (!SYNC_PULL_SINCE) SYNC_PULL_SINCE = now;
+    else if (now - SYNC_PULL_SINCE > SYNC_STUCK_MS) {
+      syncPulling = false;
+      SYNC_PULL_SINCE = 0;
+      /* a wake that never landed must not hold the close for ever either */
+      SYNC_WAKE_PENDING = false;
+    }
+  } else SYNC_PULL_SINCE = 0;
 }
 
 /* the shared part of the state — lightweight (~6KB), photos are Storage URLs */
@@ -7232,6 +7358,11 @@ function syncPayload() {
     autoClosedAt: numOr(S.autoClosedAt, 0),
     lastCloseAt: numOr(S.lastCloseAt, 0),
     lastCloseKind: String(S.lastCloseKind || ''),
+    /* the shift the last close replaced, and the clock boundary it closed:
+       the close's own evidence, so any device can tell a real 04:00 close from
+       a tablet that woke on a shift it never pulled and closed late. */
+    prevShiftStartAt: numOr(S.prevShiftStartAt, 0),
+    closeBoundaryAt: numOr(S.closeBoundaryAt, 0),
     /* the last time this guard refused a close pushed by a build without
        `appBuild`, and the shift start it refused — so the shop (and the row)
        can see that a stale tablet tried and was stopped */
@@ -7270,7 +7401,7 @@ function syncPatchHeaders() {
 }
 
 function syncReadRowData(rowId) {
-  return fetch(SYNC_ENDPOINT + '?id=eq.' + rowId + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
+  return syncFetch(SYNC_ENDPOINT + '?id=eq.' + rowId + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
     .then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -7303,7 +7434,7 @@ function syncPatchRowGirls(rowId, girls, base, checkSeq, dropDeletedId) {
   data.clientId = CLIENT_ID;
   var q = '?id=eq.' + rowId;
   if (base && base.stamp) q += '&' + encodeURIComponent('data->>stamp') + '=eq.' + encodeURIComponent(String(base.stamp));
-  return fetch(SYNC_ENDPOINT + q, {
+  return syncFetch(SYNC_ENDPOINT + q, {
     method: 'PATCH',
     headers: syncPatchHeaders(),
     body: JSON.stringify({ data: data })
@@ -7574,7 +7705,7 @@ function syncPushPhotos(allowEmpty) {
   var doc = { rev: numOr(S.photoRev, 1), girls: gMap, sections: sMap };
   PHOTO_CACHE = { rev: doc.rev, girls: gMap, sections: sMap };
   if (typeof idbSave === 'function') idbSave(STORE_KEY + '_photos', PHOTO_CACHE);
-  fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+  syncFetch(SYNC_ENDPOINT + '?on_conflict=id', {
     method: 'POST',
     headers: syncPostHeaders(),
     body: JSON.stringify([{ id: SYNC_PHOTO_ROW, data: doc }])
@@ -7584,7 +7715,7 @@ function syncPushPhotos(allowEmpty) {
 function syncPullPhotos() {
   if (!SYNC_ON || syncPhotosPulling) return Promise.resolve(false);
   syncPhotosPulling = true;
-  return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_PHOTO_ROW + '&select=data', {
+  return syncFetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_PHOTO_ROW + '&select=data', {
     headers: syncHeaders(),
     cache: 'no-store'
   }).then(function (r) {
@@ -7639,7 +7770,7 @@ function syncBankData() {
 /* write this device's pictures to the bank row (an empty object on delete) */
 function syncPushBankPhotos() {
   if (!SYNC_ON) return Promise.resolve(false);
-  return fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+  return syncFetch(SYNC_ENDPOINT + '?on_conflict=id', {
     method: 'POST',
     headers: syncPostHeaders(),
     body: JSON.stringify([{ id: SYNC_BANK_ROW, data: { bankPhotos: syncBankData(), updatedAt: Date.now() } }])
@@ -7677,7 +7808,7 @@ function syncRefreshBankUI() {
 function syncPullBankPhotos() {
   if (!SYNC_ON) return Promise.resolve(0);
   if (syncBankPulling) return syncBankPulling;
-  var job = fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_BANK_ROW + '&select=data', {
+  var job = syncFetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_BANK_ROW + '&select=data', {
     headers: syncHeaders(),
     cache: 'no-store'
   }).then(function (r) {
@@ -7731,7 +7862,7 @@ function syncSeedGuard() {
      leaves behind must be allowed to replace the row. */
   if (S && numOr(S.resetAt, 0) && Date.now() - numOr(S.resetAt, 0) < 600000) return Promise.resolve(false);
   if (SYNC_HAS_PULLED && !looksUntouched(S)) return Promise.resolve(false);
-  return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
+  return syncFetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
     headers: syncHeaders(),
     cache: 'no-store'
   }).then(function (r) {
@@ -7831,6 +7962,37 @@ function syncMergeRecordsWith(d, L) {
       bulkCloseAt = staleClose;
     }
   }
+  /* A close that calls itself the clock's (`lastCloseKind: 'auto'`) is judged
+     by what it says about itself, not by who wrote the row: a current build
+     can write a bad close too (2026-12-05 14:21 was a current build).
+       · `prevShiftStartAt >= closeBoundaryAt`: the shift it replaced already
+         began after the boundary it claims to have closed — that boundary was
+         handled long before, so the clock could never have fired. Impossible
+         for a real close.
+       · this device's own shift already begins at/after that boundary while
+         the row's close would move it forward: this device is living on the
+         shift after that boundary, so the row's "everyone went home" is a
+         tablet closing a shift it never pulled, not news.
+     Either way the close is refused: the shift start is held and the staff
+     come back the same way the old build's stale close is handled below. */
+  var bogusAutoAt = 0;
+  if (String(d.lastCloseKind || '') === 'auto') {
+    var closeBoundary = numOr(d.closeBoundaryAt, 0);
+    var prevShift = numOr(d.prevShiftStartAt, 0);
+    if (closeBoundary > 0 && prevShift > 0 && prevShift >= closeBoundary) {
+      bogusAutoAt = numOr(d.lastCloseAt, 0) || numOr(d.shiftStartAt, 0) || prevShift;
+    }
+    if (!bogusAutoAt && closeBoundary > 0) {
+      var myShift = numOr(L.shiftStartAt, 0);
+      if (myShift > 0 && myShift >= closeBoundary && numOr(d.shiftStartAt, 0) > myShift) {
+        bogusAutoAt = numOr(d.lastCloseAt, 0) || numOr(d.shiftStartAt, 0);
+      }
+    }
+    if (bogusAutoAt) {
+      staleClose = staleClose || bogusAutoAt;
+      bulkCloseAt = bulkCloseAt || bogusAutoAt;
+    }
+  }
   var girls = mergeGirls(rowGirls, localGirls, delGirl, now, bulkCloseAt);
   var ovL = numOr(L.shiftOverrideAt, 0), ovR = numOr(d.shiftOverrideAt, 0);
   var shiftStart, shiftOverride;
@@ -7889,12 +8051,26 @@ function syncMergeRecordsWith(d, L) {
       .forEach(function (o, i) { o.no = i + 1; });
   }
   /* which side closed the shift last, and how: the later close decides; on a
-     tie this device's own record stands unless it has none */
+     tie this device's own record stands unless it has none. A close this merge
+     refuses (a stale or impossible automatic close) is not the shop's close, so
+     its record does not win here either — otherwise the row would keep saying
+     `auto 14:21` for a close nobody made. Its own evidence
+     (`prevShiftStartAt` / `closeBoundaryAt`) travels with it, so the next
+     device reading the row judges it the same way. */
   var closeSide;
   var dCloseAt = numOr(d.lastCloseAt, 0), lCloseAt = numOr(L.lastCloseAt, 0);
-  if (dCloseAt > lCloseAt) closeSide = { lastCloseAt: dCloseAt, lastCloseKind: String(d.lastCloseKind || '') };
-  else if (lCloseAt > dCloseAt) closeSide = { lastCloseAt: lCloseAt, lastCloseKind: String(L.lastCloseKind || '') };
-  else closeSide = { lastCloseAt: lCloseAt, lastCloseKind: String(L.lastCloseKind || d.lastCloseKind || '') };
+  if (staleClose && dCloseAt && Math.abs(dCloseAt - staleClose) <= 2000) dCloseAt = 0;
+  if (dCloseAt > lCloseAt) {
+    closeSide = { lastCloseAt: dCloseAt, lastCloseKind: String(d.lastCloseKind || ''),
+                  prevShiftStartAt: numOr(d.prevShiftStartAt, 0), closeBoundaryAt: numOr(d.closeBoundaryAt, 0) };
+  } else if (lCloseAt > dCloseAt) {
+    closeSide = { lastCloseAt: lCloseAt, lastCloseKind: String(L.lastCloseKind || ''),
+                  prevShiftStartAt: numOr(L.prevShiftStartAt, 0), closeBoundaryAt: numOr(L.closeBoundaryAt, 0) };
+  } else {
+    var tieSide = String(L.lastCloseKind || '') ? L : d;
+    closeSide = { lastCloseAt: lCloseAt, lastCloseKind: String(L.lastCloseKind || d.lastCloseKind || ''),
+                  prevShiftStartAt: numOr(tieSide.prevShiftStartAt, 0), closeBoundaryAt: numOr(tieSide.closeBoundaryAt, 0) };
+  }
   return {
     orders: orders,
     girls: girls,
@@ -7919,10 +8095,15 @@ function syncMergeRecordsWith(d, L) {
     /* what closed the last shift, and when. The side that closed later decides;
        a row written by a build that never heard of these fields carries
        nothing, so this device's record stands. `autoClosedAt` only ever grows
-       (it is the clock's own close). */
-    autoClosedAt: Math.max(numOr(L.autoClosedAt, 0), numOr(d.autoClosedAt, 0)),
+       (it is the clock's own close) — unless the row's own close was refused
+       above, in which case that instant is not recorded as a clock close. */
+    autoClosedAt: (staleClose && Math.abs(numOr(d.autoClosedAt, 0) - staleClose) <= 2000)
+      ? numOr(L.autoClosedAt, 0)
+      : Math.max(numOr(L.autoClosedAt, 0), numOr(d.autoClosedAt, 0)),
     lastCloseAt: closeSide.lastCloseAt,
     lastCloseKind: closeSide.lastCloseKind,
+    prevShiftStartAt: closeSide.prevShiftStartAt,
+    closeBoundaryAt: closeSide.closeBoundaryAt,
     staleCloseGuardAt: shiftGuardAt,
     staleCloseBlockedShift: blockedShift,
     /* the row must be written again when the merge holds something it does not
@@ -7934,6 +8115,9 @@ function syncMergeRecordsWith(d, L) {
       || shiftStart !== numOr(d.shiftStartAt, 0)
       || shiftGuardAt !== numOr(d.staleCloseGuardAt, 0)
       || shiftOverride !== numOr(d.shiftOverrideAt, 0)
+      || closeSide.lastCloseAt !== numOr(d.lastCloseAt, 0)
+      || closeSide.prevShiftStartAt !== numOr(d.prevShiftStartAt, 0)
+      || closeSide.closeBoundaryAt !== numOr(d.closeBoundaryAt, 0)
   };
 }
 
@@ -7955,6 +8139,8 @@ function syncMergeRecords(d) {
   S.autoClosedAt = m.autoClosedAt;
   S.lastCloseAt = m.lastCloseAt;
   S.lastCloseKind = m.lastCloseKind;
+  S.prevShiftStartAt = m.prevShiftStartAt;
+  S.closeBoundaryAt = m.closeBoundaryAt;
   S.staleCloseGuardAt = m.staleCloseGuardAt;
   S.staleCloseBlockedShift = m.staleCloseBlockedShift;
   return m.more;
@@ -7993,7 +8179,7 @@ function syncMaybeBackup() {
     localStorage.setItem(SYNC_LS_BAK_PH, String(ph));
   } catch (e) {}
   var lightPayload = syncPayload();
-  fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+  syncFetch(SYNC_ENDPOINT + '?on_conflict=id', {
     method: 'POST',
     headers: syncPostHeaders(),
     body: JSON.stringify([{ id: SYNC_BACKUP_ROW, data: lightPayload }])
@@ -8002,7 +8188,7 @@ function syncMaybeBackup() {
     var gMap = {}, sMap = {};
     (S.girls || []).forEach(function (g) { if (g && g.id && g.photo) gMap[g.id] = g.photo; });
     (S.sections || []).forEach(function (s) { if (s && s.id && s.photo) sMap[s.id] = s.photo; });
-    fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+    syncFetch(SYNC_ENDPOINT + '?on_conflict=id', {
       method: 'POST',
       headers: syncPostHeaders(),
       body: JSON.stringify([{ id: SYNC_PHOTO_BACKUP_ROW, data: { rev: numOr(S.photoRev, 1), girls: gMap, sections: sMap } }])
@@ -8084,6 +8270,8 @@ function syncAdopt(data, force) {
   next.autoClosedAt = rec.autoClosedAt;
   next.lastCloseAt = rec.lastCloseAt;
   next.lastCloseKind = rec.lastCloseKind;
+  next.prevShiftStartAt = rec.prevShiftStartAt;
+  next.closeBoundaryAt = rec.closeBoundaryAt;
   next.staleCloseGuardAt = rec.staleCloseGuardAt;
   next.staleCloseBlockedShift = rec.staleCloseBlockedShift;
   /* An older build in the shop can save an order and drop these two fields from
@@ -8126,6 +8314,11 @@ function syncAdopt(data, force) {
   }
   syncSaveLocal();
   SYNC_LAST_OK = Date.now();
+  /* the row was read AND merged into this device: this is the only moment the
+     automatic close may treat the local state as the shop's (see
+     maybeAutoCloseBusinessDay in app-core). Set here, never on a failed or
+     refused pull, and never by syncWake itself. */
+  SYNC_ROW_OK_AT = Date.now();
   setSyncState('ok');
   if (needPhotoPull) syncPullPhotos();
   syncBankRestore();   /* a build without bankPhotos may have just cleared them */
@@ -8192,7 +8385,7 @@ function syncFlush(force) {
     if (nowGuard - syncPhotoGuardAt < 60000) { syncDirty = true; return; }
     syncPhotoGuardAt = nowGuard;
     syncPushing = true;
-    fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
+    syncFetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
         syncPushing = false;
@@ -8229,7 +8422,7 @@ function syncFlush(force) {
      — that is what made a tablet that was charging erase the orders taken in
      the meantime. Only a deliberate replacement or a PIN reset skips it. */
   var checkConflict = (!replaceOnce && !syncAfterReset())
-    ? fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=' + encodeURIComponent('data->>stamp'), { headers: syncHeaders(), cache: 'no-store' })
+    ? syncFetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=' + encodeURIComponent('data->>stamp'), { headers: syncHeaders(), cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (rows) {
           var cur = (Array.isArray(rows) && rows[0]) ? String(rows[0].stamp || '') : '';
@@ -8241,13 +8434,15 @@ function syncFlush(force) {
     /* Another device finished first. Taking the row wholesale here is what made
        a sleeping tablet erase the orders taken while it charged: read the row,
        merge both sides order by order, then write the merged shop. */
-    return fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
+    return syncFetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (rows) {
         var d = (Array.isArray(rows) && rows[0]) ? rows[0].data : null;
         if (!d || typeof d !== 'object') return syncWritePush();
         syncMergeRecords(d);
         SYNC_SERVER_STAMP = String(d.stamp || '');
+        /* the row was read and merged into this device just now */
+        SYNC_ROW_OK_AT = Date.now();
         syncSaveLocal();
         if (!modalOpen()) renderView();
         return syncWritePush();
@@ -8275,7 +8470,7 @@ function syncWritePush() {
   syncSaveLocal();
   return syncSeedGuard().then(function (protect) {
     if (!protect) {
-      return fetch(SYNC_ENDPOINT + '?on_conflict=id', {
+      return syncFetch(SYNC_ENDPOINT + '?on_conflict=id', {
         method: 'POST',
         headers: syncPostHeaders(),
         body: JSON.stringify([{ id: SYNC_ROW, data: payload }])
@@ -8291,6 +8486,10 @@ function syncWritePush() {
         setSyncState('ok');
         syncMaybeBackup();
         if (syncDirty) syncSchedule(120);
+        /* A successful write is not a read: read the row back once, so the
+           automatic close may judge the shop again on a row this device has
+           actually confirmed (SYNC_ROW_OK_AT), not on the write alone. */
+        else setTimeout(syncKick, 350);
       });
     }
     /* The server already holds the shop: never overwrite it, take it instead */
@@ -8312,7 +8511,7 @@ function syncWritePush() {
 /* ---------------------------------------------------------------- pulling */
 function syncPull(force) {
   syncPulling = true;
-  var job = fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
+  var job = syncFetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_ROW + '&select=data', {
     headers: syncHeaders(),
     cache: 'no-store'
   }).then(function (r) {
@@ -8326,6 +8525,9 @@ function syncPull(force) {
     if (String(d.stamp || '') === String(S.stamp || '') && d.stamp && !(S && S._slimPhotos)) {
       SYNC_SERVER_STAMP = String(d.stamp || '');
       SYNC_HAS_PULLED = true;
+      /* the row carries exactly this device's stamp: read and identical, the
+         strongest form of "this device holds the shop's row" */
+      SYNC_ROW_OK_AT = Date.now();
       return 'same';
     }
     return syncAdopt(d, force) ? 'adopted' : 'same';
@@ -8339,7 +8541,7 @@ function syncPull(force) {
 function syncPollOnce() {
   if (!SYNC_ON || !SYNC_READY || syncPushing || syncDirty) return;
   var q = '?id=eq.' + SYNC_ROW + '&select=' + encodeURIComponent('data->>stamp');
-  fetch(SYNC_ENDPOINT + q, { headers: syncHeaders(), cache: 'no-store' })
+  syncFetch(SYNC_ENDPOINT + q, { headers: syncHeaders(), cache: 'no-store' })
     .then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -8349,7 +8551,7 @@ function syncPollOnce() {
       var st = String(rows[0].stamp || '');
       if (SYNC_STATE === 'offline') setSyncState('ok');
       if (!st) return;
-      if (st === String(S.stamp || '')) { SYNC_LAST_OK = Date.now(); return; }
+      if (st === String(S.stamp || '')) { SYNC_LAST_OK = Date.now(); SYNC_ROW_OK_AT = Date.now(); return; }
       if (syncRecent.indexOf(st) >= 0) return;
       syncPull().catch(function () { /* next poll retries */ });
     })
@@ -8423,16 +8625,22 @@ function syncWake() {
   syncWakeAt = now;
   SYNC_WAKE_PENDING = true;   /* the clock must not close the shop mid-wake */
   syncFastPollUntil = now + 60000;         /* a websocket that died asleep may take a while */
-  if (syncDirty) syncFlush(false);         /* write this device's change first (it merges) */
+  /* A change made before the tablet slept goes out first, and its push merges
+     whatever the row holds (syncFlush / syncMergeRecords) — so the local state
+     that follows is not the one the tablet fell asleep with. */
+  if (syncDirty) syncFlush(false);
   syncPull().then(function (res) {
     SYNC_WAKE_PENDING = false;
-    SYNC_LAST_OK = Date.now();
     setSyncState('ok');
-    if (typeof maybeAutoCloseBusinessDay === 'function') maybeAutoCloseBusinessDay();
+    /* No SYNC_LAST_OK / SYNC_ROW_OK_AT is stamped here: a wake that read the
+       row without being able to merge it proves nothing about the local state.
+       The close is judged by syncAdopt (a real merge) or the next tick, and
+       only once the row is actually this device's (2026-12-05 14:21: the wake
+       itself used to refresh the freshness stamp and then close on it). */
     if (res === 'empty' && !syncPushing) syncFlush(true);
     appVersionSettled();
   }).catch(function () {
-    /* no row read: the automatic close stays blocked on the old SYNC_LAST_OK
+    /* no row read: the automatic close keeps waiting (SYNC_ROW_OK_AT ages out)
        until a later poll lands, which is the safe side of this decision */
     SYNC_WAKE_PENDING = false;
     setSyncState('offline');
@@ -8487,6 +8695,8 @@ function syncBoot() {
   syncStart();
   syncAwayBusyStart();
   appVersionTimerStart();
+  /* free a push/pull that never came back (see syncWatchdog) */
+  if (!syncWatchdogTimer) syncWatchdogTimer = setInterval(syncWatchdog, 15000);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { if (syncDirty) syncFlush(false); }
     else syncWake();
@@ -8499,8 +8709,8 @@ function syncBoot() {
 function syncRestoreFromBackup() {
   if (!SYNC_ON) { toast(t('sync.localHint'), 'err'); return; }
   Promise.all([
-    fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_BACKUP_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }),
-    fetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_PHOTO_BACKUP_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; })
+    syncFetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_BACKUP_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }),
+    syncFetch(SYNC_ENDPOINT + '?id=eq.' + SYNC_PHOTO_BACKUP_ROW + '&select=data', { headers: syncHeaders(), cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; })
   ]).then(function (res) {
     var d = (Array.isArray(res[0]) && res[0][0]) ? res[0][0].data : null;
     var pDoc = (Array.isArray(res[1]) && res[1][0]) ? res[1][0].data : null;
