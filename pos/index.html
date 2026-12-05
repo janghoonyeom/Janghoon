@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261205160254">
+<meta name="app-build" content="20261205160812">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -3950,9 +3950,9 @@ function maybeAutoCloseBusinessDay(nowMs) {
      13:21 on 2026-12-04: the stale tablet woke, the clock saw yesterday's 04:00
      as missed and "closed" the shift at 13:21, pushing an empty shift and
      "everyone home" over the row. So while sync is on, the clock may only
-     close the shop on the row it has just read: not mid-wake, and not on a
-     sync that is old. Both cases pull first; the close is judged after the pull
-     has landed (syncWake / syncAdopt call this again). */
+     close the shop on the row this device has actually read AND merged — never
+     mid-wake, never with a change still waiting to go out, and never on a row
+     it has not confirmed (see below). All of those ask for a pull instead. */
   if (typeof SYNC_ON !== 'undefined' && SYNC_ON) {
     var waking = (typeof SYNC_WAKE_PENDING !== 'undefined') && SYNC_WAKE_PENDING;
     /* A successful network call is not proof that this device holds the shop's
@@ -3971,7 +3971,8 @@ function maybeAutoCloseBusinessDay(nowMs) {
     var stale = !rowOkAt || (Date.now() - rowOkAt > 30000);
     if (waking || pending || stale) {
       if (Date.now() - numOr(AUTO_CLOSE_SYNC_KICK_AT, 0) > 5000
-          && (typeof syncPulling === 'undefined' || !syncPulling)) {
+          && (typeof syncPulling === 'undefined' || !syncPulling)
+          && (typeof syncPushing === 'undefined' || !syncPushing)) {
         AUTO_CLOSE_SYNC_KICK_AT = Date.now();
         if (typeof syncWake === 'function') syncWake();
         else if (typeof syncPull === 'function') syncPull();
