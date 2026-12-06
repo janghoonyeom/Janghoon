@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261206145055">
+<meta name="app-build" content="20261206161755">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -1934,7 +1934,7 @@ function seedDoc() {
     sections: [
       {
         id: 'sec_std', name: L('스탠다드 룸', 'Standard Room', 'スタンダードルーム', '标准房'),
-        sub: L('샤워 + B2B + BJ + 연애', 'Shower + B2B + BJ + Full', 'シャワー + B2B + フェラ + フルサービス', '洗澡 + B2B + 口交 + 全面服务'),
+        sub: L('샤워 + HJ + BJ + 연애', 'Shower + HJ + BJ + Full', 'シャワー + HJ + フェラ + フルサービス', '洗澡 + HJ + 口交 + 全面服务'),
         art: 'standard', badge: '', photo: null
       },
       {
@@ -1944,7 +1944,7 @@ function seedDoc() {
       },
       {
         id: 'sec_jac', name: L('VIP 자쿠지 버블욕조룸', 'VIP Jacuzzi Room', 'VIP ジャグジールーム', 'VIP 按摩浴缸房'),
-        sub: L('샤워 + B2B + BJ + 연애', 'Shower + B2B + BJ + Full', 'シャワー + B2B + フェラ + フルサービス', '洗澡 + B2B + 口交 + 全面服务'),
+        sub: L('샤워 + HJ + BJ + 연애', 'Shower + HJ + BJ + Full', 'シャワー + HJ + フェラ + フルサービス', '洗澡 + HJ + 口交 + 全面服务'),
         art: 'jacuzzi', badge: '', photo: null
       },
       {
@@ -2059,6 +2059,9 @@ function cubeSeedData() {
     return { id: id, name: name, photo: null, hue: hue, checkedIn: true, checkInAt: now - (7 - seq) * 60000, checkInSeq: seq, twoLady: 'green' };
   };
   const SERVICE = L('샤워 + 바디투바디 + BJ + 연애', 'Shower + B2B + BJ + Full Service', 'シャワー + B2B + フェラ + フルサービス', '洗澡 + B2B + 口交 + 全面服务');
+  /* the two rooms the shop asked to print 'HJ' instead of the body-to-body
+     wording (2026-12-06): standard room and VIP jacuzzi room only */
+  const SERVICE_HJ = L('샤워 + HJ + BJ + 연애', 'Shower + HJ + BJ + Full Service', 'シャワー + HJ + フェラ + フルサービス', '洗澡 + HJ + 口交 + 全面服务');
   const NURU = L('일본식 누루 튜브매트', 'B2B Nuru Mat', '日本式ヌルジェルマット', '中式气垫床nuru按摩');
   const VIPROOM = L('VIP 자쿠지 버블욕조 룸', 'VIP Jacuzzi Room', 'VIP ジャグジールーム', 'VIP 按摩浴缸房');
   const VVIPROOM = L('VVIP 빅 자쿠지 판타지룸', 'VVIP Big Jacuzzi Fantasy Room', 'VVIP ビッグジャグジーファンタジールーム', 'VVIP 按摩浴缸房');
@@ -2073,13 +2076,13 @@ function cubeSeedData() {
     sections: [
       {
         id: 'sec_std', name: L('스탠다드 룸', 'Standard Room', 'スタンダードルーム', '标准房'),
-        sub: SERVICE, art: 'standard', badge: '', photo: null
+        sub: SERVICE_HJ, art: 'standard', badge: '', photo: null
       },
       {
         id: 'sec_nuru', name: NURU, sub: L('', '', '', ''), art: 'mat', badge: 'best', photo: null
       },
       {
-        id: 'sec_jac', name: VIPROOM, sub: SERVICE, art: 'jacuzzi', badge: 'choice', photo: null
+        id: 'sec_jac', name: VIPROOM, sub: SERVICE_HJ, art: 'jacuzzi', badge: 'choice', photo: null
       },
       {
         id: 'sec_vipnuru', name: L('VIP 일본식 누루 튜브매트', 'VIP B2B Nuru Mat', 'VIP 日本式ヌルジェルマット', 'VIP 中式气垫床nuru按摩'),
@@ -2233,6 +2236,9 @@ function dnaSeedData() {
     return { id: id, name: name, photo: null, hue: hue, checkedIn: true, checkInAt: now - (7 - seq) * 60000, checkInSeq: seq, twoLady: 'green' };
   };
   const SERVICE = L('샤워+바디투바디+BJ+연애마무리', 'Shower+B2B+BJ+Full Service', 'シャワー+B2B+フェラ+フルサービス', '洗澡 + B2B + 口交 + 全面服务');
+  /* the two rooms the shop asked to print 'HJ' instead of the body-to-body
+     wording (2026-12-06): standard room and VIP jacuzzi room only */
+  const SERVICE_HJ = L('샤워+HJ+BJ+연애마무리', 'Shower+HJ+BJ+Full Service', 'シャワー+HJ+フェラ+フルサービス', '洗澡 + HJ + 口交 + 全面服务');
   const NURU = L('중국식 누루매트', 'Chinese Style Nuru Mat', '中式ヌルジェルマット', '中式 气垫床nuru 按摩');
   const VIPNURU = L('VIP 중국식 누루매트', 'VIP Chinese Style Nuru Mat', 'VIP 中式ヌルジェルマット', 'VIP 中式 气垫床nuru 按摩');
   const VVIPNURU = L('VVIP 중국식 누루매트', 'VVIP Chinese Style Nuru Mat', 'VVIP 中式ヌルジェルマット', 'VVIP 中式 气垫床nuru 按摩');
@@ -2251,13 +2257,13 @@ function dnaSeedData() {
     },
     sections: [
       {
-        id: 'sec_std', name: STDROOM, sub: SERVICE, art: 'standard', badge: '', photo: null
+        id: 'sec_std', name: STDROOM, sub: SERVICE_HJ, art: 'standard', badge: '', photo: null
       },
       {
         id: 'sec_nuru', name: NURU, sub: L('', '', '', ''), art: 'mat', badge: 'best', photo: null
       },
       {
-        id: 'sec_jac', name: VIPROOM, sub: SERVICE, art: 'jacuzzi', badge: '', photo: null
+        id: 'sec_jac', name: VIPROOM, sub: SERVICE_HJ, art: 'jacuzzi', badge: '', photo: null
       },
       {
         id: 'sec_vipnuru', name: VIPNURU, sub: L('', '', '', ''), art: 'mat2', badge: 'best', photo: null
@@ -2482,6 +2488,46 @@ function migrateCourseLabels(st) {
   return changed;
 }
 
+/* --------------------------------------------- HJ service line (2026-12-06) ---
+   The standard room and the VIP jacuzzi room print one service line under the
+   room name. The shops asked for the body-to-body wording on those two rooms to
+   read 'HJ' instead, in all four languages (2026-12-06).
+   The menu a shop already has is kept in its own row, so changing the seed alone
+   would never reach the tablets: the line is rewritten in whatever the row
+   holds. Only `sec_std` / `sec_jac` are touched — the nuru mats and the other
+   rooms keep the wording they print.
+   This runs on every pull, so it MUST report no change once the line reads HJ:
+   otherwise syncAdopt pushes the state back on every poll and the header sits on
+   '• 저장 중' forever. */
+const HJ_SECTIONS = ['sec_std', 'sec_jac'];
+const HJ_OLD_WORDS = ['바디투바디', 'B2B', 'Body to Body', 'body to body', 'Body To Body', 'ボディトゥボディ'];
+function hjServiceLine(text) {
+  if (typeof text !== 'string' || !text) return text;
+  let out = text;
+  HJ_OLD_WORDS.forEach(function (w) {
+    if (out.indexOf(w) >= 0) out = out.split(w).join('HJ');
+  });
+  return out;
+}
+function migrateHjServiceLine(st) {
+  if (!st || !Array.isArray(st.sections)) return false;
+  let changed = false;
+  st.sections.forEach(function (sec) {
+    if (!sec || HJ_SECTIONS.indexOf(sec.id) < 0) return;
+    if (typeof sec.sub === 'string') {
+      const now = hjServiceLine(sec.sub);
+      if (now !== sec.sub) { sec.sub = now; changed = true; }
+      return;
+    }
+    if (!sec.sub || typeof sec.sub !== 'object') return;
+    Object.keys(sec.sub).forEach(function (lang) {
+      const now = hjServiceLine(sec.sub[lang]);
+      if (now !== sec.sub[lang]) { sec.sub[lang] = now; changed = true; }
+    });
+  });
+  return changed;
+}
+
 /* A shop row first opened while the app still shipped one shared menu carries
    that old list. Swap only the menu (rooms, courses, options) for the shop's
    own one; girls, orders and uploaded photos stay as they are. Runs once per
@@ -2493,12 +2539,15 @@ const SHOP_MENU_SWAP = {
 function migrateShopMenu(st) {
   if (!st || typeof st !== 'object') return false;
   const renamed = migrateCourseLabels(st);   /* every shop, whatever its menu */
-  if (typeof CURRENT_SHOP === 'undefined' || !CURRENT_SHOP) return renamed;
+  /* the standard / VIP jacuzzi service line reads HJ (every shop, saved rows too) */
+  const hj = migrateHjServiceLine(st);
+  const touched = renamed || hj;
+  if (typeof CURRENT_SHOP === 'undefined' || !CURRENT_SHOP) return touched;
   const swap = SHOP_MENU_SWAP[CURRENT_SHOP.id];
-  if (!swap) return renamed;
-  if (st.menuVer === swap.ver) return renamed;
+  if (!swap) return touched;
+  if (st.menuVer === swap.ver) return touched;
   /* a shop that is already trading keeps the menu it opened with */
-  if (Array.isArray(st.orders) && st.orders.length) return renamed;
+  if (Array.isArray(st.orders) && st.orders.length) return touched;
   const ids = (st.items || []).map(function (i) { return i.id; });
   if (swap.marks.every(function (m) { return ids.indexOf(m) >= 0; })) {
     /* this state already carries the shop's own menu, only an older version of
@@ -2514,7 +2563,7 @@ function migrateShopMenu(st) {
       added = true;
     });
     st.menuVer = swap.ver;
-    return added || renamed;
+    return added || touched;
   }
   const seed = swap.seed();
   const keepPhoto = {};
