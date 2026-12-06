@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261205160812">
+<meta name="app-build" content="20261206145055">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -2955,8 +2955,22 @@ function mergeGirls(serverGirls, localGirls, deletedIds, now, bulkCloseAt) {
     var base = (tl > ts) ? p.l : p.s;
     var other = (base === p.l) ? p.s : p.l;
     var out = Object.assign({}, base);
-    if (!out.photo && other.photo) out.photo = other.photo;
-    if (!out.hasPhoto && other.hasPhoto) out.hasPhoto = true;
+    /* Her picture belongs to the copy that changed the picture last, not to the
+       copy that was edited last: a rename on another tablet must not bring an
+       older photo back, and a new photo must not be lost because a check-in
+       there is newer (`photoUpdatedAt`, written by 사진 등록/초기화). Copies that
+       never heard of the field (older build, a card saved before it) carry 0
+       and keep the old rule. */
+    var ps = numOr(p.s.photoUpdatedAt, 0), pl = numOr(p.l.photoUpdatedAt, 0);
+    if (ps !== pl) {
+      var ph = (pl > ps) ? p.l : p.s;
+      out.photo = ph.photo || null;
+      out.hasPhoto = !!ph.hasPhoto;
+      out.photoUpdatedAt = Math.max(ps, pl);
+    } else {
+      if (!out.photo && other.photo) out.photo = other.photo;
+      if (!out.hasPhoto && other.hasPhoto) out.hasPhoto = true;
+    }
     if (isDefaultGirlName(out.name) && !isDefaultGirlName(other.name)) out.name = other.name;
     /* The `2Lady` mark is a field that may be absent: a copy that never heard of
        it (an older build, a card saved before the mark) must not turn her red
@@ -6809,6 +6823,7 @@ function clearGirlPhoto(id) {
     if (!r) return;
     g.photo = null;
     g.hasPhoto = false;
+    g.photoUpdatedAt = Date.now();
     S.photoRev = numOr(S.photoRev, 1) + 1;
     if (typeof syncPushPhotos === 'function') syncPushPhotos();
     save(); renderAdminBody(); renderView(); toast(al('초기화되었습니다.', 'Photo reset.'));
@@ -6847,6 +6862,9 @@ function handleGirlPhoto(file, gid) {
         const prev = g.photo;
         g.photo = val;
         g.hasPhoto = true;
+        /* the picture itself changed now: which copy of her card owns it is
+           decided by this stamp, so a merge cannot put the old photo back */
+        g.photoUpdatedAt = Date.now();
         S.photoRev = numOr(S.photoRev, 1) + 1;
         if (val.indexOf('http') !== 0 && typeof syncPushPhotos === 'function') syncPushPhotos();
         if (!save()) {
@@ -7935,6 +7953,15 @@ function syncMergeRecordsWith(d, L) {
   if (numOr(d.resetAt, 0) > numOr(L.resetAt, 0)) { localOrders = []; localGirls = []; }
   /* the row's own list, as the merge would keep it without this device */
   var orders = mergeOrders(rowOrders, localOrders, delOrd, cleared, reset, now);
+  /* A device that has never pulled the row holds starter data, and
+     `ensureShiftStart` has put today's 04:00 boundary in it. That is not a shift
+     the shop has lived through: judging the row's close against it made the
+     11:17:48 close of 2026-12-06 look like a late tablet's accident, and every
+     new tablet then "repaired" the row back to 04:00 (see `bogusAutoAt`).
+     Neither that shift start nor its guard record means anything yet. */
+  var starterLocal = !!(L._isSeed || isSeedShape(L));
+  var localShift = starterLocal ? 0 : numOr(L.shiftStartAt, 0);
+  var ovL = numOr(L.shiftOverrideAt, 0), ovR = numOr(d.shiftOverrideAt, 0);
   /* A row written by an older build (no `appBuild` on it) that took the whole
      staff home at one instant is the late automatic close of a tablet that woke
      up on the shift it went to sleep with (2026-12-04: Cube 15:01 / 17:19, DNA
@@ -7984,8 +8011,13 @@ function syncMergeRecordsWith(d, L) {
       bogusAutoAt = numOr(d.lastCloseAt, 0) || numOr(d.shiftStartAt, 0) || prevShift;
     }
     if (!bogusAutoAt && closeBoundary > 0) {
-      var myShift = numOr(L.shiftStartAt, 0);
-      if (myShift > 0 && myShift >= closeBoundary && numOr(d.shiftStartAt, 0) > myShift) {
+      var myShift = localShift;
+      /* `shiftOverrideAt` later on the row than here is a hand repair: the shift
+         start there is the shop's latest word on it, so this device's older
+         shift cannot call it stale (and must not stamp a new repair over it
+         every 2–3 seconds). */
+      if (myShift > 0 && myShift >= closeBoundary && numOr(d.shiftStartAt, 0) > myShift
+          && ovR <= ovL) {
         bogusAutoAt = numOr(d.lastCloseAt, 0) || numOr(d.shiftStartAt, 0);
       }
     }
@@ -7995,19 +8027,35 @@ function syncMergeRecordsWith(d, L) {
     }
   }
   var girls = mergeGirls(rowGirls, localGirls, delGirl, now, bulkCloseAt);
-  var ovL = numOr(L.shiftOverrideAt, 0), ovR = numOr(d.shiftOverrideAt, 0);
   var shiftStart, shiftOverride;
   if (ovR > ovL) { shiftStart = numOr(d.shiftStartAt, 0); shiftOverride = ovR; }
   else if (ovL > ovR) { shiftStart = numOr(L.shiftStartAt, 0); shiftOverride = ovL; }
-  else { shiftStart = Math.max(numOr(L.shiftStartAt, 0), numOr(d.shiftStartAt, 0)); shiftOverride = ovL; }
+  else {
+    /* no repair on either side: the later shift start stands. Starter data does
+       not count (its 04:00 is `ensureShiftStart`'s, not the shop's). */
+    shiftStart = Math.max(localShift, numOr(d.shiftStartAt, 0));
+    shiftOverride = ovL;
+  }
   /* Keep the shift where it was: a close this row did not really make may not
      move it forward over this device's own shift. A hand repair (`shiftOverrideAt`
-     from the row) is not touched here — it moves the start back, not forward. */
+     from the row) is not touched here — it moves the start back, not forward.
+     A device that has never pulled the row has no shift of its own to hold. */
   var shiftGuardAt = numOr(L.staleCloseGuardAt, 0), blockedShift = numOr(L.staleCloseBlockedShift, 0);
+  /* The guard is evidence either side can hold, so the later one wins. Keeping
+     only this device's own value made a tablet that never refused a close keep
+     clearing the row's guard, and the tablet that set it keep putting it back —
+     a save every 2–3 seconds that never settled (2026-12-06, DonQuixote). */
+  var rowGuardAt = numOr(d.staleCloseGuardAt, 0);
+  if (rowGuardAt > shiftGuardAt) {
+    shiftGuardAt = rowGuardAt;
+    blockedShift = numOr(d.staleCloseBlockedShift, 0);
+  } else if (rowGuardAt === shiftGuardAt && rowGuardAt > 0) {
+    blockedShift = Math.max(blockedShift, numOr(d.staleCloseBlockedShift, 0));
+  }
   var skipBefore = Math.max(numOr(L.autoCloseSkipBefore, 0), numOr(d.autoCloseSkipBefore, 0));
-  if (staleClose && numOr(L.shiftStartAt, 0) > 0 && shiftStart > numOr(L.shiftStartAt, 0)) {
+  if (staleClose && localShift > 0 && shiftStart > localShift) {
     blockedShift = shiftStart;
-    shiftStart = numOr(L.shiftStartAt, 0);
+    shiftStart = localShift;
     /* Stamp the same kind of repair as the hand fix: `shiftOverrideAt` wins the
        merge even when the shift it carries is earlier, so a tablet that had
        already taken the bogus close comes back to this shift, and an old build
