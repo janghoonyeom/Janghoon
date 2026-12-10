@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261210200415">
+<meta name="app-build" content="20261210202203">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -4737,6 +4737,43 @@ function menuBadgeText(badge) {
    nuru video: its photo area becomes a button with a ▶ badge. The price chips
    below it stay separate buttons, so tapping a course still selects the course. */
 const NURU_VIDEO_SRC = 'media/nuru.mp4';
+/* The mat video is ~4.6 MB (a 640x360 baseline cut of the 18 MB original, which
+   an old iPad decodes in hardware). After the board is up it is fetched once in
+   the background and kept as a Blob URL, so the first tap — and every tap after
+   a close — starts from memory instead of downloading again in the kakaotalk
+   in-app browser. Offline, on a `file:` page or in a browser without fetch the
+   fetch just fails and the popup falls back to the plain media/nuru.mp4 src. */
+let NURU_VIDEO_BLOB_URL = '';
+let nuruPrefetchStarted = false;
+function nuruDropBlob() {
+  if (NURU_VIDEO_BLOB_URL) {
+    try { URL.revokeObjectURL(NURU_VIDEO_BLOB_URL); } catch (e) {}
+    NURU_VIDEO_BLOB_URL = '';
+  }
+}
+function prefetchNuruVideo() {
+  if (nuruPrefetchStarted || NURU_VIDEO_BLOB_URL) return;
+  nuruPrefetchStarted = true;
+  function keep(blob) {
+    if (!blob || !blob.size) return;
+    try { NURU_VIDEO_BLOB_URL = URL.createObjectURL(blob); } catch (e) { NURU_VIDEO_BLOB_URL = ''; }
+  }
+  try {
+    if (typeof fetch === 'function') {
+      fetch(NURU_VIDEO_SRC, { cache: 'force-cache' }).then(function (r) {
+        if (!r || !r.ok) throw new Error('http ' + (r && r.status));
+        return r.blob();
+      }).then(keep).catch(function () { /* keep the plain src */ });
+      return;
+    }
+    /* old Safari without fetch */
+    const x = new XMLHttpRequest();
+    x.open('GET', NURU_VIDEO_SRC, true);
+    x.responseType = 'blob';
+    x.onload = function () { if (x.status === 200 || x.status === 0) keep(x.response); };
+    x.send();
+  } catch (e) { /* quiet: the popup still plays media/nuru.mp4 over the network */ }
+}
 function hasNuruVideo(sec) {
   return !!sec && sec.id === 'sec_nuru';
 }
@@ -5068,8 +5105,9 @@ function nuruVideoHTML() {
   return '<div class="nuru-lb-back" data-action="nuru-close"></div>'
     + '<div class="nuru-lb-box" role="dialog" aria-modal="true" aria-label="' + esc(t('nuru.title')) + '">'
     + '<button type="button" class="nuru-lb-x" data-action="nuru-close" aria-label="' + esc(t('lb.close')) + '">✕</button>'
-    + '<video id="nuruVideo" class="nuru-video" src="' + NURU_VIDEO_SRC + '"'
-    + ' controls playsinline webkit-playsinline preload="metadata"'
+    + '<video id="nuruVideo" class="nuru-video" src="' + (NURU_VIDEO_BLOB_URL || NURU_VIDEO_SRC) + '"'
+    + ' poster="' + esc(roomArt('mat')) + '"'
+    + ' controls playsinline webkit-playsinline preload="auto"'
     + ' aria-label="' + esc(t('nuru.title')) + '"></video>'
     + '<div class="nuru-lb-foot">'
     + '<span class="nuru-lb-title">▶ ' + esc(t('nuru.title')) + '</span>'
@@ -5082,6 +5120,8 @@ function closeNuruVideo() {
   const v = document.getElementById('nuruVideo');
   if (v) {
     try { v.pause(); } catch (e) {}
+    /* drop the element's src so the video stops buffering; NURU_VIDEO_BLOB_URL
+       itself is kept, so reopening plays from memory with no new download */
     try { v.removeAttribute('src'); v.load(); } catch (e) {}
   }
   const lb = document.getElementById('nuruLB');
@@ -5102,10 +5142,35 @@ function openNuruVideo() {
   document.body.classList.add('nuru-lb-open');
   const v = document.getElementById('nuruVideo');
   if (v) {
+    const onBlob = !!NURU_VIDEO_BLOB_URL && v.getAttribute('src') === NURU_VIDEO_BLOB_URL;
+    /* a Blob URL an old Safari refuses to play (or sits on without a frame)
+       falls back to the plain file, and the blob is dropped for later opens */
+    function fallback() {
+      if (document.getElementById('nuruVideo') !== v) return;
+      nuruDropBlob();
+      try { v.setAttribute('src', NURU_VIDEO_SRC); v.load(); } catch (e) {}
+      const p2 = v.play();
+      if (p2 && p2.catch) p2.catch(function () {});
+      setTimeout(function () {
+        if (document.getElementById('nuruVideo') === v && v.error) {
+          const er2 = document.getElementById('nuruVideoErr');
+          if (er2) er2.hidden = false;
+        }
+      }, 3000);
+    }
     v.addEventListener('error', function () {
+      if (onBlob) { fallback(); return; }
       const er = document.getElementById('nuruVideoErr');
       if (er) er.hidden = false;
     });
+    if (onBlob) {
+      /* watchdog: no metadata after 2.5 s means this browser will not play it */
+      setTimeout(function () {
+        if (document.getElementById('nuruVideo') !== v) return;
+        if (v.getAttribute('src') !== NURU_VIDEO_BLOB_URL) return;
+        if (v.readyState === 0) fallback();
+      }, 2500);
+    }
     /* the tap that opened this is the user gesture Safari needs */
     const playing = v.play();
     if (playing && playing.catch) playing.catch(function () {});
@@ -10106,6 +10171,9 @@ function boot() {
   document.addEventListener('keydown', onKeydown);
   setInterval(tick, 1000);
   setTimeout(tick, 60);
+  /* the board paints first; the ~4.6 MB mat video then arrives in the
+     background so the first tap on the nuru card plays from memory */
+  setTimeout(function () { if (typeof prefetchNuruVideo === 'function') prefetchNuruVideo(); }, 1500);
   if (typeof syncBoot === 'function') syncBoot();
 }
 
