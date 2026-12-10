@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261206161755">
+<meta name="app-build" content="20261210200415">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <style>
@@ -294,6 +294,7 @@ img.flag-s{width:17px;height:11px;border-radius:2px;vertical-align:-1px;display:
 .p-row.rev{grid-template-columns:minmax(0,1fr) minmax(0,36%)}
 .p-row.rev .p-photo{order:2}
 .p-row.rev .p-body{order:1}
+.p-row.no-photo{grid-template-columns:minmax(0,1fr)}
 .p-photo{
   position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/3;background:#121016;
   border:1px solid rgba(255,255,255,.10);
@@ -2528,6 +2529,116 @@ function migrateHjServiceLine(st) {
   return changed;
 }
 
+/* ---------------------------------------- Couple+ & Lesbian+ (2026-12-10) ---
+   Adds Couple+ and Lesbian+ sections right above the option list for
+   DonQuixote & Cube, idempotently. */
+const COUPLE_LESBIAN_SHOPS = ['donquixote', 'cube', 'dna'];
+function coupleLesbianMenuData() {
+  const L = (ko, en, ja, zh) => ({ ko: ko, en: en, ja: ja, zh: zh });
+  return {
+    sections: [
+      {
+        id: 'sec_couple', name: L('Couple+', 'Couple+', 'Couple+', 'Couple+'),
+        sub: L('', '', '', ''), art: 'none', badge: '', photo: null
+      },
+      {
+        id: 'sec_lesbian', name: L('Lesbian+', 'Lesbian+', 'Lesbian+', 'Lesbian+'),
+        sub: L('옵션 : 매트리스 1,000฿', 'Option : Mattress 1,000฿', 'オプション : マットレス 1,000฿', '选项 : 气垫床 1,000฿'),
+        art: 'none', badge: '', photo: null
+      }
+    ],
+    items: [
+      {
+        id: 'cpl_1_vip', sectionId: 'sec_couple', badge: '',
+        name: L('1 Lady · VIP 룸', '1 Lady · VIP Room', '1 Lady · VIPルーム', '1 Lady · VIP房'),
+        desc: L('여자 1명 · VIP 룸', '1 Lady · VIP Room', '女の子1人 · VIPルーム', '1位女孩 · VIP房'),
+        requires2: false, addonId: '',
+        rows: [{ min: 60, shots: null, price: 7500 }, { min: 90, shots: null, price: 8500 }]
+      },
+      {
+        id: 'cpl_1_vvip', sectionId: 'sec_couple', badge: '',
+        name: L('1 Lady · VVIP 룸', '1 Lady · VVIP Room', '1 Lady · VVIPルーム', '1 Lady · VVIP房'),
+        desc: L('여자 1명 · VVIP 룸', '1 Lady · VVIP Room', '女の子1人 · VVIPルーム', '1位女孩 · VVIP房'),
+        requires2: false, addonId: '',
+        rows: [{ min: 60, shots: null, price: 8500 }, { min: 90, shots: null, price: 9500 }]
+      },
+      {
+        id: 'cpl_2_vip', sectionId: 'sec_couple', badge: '',
+        name: L('2 Lady · VIP 룸', '2 Lady · VIP Room', '2 Lady · VIPルーム', '2 Lady · VIP房'),
+        desc: L('여자 2명 · VIP 룸', '2 Lady · VIP Room', '女の子2人 · VIPルーム', '2位女孩 · VIP房'),
+        requires2: true, addonId: '',
+        rows: [{ min: 60, shots: null, price: 9000 }, { min: 90, shots: null, price: 11000 }]
+      },
+      {
+        id: 'cpl_2_vvip', sectionId: 'sec_couple', badge: '',
+        name: L('2 Lady · VVIP 룸', '2 Lady · VVIP Room', '2 Lady · VVIPルーム', '2 Lady · VVIP房'),
+        desc: L('여자 2명 · VVIP 룸', '2 Lady · VVIP Room', '女の子2人 · VVIPルーム', '2位女孩 · VVIP房'),
+        requires2: true, addonId: '',
+        rows: [{ min: 60, shots: null, price: 9500 }, { min: 90, shots: null, price: 12000 }]
+      },
+      {
+        id: 'les_1_vip', sectionId: 'sec_lesbian', badge: '',
+        name: L('1 Lady · VIP 룸', '1 Lady · VIP Room', '1 Lady · VIPルーム', '1 Lady · VIP房'),
+        desc: L('여자 1명 · VIP 룸', '1 Lady · VIP Room', '女の子1人 · VIPルーム', '1位女孩 · VIP房'),
+        requires2: false, addonId: 'opt_lesbian_mattress',
+        rows: [{ min: 60, shots: null, price: 5000 }, { min: 90, shots: null, price: 6000 }]
+      },
+      {
+        id: 'les_1_vvip', sectionId: 'sec_lesbian', badge: '',
+        name: L('1 Lady · VVIP 룸', '1 Lady · VVIP Room', '1 Lady · VVIPルーム', '1 Lady · VVIP房'),
+        desc: L('여자 1명 · VVIP 룸', '1 Lady · VVIP Room', '女の子1人 · VVIPルーム', '1位女孩 · VVIP房'),
+        requires2: false, addonId: 'opt_lesbian_mattress',
+        rows: [{ min: 60, shots: null, price: 5500 }, { min: 90, shots: null, price: 6500 }]
+      },
+      {
+        id: 'les_2_vip', sectionId: 'sec_lesbian', badge: '',
+        name: L('2 Lady · VIP 룸', '2 Lady · VIP Room', '2 Lady · VIPルーム', '2 Lady · VIP房'),
+        desc: L('여자 2명 · VIP 룸', '2 Lady · VIP Room', '女の子2人 · VIPルーム', '2位女孩 · VIP房'),
+        requires2: true, addonId: 'opt_lesbian_mattress',
+        rows: [{ min: 60, shots: null, price: 9000 }, { min: 90, shots: null, price: 10000 }]
+      },
+      {
+        id: 'les_2_vvip', sectionId: 'sec_lesbian', badge: '',
+        name: L('2 Lady · VVIP 룸', '2 Lady · VVIP Room', '2 Lady · VVIPルーム', '2 Lady · VVIP房'),
+        desc: L('여자 2명 · VVIP 룸', '2 Lady · VVIP Room', '女の子2人 · VVIPルーム', '2位女孩 · VVIP房'),
+        requires2: true, addonId: 'opt_lesbian_mattress',
+        rows: [{ min: 60, shots: null, price: 9500 }, { min: 90, shots: null, price: 11000 }]
+      }
+    ],
+    option: {
+      id: 'opt_lesbian_mattress',
+      name: L('매트리스 (Mattress)', 'Mattress', 'マットレス', '气垫床 (Mattress)'),
+      price: 1000, addon: true
+    }
+  };
+}
+function migrateCoupleLesbianMenu(st) {
+  if (!st || typeof st !== 'object') return false;
+  if (typeof CURRENT_SHOP === 'undefined' || !CURRENT_SHOP || COUPLE_LESBIAN_SHOPS.indexOf(CURRENT_SHOP.id) < 0) return false;
+  const data = coupleLesbianMenuData();
+  let changed = false;
+  if (!Array.isArray(st.sections)) st.sections = [];
+  data.sections.forEach(function (sec) {
+    if (!st.sections.some(function (s) { return s && s.id === sec.id; })) {
+      st.sections.push(sec);
+      changed = true;
+    }
+  });
+  if (!Array.isArray(st.items)) st.items = [];
+  data.items.forEach(function (it) {
+    if (!st.items.some(function (x) { return x && x.id === it.id; })) {
+      st.items.push(it);
+      changed = true;
+    }
+  });
+  if (!Array.isArray(st.options)) st.options = [];
+  if (!st.options.some(function (o) { return o && o.id === data.option.id; })) {
+    st.options.push(data.option);
+    changed = true;
+  }
+  return changed;
+}
+
 /* A shop row first opened while the app still shipped one shared menu carries
    that old list. Swap only the menu (rooms, courses, options) for the shop's
    own one; girls, orders and uploaded photos stay as they are. Runs once per
@@ -2541,7 +2652,8 @@ function migrateShopMenu(st) {
   const renamed = migrateCourseLabels(st);   /* every shop, whatever its menu */
   /* the standard / VIP jacuzzi service line reads HJ (every shop, saved rows too) */
   const hj = migrateHjServiceLine(st);
-  const touched = renamed || hj;
+  const cl = migrateCoupleLesbianMenu(st);
+  const touched = renamed || hj || cl;
   if (typeof CURRENT_SHOP === 'undefined' || !CURRENT_SHOP) return touched;
   const swap = SHOP_MENU_SWAP[CURRENT_SHOP.id];
   if (!swap) return touched;
@@ -4601,6 +4713,20 @@ function pAddonHTML(it) {
     + '<span class="p-addon-amt">+ ' + thb(a.price) + '</span></span></button>';
 }
 
+function pSecAddonHTML(sec, addonId) {
+  const a = getOption(addonId);
+  if (!a) return '';
+  const slot = activeSlot();
+  const sit = slot ? slotItem(slot) : null;
+  const on = !!(slot && sit && sit.sectionId === sec.id && slot.addon);
+  return '<button class="p-addon' + (on ? ' on' : '') + '" data-sec-addon="' + sec.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+    + '<img class="p-addon-img" src="' + roomArt('mat') + '" alt="">'
+    + '<span class="p-addon-txt">'
+    + '<span class="p-addon-top"><span class="p-crown">👑</span>'
+    + '<span class="p-addon-name">' + esc(tr(a.name)) + '</span></span>'
+    + '<span class="p-addon-amt">+ ' + thb(a.price) + '</span></span></button>';
+}
+
 function menuBadgeText(badge) {
   if (badge === 'best') return t('menu.best');
   if (badge === 'choice') return t('menu.choice');
@@ -4616,6 +4742,7 @@ function hasNuruVideo(sec) {
 }
 
 function sectionRowHTML(sec) {
+  if ((sec.enOnly || sec.id === 'sec_couple' || sec.id === 'sec_lesbian') && S.lang !== 'en') return '';
   const items = S.items.filter(function (i) {
     if (i.sectionId !== sec.id) return false;
     /* A course whose every price row is hidden for this language (only the
@@ -4653,20 +4780,22 @@ function sectionRowHTML(sec) {
       line += '</div>';
       if (any) body += line;
     });
-    if (it.addonId) body += pAddonHTML(it);
+    if (it.addonId && sec.id !== 'sec_lesbian') body += pAddonHTML(it);
   });
+  if (sec.id === 'sec_lesbian') body += pSecAddonHTML(sec, 'opt_lesbian_mattress');
   if (sec.note && tr(sec.note)) body += '<div class="p-note">' + esc(tr(sec.note)) + '</div>';
+  const noPhoto = sec.art === 'none' && !sec.photo;
   const rev = sec.art === 'mat' || sec.art === 'mat2';
   const vid = hasNuruVideo(sec);
-  const photoInner = '<img src="' + sectionPhoto(sec) + '" alt="" loading="lazy">'
+  const photoInner = noPhoto ? '' : ('<img src="' + sectionPhoto(sec) + '" alt="" loading="lazy">'
     + '<span class="p-photo-glare" aria-hidden="true"></span>'
     + (vid ? '<span class="p-play" aria-hidden="true"><span class="p-play-pill">'
-      + '<span class="p-play-ico">▶</span>' + esc(t('nuru.play')) + '</span></span>' : '');
-  const photoHTML = vid
+      + '<span class="p-play-ico">▶</span>' + esc(t('nuru.play')) + '</span></span>' : ''));
+  const photoHTML = noPhoto ? '' : (vid
     ? '<button type="button" class="p-photo p-photo-video" data-nuru-video="1"'
       + ' aria-label="' + esc(tr(sec.name)) + ' — ' + esc(t('nuru.play')) + '">' + photoInner + '</button>'
-    : '<div class="p-photo">' + photoInner + '</div>';
-  return '<div class="p-row' + (rev ? ' rev' : '') + '" data-sec-row="' + sec.id + '">'
+    : '<div class="p-photo">' + photoInner + '</div>');
+  return '<div class="p-row' + (rev ? ' rev' : '') + (noPhoto ? ' no-photo' : '') + '" data-sec-row="' + sec.id + '">'
     + photoHTML
     + '<div class="p-body">'
     + '<div class="p-head">'
@@ -9257,6 +9386,27 @@ function onClick(e) {
       } else {
         D.cart.push({ itemId: it.id, rowIdx: idx, optIds: [], addon: false, girlIds: [] });
         D.active = D.cart.length - 1;         /* another guest: a new course slot */
+      }
+      renderView();
+    }
+    return;
+  }
+
+  /* section-wide add-on strip (Lesbian+ Mattress) */
+  const secAddBtn = tgt.closest ? tgt.closest('[data-sec-addon]') : null;
+  if (secAddBtn) {
+    const sid = secAddBtn.getAttribute('data-sec-addon');
+    const secItems = S.items.filter(function (i) { return i.sectionId === sid && i.addonId; });
+    if (secItems.length) {
+      const slot = activeSlot();
+      const sit = slot ? slotItem(slot) : null;
+      if (sit && sit.sectionId === sid) {
+        slot.addon = !slot.addon;
+      } else if (!slot.itemId) {
+        slot.itemId = secItems[0].id; slot.rowIdx = 0; slot.addon = true;
+      } else {
+        D.cart.push({ itemId: secItems[0].id, rowIdx: 0, optIds: [], addon: true, girlIds: [] });
+        D.active = D.cart.length - 1;
       }
       renderView();
     }
