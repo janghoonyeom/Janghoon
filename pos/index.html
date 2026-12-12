@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261210202203">
+<meta name="app-build" content="20261212204521">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
 <style>
 /* ==========================================================================
    A1 Spa · Course Order POS — single-file app style
@@ -968,6 +969,7 @@ body.girl-lb-open{overflow:hidden}
 }
 .girl-lb-state.state-free{background:rgba(111,211,156,.12);color:var(--green)}
 .girl-lb-state.state-busy{background:rgba(240,124,124,.12);color:#ffa8a8}
+.girl-lb-state.state-choiced,.girl-state.state-choiced{background:rgba(229,57,53,.24);color:#ff8a80;border:1px solid rgba(244,67,54,.55)}
 .girl-lb-state.state-away,.girl-state.state-away{background:rgba(167,139,250,.15);color:#c4b5fd}
 .girl-card.away-out{opacity:.74}
 .lb-st-caret{font-size:10px;opacity:.75;margin-left:2px}
@@ -980,6 +982,20 @@ body.girl-lb-open{overflow:hidden}
 .girl-away-btn.active{border-color:var(--gold);background:var(--gold-soft);color:var(--gold2)}
 .girl-lb-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-left:auto}
 .girl-lb-actions .btn{min-width:112px;justify-content:center}
+.btn-choice{border-color:rgba(220,185,121,.5);color:var(--gold2);background:rgba(220,185,121,.10)}
+.btn-choice.active{background:var(--gold);border-color:var(--gold);color:#1b1505;font-weight:800}
+.girl-choice-mark{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(15,13,12,.22);color:rgba(255,235,175,.72);
+  font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif;
+  font-size:clamp(42px,12.5vw,60px);font-weight:800;letter-spacing:.06em;line-height:1;
+  text-shadow:0 4px 20px rgba(0,0,0,.65);white-space:nowrap;pointer-events:none;z-index:2;
+  transform:rotate(-8deg);
+}
+.girl-choice-mark.lb-choice-mark{
+  font-size:clamp(74px,23vw,122px);
+}
+.girl-lb-photo{position:relative}
 .girl-lb-hint{font-size:12px;color:var(--gold2);font-weight:600}
 @media(max-width:640px){
   .girl-lb-box{padding:10px 11px calc(10px + var(--safe-b))}
@@ -1449,7 +1465,8 @@ const T = {
     'awayShare.left': '{shop} 아가씨 리스트에서 뺐습니다.',
     'awayShare.leftFail': '{shop} 목록에서 빼지 못했습니다. 잠시 후 다시 시도해 주세요.',
     'girls.doneN': '이번 출근 완료 작업 {n}건', 'girls.doneAll': '완료 작업 누적 {n}건',
-    'lb.deselect': '선택 취소', 'lb.release': '선택 해제', 'lb.confirm': '확인', 'lb.close': '닫기',
+    'lb.deselect': '선택 취소', 'lb.release': '선택 해제', 'lb.choice': '초이스', 'lb.choiceOn': '초이스 중', 'lb.confirm': '확인', 'lb.close': '닫기',
+    'girls.choiceMark': '초이스', 'girls.choiced': '선택됨',
     'lb.photo': '사진 크게 보기', 'nav.admin': '관리자 설정',
     /* 누루매트 카드 사진 위의 ▶ 배지 + 영상 팝업 */
     'nuru.play': '영상 보기', 'nuru.title': '누루매트 영상',
@@ -1571,7 +1588,8 @@ const T = {
     'awayShare.left': 'Removed from the {shop} staff list.',
     'awayShare.leftFail': 'Could not remove her from the {shop} list. Please try again.',
     'girls.doneN': '{n} jobs finished this shift', 'girls.doneAll': '{n} jobs finished in total',
-    'lb.deselect': 'Deselect', 'lb.release': 'Deselect', 'lb.confirm': 'Confirm', 'lb.close': 'Close',
+    'lb.deselect': 'Deselect', 'lb.release': 'Deselect', 'lb.choice': 'Choice', 'lb.choiceOn': 'Choice ON', 'lb.confirm': 'Confirm', 'lb.close': 'Close',
+    'girls.choiceMark': 'CHOICE', 'girls.choiced': 'Selected',
     'lb.photo': 'View photo', 'nav.admin': 'Admin Settings',
     'nuru.play': 'Watch video', 'nuru.title': 'Nuru mat video',
     'nuru.hint': 'A short look at the nuru mat play.',
@@ -1692,7 +1710,8 @@ const T = {
     'awayShare.left': '{shop}の女の子リストから削除しました。',
     'awayShare.leftFail': '{shop}のリストから削除できませんでした。しばらくしてからもう一度お試しください。',
     'girls.doneN': '今回の出勤で完了 {n}件', 'girls.doneAll': '完了 累計 {n}件',
-    'lb.deselect': '選択解除', 'lb.release': '選択解除', 'lb.confirm': '確認', 'lb.close': '閉じる',
+    'lb.deselect': '選択解除', 'lb.release': '選択解除', 'lb.choice': 'チョイス', 'lb.choiceOn': 'チョイス中', 'lb.confirm': '確認', 'lb.close': '閉じる',
+    'girls.choiceMark': 'チョイス', 'girls.choiced': '選択中',
     'lb.photo': '写真を大きく見る', 'nav.admin': '管理者設定',
     'nuru.play': '動画を見る', 'nuru.title': 'ヌルジェルマット動画',
     'nuru.hint': 'ヌルジェルマットプレイの動画です。',
@@ -1813,7 +1832,8 @@ const T = {
     'awayShare.left': '已从{shop}的女孩列表中移除。',
     'awayShare.leftFail': '未能从{shop}列表中移除。请稍后再试。',
     'girls.doneN': '本次上班已完成 {n}单', 'girls.doneAll': '累计完成 {n}单',
-    'lb.deselect': '取消选择', 'lb.release': '取消选择', 'lb.confirm': '确定', 'lb.close': '关闭',
+    'lb.deselect': '取消选择', 'lb.release': '取消选择', 'lb.choice': '点选', 'lb.choiceOn': '点选中', 'lb.confirm': '确定', 'lb.close': '关闭',
+    'girls.choiceMark': 'CHOICE', 'girls.choiced': '已选',
     'lb.photo': '查看照片', 'nav.admin': '管理设置',
     'nuru.play': '观看视频', 'nuru.title': 'Nuru 气垫床视频',
     'nuru.hint': '气垫床 nuru 按摩视频。',
@@ -3133,6 +3153,17 @@ function mergeGirls(serverGirls, localGirls, deletedIds, now, bulkCloseAt) {
       if (!out.hasPhoto && other.hasPhoto) out.hasPhoto = true;
     }
     if (isDefaultGirlName(out.name) && !isDefaultGirlName(other.name)) out.name = other.name;
+    /* Concurrent worker "Choice" mark: merge by its own timestamp so a status
+       toggle on another tablet never wipes it, and clearing it syncs cleanly. */
+    var cs = numOr(p.s.choiceUpdatedAt, 0), cl = numOr(p.l.choiceUpdatedAt, 0);
+    if (cs !== cl) {
+      var ch = (cl > cs) ? p.l : p.s;
+      out.choiced = !!ch.choiced;
+      out.choiceUpdatedAt = Math.max(cs, cl);
+    } else {
+      out.choiced = !!(out.choiced || (other && other.choiced));
+      if (cs) out.choiceUpdatedAt = cs;
+    }
     /* The `2Lady` mark is a field that may be absent: a copy that never heard of
        it (an older build, a card saved before the mark) must not turn her red
        mark green. A copy that carries it explicitly wins as usual. */
@@ -4085,6 +4116,8 @@ function runCloseBusinessDay(isAuto, boundaryMs, nowMs) {
     g.checkInAt = null;
     g.awayShop = '';
     g.awayBusyUntil = 0;    /* nobody is working at another shop after the close */
+    g.choiced = false;
+    g.choiceUpdatedAt = at;
     girlTouch(g, at);       /* everyone off shift: a stale tablet must not undo it */
   });
   /* what closed the shift, and when: written into the row so the server log
@@ -4233,9 +4266,11 @@ function tick() {
     const until = girlBusyUntil(gid, now);
     const busy = until > now;
     const away = !busy && g && g.awayShop ? g.awayShop : '';
-    el.className = 'girl-state ' + (busy ? 'state-busy' : (away ? 'state-away' : 'state-free'));
+    const choiced = !busy && !away && g && !!g.choiced;
+    el.className = 'girl-state ' + (busy ? 'state-busy' : (choiced ? 'state-choiced' : (away ? 'state-away' : 'state-free')));
     if (busy) el.innerHTML = '<span class="dot"></span>' + esc(t('girls.busy')) + ' · ' + fmtDur(until - now);
     else if (away && typeof girlAwayText === 'function') el.innerHTML = '<span class="dot"></span>' + esc(girlAwayText(g));
+    else if (choiced) el.innerHTML = '<span class="dot"></span>' + esc(t('girls.choiced'));
     else el.innerHTML = '<span class="dot"></span>' + esc(t('girls.free'));
   });
   /* full-screen girl photo popup: live status + drop it when she leaves */
@@ -4965,10 +5000,12 @@ function girlCardHTML(g) {
   const turn = girlTurn(g.id);
   const busy = girlBusyUntil(g.id) > Date.now();
   const away = !busy && g.awayShop ? g.awayShop : '';
-  const stCls = busy ? 'state-busy' : (away ? 'state-away' : 'state-free');
+  const choiced = !busy && !away && !!g.choiced;
+  const stCls = busy ? 'state-busy' : (choiced ? 'state-choiced' : (away ? 'state-away' : 'state-free'));
   const stTxt = girlStateText(g);
-  return '<button class="girl-card' + (picked ? ' selected' : '') + (dim ? ' dimmed' : '') + (other >= 0 ? ' assigned-other' : '') + (away ? ' away-out' : '') + '" data-girl="' + g.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">'
+  return '<button class="girl-card' + (picked ? ' selected' : '') + (g.choiced ? ' choiced' : '') + (dim ? ' dimmed' : '') + (other >= 0 ? ' assigned-other' : '') + (away ? ' away-out' : '') + '" data-girl="' + g.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">'
     + '<div class="girl-photo"><img src="' + girlPhoto(g) + '" alt="' + esc(g.name) + '" decoding="async">'
+    + (g.choiced ? '<span class="girl-choice-mark">' + esc(t('girls.choiceMark')) + '</span>' : '')
     + '<span class="girl-num">#' + pad2(turn) + '</span>'
     + (g.guestFrom ? '<span class="girl-guest-tag">' + esc(guestBadgeText(g)) + '</span>' : '')
     + (other >= 0 ? '<span class="girl-tag">' + esc(t('girls.assignedTag').replace('{n}', String(other + 1))) + '</span>' : '')
@@ -5052,6 +5089,7 @@ function girlStateText(g) {
   const until = girlBusyUntil(g.id);
   if (until > Date.now()) return t('girls.busy') + ' · ' + fmtDur(until - Date.now());
   if (g && g.awayShop) return girlAwayText(g);
+  if (g && g.choiced) return t('girls.choiced');
   return t('girls.free');
 }
 
@@ -5073,7 +5111,8 @@ function updateGirlLightboxState() {
   if (!g) return;
   const busy = girlBusyUntil(g.id) > Date.now();
   const away = !busy && g.awayShop ? g.awayShop : '';
-  el.className = 'girl-lb-state ' + (busy ? 'state-busy' : (away ? 'state-away' : 'state-free'));
+  const choiced = !busy && !away && !!g.choiced;
+  el.className = 'girl-lb-state ' + (busy ? 'state-busy' : (choiced ? 'state-choiced' : (away ? 'state-away' : 'state-free')));
   el.innerHTML = '<span class="dot"></span>' + esc(girlStateText(g)) + (busy ? '' : '<span class="lb-st-caret">▾</span>');
 }
 
@@ -5180,12 +5219,16 @@ function openNuruVideo() {
 function girlLightboxHTML(g, mode, otherSlot) {
   const busy = girlBusyUntil(g.id) > Date.now();
   const away = !busy && g.awayShop ? g.awayShop : '';
+  const choiceBtn = '<button class="btn btn-choice' + (g.choiced ? ' active' : '') + '" data-action="lb-choice">'
+    + esc(t(g.choiced ? 'lb.choiceOn' : 'lb.choice')) + '</button>';
   let actions = '';
   if (mode === 'sel') {
     actions = '<button class="btn" data-action="lb-deselect">' + esc(t('lb.deselect')) + '</button>'
+      + choiceBtn
       + '<button class="btn btn-primary" data-action="lb-confirm">' + esc(t('lb.confirm')) + '</button>';
   } else if (mode === 'release') {
     actions = '<button class="btn" data-action="lb-deselect">' + esc(t('lb.release')) + '</button>'
+      + choiceBtn
       + '<button class="btn btn-primary" data-action="lb-close">' + esc(t('lb.close')) + '</button>';
   } else if (mode === 'away') {
     actions = '<span class="girl-lb-hint">' + esc(girlAwayLabel(away)) + '</span>'
@@ -5200,7 +5243,9 @@ function girlLightboxHTML(g, mode, otherSlot) {
   return '<div class="girl-lb-back" data-action="lb-close"></div>'
     + '<div class="girl-lb-box" role="dialog" aria-modal="true" aria-label="' + esc(g.name) + '">'
     + '<button class="girl-lb-x" data-action="lb-close" aria-label="' + esc(t('lb.close')) + '">✕</button>'
-    + '<div class="girl-lb-photo"><img src="' + girlPhotoLarge(g) + '" alt="' + esc(g.name) + '"></div>'
+    + '<div class="girl-lb-photo"><img src="' + girlPhotoLarge(g) + '" alt="' + esc(g.name) + '">'
+    + (g.choiced ? '<span class="girl-choice-mark lb-choice-mark">' + esc(t('girls.choiceMark')) + '</span>' : '')
+    + '</div>'
     + '<div class="girl-lb-foot">'
     + '<div class="girl-lb-meta">'
     + '<div class="girl-lb-name"><span class="nm">' + esc(g.name) + '</span>'
@@ -5208,7 +5253,7 @@ function girlLightboxHTML(g, mode, otherSlot) {
     + '<span class="girl-num lb-num">#' + pad2(girlTurn(g.id)) + '</span>'
     + (g.guestFrom ? '<span class="girl-guest-tag lb-guest-tag">' + esc(guestBadgeText(g)) + '</span>' : '')
     + girlDotsHTML(g) + '</div>'
-    + '<button type="button" class="girl-lb-state ' + (busy ? 'state-busy' : (away ? 'state-away' : 'state-free')) + '" id="girlLBState" data-action="lb-toggle-away">'
+    + '<button type="button" class="girl-lb-state ' + (busy ? 'state-busy' : (g.choiced && !away ? 'state-choiced' : (away ? 'state-away' : 'state-free'))) + '" id="girlLBState" data-action="lb-toggle-away">'
     + '<span class="dot"></span>' + esc(girlStateText(g)) + (busy ? '' : '<span class="lb-st-caret">▾</span>') + '</button>'
     + (busy || g.guestFrom ? '' : girlAwayPickerHTML(g))
     + '</div>'
@@ -9366,6 +9411,10 @@ function createOrder() {
     const girls = (s.girlIds || []).map(function (gid) {
       const g = getGirl(gid);
       const start = girlFreeAt(gid, now);
+      if (g && g.choiced) {
+        g.choiced = false;
+        g.choiceUpdatedAt = Math.max(now, numOr(g.choiceUpdatedAt, 0) + 1);
+      }
       return { id: gid, name: g ? g.name : '', startAt: start, endAt: start + minutes * 60000 };
     });
     const options = (s.optIds || []).map(function (id) {
@@ -9759,6 +9808,20 @@ function onClick(e) {
       if (i >= 0) s.girlIds.splice(i, 1);
       closeGirlPhoto();
       renderView();
+      break;
+    }
+    case 'lb-choice': {
+      const lb = document.getElementById('girlLB');
+      const gid = lb ? lb.getAttribute('data-gid') : '';
+      const g = getGirl(gid);
+      if (!g) break;
+      const now = Date.now();
+      g.choiced = !g.choiced;
+      g.choiceUpdatedAt = Math.max(now, numOr(g.choiceUpdatedAt, 0) + 1);
+      if (typeof markUserEdit === 'function') markUserEdit();
+      save();
+      renderView();
+      openGirlPhoto(gid);
       break;
     }
     case 'sync-now': syncNow(); break;
