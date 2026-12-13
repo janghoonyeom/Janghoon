@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261212213443">
+<meta name="app-build" content="20261213140957">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
@@ -1213,6 +1213,40 @@ body.nuru-lb-open{overflow:hidden}
 .pay-method.pay-coupon .pay-icon{background:var(--gold-soft);border-color:var(--gold-line)}
 .pay-method.pay-bank .pay-icon{background:rgba(111,180,255,.12);border-color:rgba(111,180,255,.35)}
 .pay-method.pay-kbank .pay-icon{background:rgba(238,150,160,.12);border-color:rgba(238,150,160,.35)}
+
+/* 결제수단 블럭 색 — 결제창 타일과 주문내역 상단 요약이 같은 색으로 이어진다.
+   태국바트=현금은 핑크, 카드는 파랑, 위챗페이·알리페이는 노랑.
+   선택된 타일(.on)은 같은 색을 진하게 해서 배경·테두리 색을 잃지 않게 한다. */
+.pay-method[data-paybox="cash"], .pb-cell[data-pb="cash"]{
+  background:rgba(244,114,182,.14);border-color:rgba(244,114,182,.45);
+}
+.pay-method[data-paybox="cash"] .pay-icon{
+  background:rgba(244,114,182,.18);border-color:rgba(244,114,182,.45);
+}
+.pay-method[data-paybox="card"], .pb-cell[data-pb="card"]{
+  background:rgba(59,130,246,.14);border-color:rgba(59,130,246,.45);
+}
+.pay-method[data-paybox="card"] .pay-icon{
+  background:rgba(59,130,246,.18);border-color:rgba(59,130,246,.45);
+}
+.pay-method[data-paybox="wechat"], .pay-method[data-paybox="alipay"],
+.pb-cell[data-pb="wechat"], .pb-cell[data-pb="alipay"]{
+  background:rgba(250,204,21,.14);border-color:rgba(250,204,21,.45);
+}
+.pay-method[data-paybox="wechat"] .pay-icon, .pay-method[data-paybox="alipay"] .pay-icon{
+  background:rgba(250,204,21,.18);border-color:rgba(250,204,21,.45);
+}
+/* 입력 중·입력된 타일: 같은 색을 한 단계 진하게 */
+.pay-method[data-paybox="cash"].on, .pay-method[data-paybox="cash"]:focus-within{
+  background:rgba(244,114,182,.22);border-color:rgba(244,114,182,.8);
+}
+.pay-method[data-paybox="card"].on, .pay-method[data-paybox="card"]:focus-within{
+  background:rgba(59,130,246,.22);border-color:rgba(59,130,246,.8);
+}
+.pay-method[data-paybox="wechat"].on, .pay-method[data-paybox="wechat"]:focus-within,
+.pay-method[data-paybox="alipay"].on, .pay-method[data-paybox="alipay"]:focus-within{
+  background:rgba(250,204,21,.22);border-color:rgba(250,204,21,.8);
+}
 @media(max-width:860px){
   .order-row{grid-template-columns:84px minmax(0,1fr) auto}
   .pb-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -6025,7 +6059,7 @@ function openOrders(filter) {
     + '<button class="modal-close" data-action="close-modal" aria-label="close">✕</button></div>'
     + '<div class="modal-body" id="ordersBody"></div>'
     + '<div class="modal-foot"><div class="left"><label class="f-label" style="display:inline-flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0">'
-    + '<input type="date" class="input sm" id="csvDate" value="' + fmtDay(Date.now()) + '">'
+    + '<input type="date" class="input sm" id="csvDate" value="' + fmtDay(Date.now() - 4 * 3600000) + '">'
     + '<button class="btn btn-sm" data-action="export-csv-day">CSV</button></label></div>'
     + '<button class="btn btn-sm btn-danger" data-action="clear-orders">' + esc(t('orders.clear')) + '</button>'
     + '<button class="btn" data-action="new-order-from-orders">' + esc(t('done.new')) + '</button>'
@@ -6506,28 +6540,43 @@ function csvCell(v) {
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
+/* A business day runs 04:00 → next 04:00 (Bangkok), the same boundary the
+   automatic closing uses, so an order rung up at 02:30 belongs to the night
+   that is still going, not to the calendar date it happened to fall on. */
+function shiftDayOf(o) { return fmtDay(o.createdAt - 4 * 3600000); }
+
 function exportCSV(day) {
-  const rows = S.orders.filter(function (o) { return !day || fmtDay(o.createdAt) === day; });
-  const head = ['주문번호', '주문일시', '상태', '언어', '구역', '코스', '시간(분)', '연장(분)', '샷', '옵션', '추가옵션', '아가씨', '기본가', '옵션합계', '총액', '정산액', '쿠폰', '태국은행 입금', '한국은행 입금', '결제내역', '종료시각'];
+  const rows = S.orders.filter(function (o) { return !day || shiftDayOf(o) === day; });
+  const head = ['순번', '주문번호', '주문시각', '종료시각', '상태', '아가씨', '코스', '시간(분)', '총액', '정산액', '쿠폰', '실결제액', '현금', '태국은행', '한국은행', '결제내역', '언어', '구역', '옵션', '추가옵션'];
   const lines = [head.join(',')];
-  rows.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (o) {
+  const sum = { total: 0, settled: 0, coupon: 0, net: 0, cash: 0, bank: 0, kbank: 0 };
+  const paySum = function (o, method) {
+    return (o.payments || []).filter(function (x) { return x.method === method; })
+      .reduce(function (s, x) { return s + numOr(x.amount); }, 0);
+  };
+  rows.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (o, idx) {
     const sec = getSection(o.sectionId);
     const optTxt = (o.options || []).map(function (x) { return tr(x.name) + '+' + x.price; }).join(' / ');
+    const cash = paySum(o, 'cash'), bank = paySum(o, 'bank'), kbank = paySum(o, 'kbank'), coupon = paySum(o, 'coupon');
+    const settled = o.status === 'active' ? '' : orderTotal(o);
+    const net = cash + bank + kbank;
+    sum.total += numOr(o.total); sum.coupon += coupon; sum.net += net;
+    sum.cash += cash; sum.bank += bank; sum.kbank += kbank;
+    if (settled !== '') sum.settled += numOr(settled);
     lines.push([
-      orderNo(o), fmtDay(o.createdAt) + ' ' + fmtClockSec(o.createdAt),
+      idx + 1, orderNo(o), fmtDay(o.createdAt).slice(5) + ' ' + fmtClock(o.createdAt),
+      o.status === 'active' ? '' : fmtClock(o.closedAt || orderEnd(o)),
       o.status === 'active' ? '진행중' : (o.status === 'early' ? '조기종료' : '완료'),
-      langLabel(o.lang), sec ? tr(sec.name) : '', courseNameOf(o), o.minutes, numOr(o.extraMin),
-      o.shots === null || o.shots === undefined ? '' : o.shots,
-      optTxt, o.addon ? tr(o.addon.name) + '+' + o.addon.price : '',
-      girlNamesText(o), o.basePrice, (o.options || []).reduce(function (s, x) { return s + numOr(x.price); }, 0) + (o.addon ? numOr(o.addon.price) : 0) + numOr(o.extraPrice),
-      o.total, o.status === 'active' ? '' : numOr(o.charged, o.total),
-      (o.payments || []).filter(function (x) { return x.method === 'coupon'; }).reduce(function (s, x) { return s + numOr(x.amount); }, 0),
-      (o.payments || []).filter(function (x) { return x.method === 'bank'; }).reduce(function (s, x) { return s + numOr(x.amount); }, 0),
-      (o.payments || []).filter(function (x) { return x.method === 'kbank'; }).reduce(function (s, x) { return s + numOr(x.amount); }, 0),
-      payText(o),
-      o.status === 'active' ? '' : fmtClock(o.closedAt || orderEnd(o))
+      girlNamesText(o), courseNameOf(o),
+      numOr(o.extraMin) > 0 ? o.minutes + '+' + numOr(o.extraMin) : o.minutes,
+      o.total, settled, coupon, net, cash, bank, kbank,
+      payText(o), langLabel(o.lang), sec ? tr(sec.name) : '', optTxt,
+      o.addon ? tr(o.addon.name) + '+' + o.addon.price : ''
     ].map(csvCell).join(','));
   });
+  lines.push(['합계', rows.length + '건', '', '', '', '', '', '',
+    sum.total, sum.settled, sum.coupon, sum.net, sum.cash, sum.bank, sum.kbank,
+    '', '', '', '', ''].map(csvCell).join(','));
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
