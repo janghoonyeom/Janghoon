@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261213140957">
+<meta name="app-build" content="20261213141457">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
@@ -6547,9 +6547,9 @@ function shiftDayOf(o) { return fmtDay(o.createdAt - 4 * 3600000); }
 
 function exportCSV(day) {
   const rows = S.orders.filter(function (o) { return !day || shiftDayOf(o) === day; });
-  const head = ['순번', '주문번호', '주문시각', '종료시각', '상태', '아가씨', '코스', '시간(분)', '총액', '정산액', '쿠폰', '실결제액', '현금', '태국은행', '한국은행', '결제내역', '언어', '구역', '옵션', '추가옵션'];
+  const head = ['순번', '주문번호', '주문시각', '종료시각', '상태', '아가씨', '코스', '시간(분)', '총액', '정산액', '쿠폰', '실결제액', '현금', '카드', '태국은행', '한국은행', '위챗페이', '알리페이', '결제내역', '언어', '구역', '옵션', '추가옵션'];
   const lines = [head.join(',')];
-  const sum = { total: 0, settled: 0, coupon: 0, net: 0, cash: 0, bank: 0, kbank: 0 };
+  const sum = { total: 0, settled: 0, coupon: 0, net: 0, cash: 0, card: 0, bank: 0, kbank: 0, wechat: 0, alipay: 0 };
   const paySum = function (o, method) {
     return (o.payments || []).filter(function (x) { return x.method === method; })
       .reduce(function (s, x) { return s + numOr(x.amount); }, 0);
@@ -6557,11 +6557,14 @@ function exportCSV(day) {
   rows.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (o, idx) {
     const sec = getSection(o.sectionId);
     const optTxt = (o.options || []).map(function (x) { return tr(x.name) + '+' + x.price; }).join(' / ');
-    const cash = paySum(o, 'cash'), bank = paySum(o, 'bank'), kbank = paySum(o, 'kbank'), coupon = paySum(o, 'coupon');
+    const cash = paySum(o, 'cash'), card = paySum(o, 'card'), bank = paySum(o, 'bank'), kbank = paySum(o, 'kbank'),
+      wechat = paySum(o, 'wechat'), alipay = paySum(o, 'alipay'), coupon = paySum(o, 'coupon');
     const settled = o.status === 'active' ? '' : orderTotal(o);
-    const net = cash + bank + kbank;
+    /* 실결제액 = 쿠폰을 뺀 모든 실제 수납액(현금·카드·태국은행·한국은행·위챗페이·알리페이) */
+    const net = cash + card + bank + kbank + wechat + alipay;
     sum.total += numOr(o.total); sum.coupon += coupon; sum.net += net;
-    sum.cash += cash; sum.bank += bank; sum.kbank += kbank;
+    sum.cash += cash; sum.card += card; sum.bank += bank; sum.kbank += kbank;
+    sum.wechat += wechat; sum.alipay += alipay;
     if (settled !== '') sum.settled += numOr(settled);
     lines.push([
       idx + 1, orderNo(o), fmtDay(o.createdAt).slice(5) + ' ' + fmtClock(o.createdAt),
@@ -6569,13 +6572,14 @@ function exportCSV(day) {
       o.status === 'active' ? '진행중' : (o.status === 'early' ? '조기종료' : '완료'),
       girlNamesText(o), courseNameOf(o),
       numOr(o.extraMin) > 0 ? o.minutes + '+' + numOr(o.extraMin) : o.minutes,
-      o.total, settled, coupon, net, cash, bank, kbank,
+      o.total, settled, coupon, net, cash, card, bank, kbank, wechat, alipay,
       payText(o), langLabel(o.lang), sec ? tr(sec.name) : '', optTxt,
       o.addon ? tr(o.addon.name) + '+' + o.addon.price : ''
     ].map(csvCell).join(','));
   });
   lines.push(['합계', rows.length + '건', '', '', '', '', '', '',
-    sum.total, sum.settled, sum.coupon, sum.net, sum.cash, sum.bank, sum.kbank,
+    sum.total, sum.settled, sum.coupon, sum.net, sum.cash, sum.card, sum.bank, sum.kbank,
+    sum.wechat, sum.alipay,
     '', '', '', '', ''].map(csvCell).join(','));
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
