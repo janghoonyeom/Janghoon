@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261213141457">
+<meta name="app-build" content="20261213143233">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
@@ -6060,7 +6060,7 @@ function openOrders(filter) {
     + '<div class="modal-body" id="ordersBody"></div>'
     + '<div class="modal-foot"><div class="left"><label class="f-label" style="display:inline-flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0">'
     + '<input type="date" class="input sm" id="csvDate" value="' + fmtDay(Date.now() - 4 * 3600000) + '">'
-    + '<button class="btn btn-sm" data-action="export-csv-day">CSV</button></label></div>'
+    + '<button class="btn btn-sm" data-action="export-csv-day">엑셀(XLSX)</button></label></div>'
     + '<button class="btn btn-sm btn-danger" data-action="clear-orders">' + esc(t('orders.clear')) + '</button>'
     + '<button class="btn" data-action="new-order-from-orders">' + esc(t('done.new')) + '</button>'
     + '<button class="btn btn-primary" data-action="close-modal">' + esc(t('confirm.ok')) + '</button></div>', 'wide');
@@ -6534,26 +6534,198 @@ function saveOrderEdit() {
   if (document.getElementById('ordersBody')) renderOrdersBody();
 }
 
-/* --------------------------------------------------------------- CSV export */
-function csvCell(v) {
-  const s = String(v === undefined || v === null ? '' : v);
-  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-}
+/* -------------------------------------------------------------- XLSX export */
+/* The shop opens the day's takings in Excel, so the export is a real workbook
+   (.xlsx), not a text CSV: the file carries column widths, a thousand-separator
+   number format and the payment-method colour blocks. It also has to work on a
+   tablet with no internet and from the single-file HTML, so the OOXML parts are
+   written here by hand and packed in a STORE-only ZIP — no library, no CDN. */
 
 /* A business day runs 04:00 → next 04:00 (Bangkok), the same boundary the
    automatic closing uses, so an order rung up at 02:30 belongs to the night
    that is still going, not to the calendar date it happened to fall on. */
 function shiftDayOf(o) { return fmtDay(o.createdAt - 4 * 3600000); }
 
-function exportCSV(day) {
+const XLSX_HEAD = ['순번', '주문번호', '주문시각', '종료시각', '상태', '아가씨', '코스', '시간(분)', '총액', '정산액', '쿠폰', '실결제액', '현금', '카드', '태국은행', '한국은행', '위챗페이', '알리페이', '결제내역', '언어', '구역', '옵션', '추가옵션'];
+/* 23 columns, sized so nothing shows as ######## (주문시각 needs 15+ for
+   "12-12 20:10" plus the filter arrow, 코스 carries "VIP Jacuzzi Room"). */
+const XLSX_COLS = [
+  { w: 6, t: 'n' },                     /* 순번 */
+  { w: 11 },                            /* 주문번호 */
+  { w: 17 },                            /* 주문시각 */
+  { w: 11 },                            /* 종료시각 */
+  { w: 9 },                             /* 상태 */
+  { w: 18 },                            /* 아가씨 */
+  { w: 27 },                            /* 코스 */
+  { w: 10 },                            /* 시간(분) */
+  { w: 12, t: 'n' },                    /* 총액 */
+  { w: 12, t: 'n' },                    /* 정산액 */
+  { w: 11, t: 'n' },                    /* 쿠폰 */
+  { w: 12, t: 'n' },                    /* 실결제액 */
+  { w: 11, t: 'n', pay: 'cash' },       /* 현금 */
+  { w: 11, t: 'n', pay: 'card' },       /* 카드 */
+  { w: 12, t: 'n', pay: 'bank' },       /* 태국은행 */
+  { w: 12, t: 'n', pay: 'kbank' },      /* 한국은행 */
+  { w: 12, t: 'n', pay: 'wechat' },     /* 위챗페이 */
+  { w: 12, t: 'n', pay: 'alipay' },     /* 알리페이 */
+  { w: 29 },                            /* 결제내역 */
+  { w: 12 },                            /* 언어 */
+  { w: 18 },                            /* 구역 */
+  { w: 30 },                            /* 옵션 */
+  { w: 20 }                             /* 추가옵션 */
+];
+/* 결제수단 열 색: 현금은 색 없음, 카드 파랑, 태국은행 핑크, 한국은행 초록,
+   위챗페이·알리페이 노랑. 값은 cellXfs 인덱스(아래 xlsxStyles 참고). */
+const XLSX_PAY_XF = { cash: [6, 7], card: [9, 10], bank: [11, 12], kbank: [13, 14], wechat: [15, 16], alipay: [15, 16] };
+const XLSX_PAY_HEAD_XF = { cash: 1, card: 2, bank: 3, kbank: 4, wechat: 5, alipay: 5 };
+const XLSX_PAY_TOTAL_XF = { cash: 19, card: 20, bank: 21, kbank: 22, wechat: 23, alipay: 23 };
+
+function xlsxEsc(s) {
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function xlsxColName(i) {
+  let n = i + 1, s = '';
+  while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+
+/* one <c> — numbers stay numbers (t is omitted) so Excel can sum and format them */
+function xlsxCell(ref, v, s, isNum) {
+  if (isNum) {
+    const n = Number(v);
+    if (v === '' || v === null || v === undefined || !isFinite(n)) return '<c r="' + ref + '" s="' + s + '"/>';
+    return '<c r="' + ref + '" s="' + s + '"><v>' + (Math.round(n * 100) / 100) + '</v></c>';
+  }
+  const str = v === undefined || v === null ? '' : String(v);
+  if (str === '') return '<c r="' + ref + '" s="' + s + '"/>';
+  return '<c r="' + ref + '" s="' + s + '" t="inlineStr"><is><t xml:space="preserve">' + xlsxEsc(str) + '</t></is></c>';
+}
+
+const XLSX_CRC = (function () {
+  const t = [];
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function xlsxCrc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = XLSX_CRC[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+/* A ZIP with no compression (method 0): the parts are small, and STORE keeps the
+   writer to a few dozen lines with no deflate implementation to get wrong. */
+function xlsxZip(files) {
+  const enc = new TextEncoder();
+  const chunks = [], central = [];
+  const u32 = function (n) { return [n & 0xFF, (n >>> 8) & 0xFF, (n >>> 16) & 0xFF, (n >>> 24) & 0xFF]; };
+  const u16 = function (n) { return [n & 0xFF, (n >>> 8) & 0xFF]; };
+  let offset = 0;
+  files.forEach(function (f) {
+    const name = enc.encode(f.name);
+    const data = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
+    const crc = xlsxCrc32(data);
+    const local = [].concat([0x50, 0x4B, 0x03, 0x04], u16(20), u16(0x0800), u16(0), u16(0), u16(0x0021),
+      u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0),
+      Array.prototype.slice.call(name), Array.prototype.slice.call(data));
+    central.push([].concat([0x50, 0x4B, 0x01, 0x02], u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x0021),
+      u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0),
+      u32(0), u32(offset), Array.prototype.slice.call(name)));
+    chunks.push(new Uint8Array(local));
+    offset += local.length;
+  });
+  const cdOffset = offset;
+  let cdSize = 0;
+  central.forEach(function (e) { chunks.push(new Uint8Array(e)); cdSize += e.length; });
+  chunks.push(new Uint8Array([].concat([0x50, 0x4B, 0x05, 0x06], u16(0), u16(0), u16(files.length), u16(files.length),
+    u32(cdSize), u32(cdOffset), u16(0))));
+  const total = chunks.reduce(function (s, a) { return s + a.length; }, 0);
+  const out = new Uint8Array(total);
+  let p = 0;
+  chunks.forEach(function (a) { out.set(a, p); p += a.length; });
+  return out;
+}
+
+function xlsxStyles() {
+  const solid = function (rgb) {
+    return '<fill><patternFill patternType="solid"><fgColor rgb="' + rgb + '"/><bgColor indexed="64"/></patternFill></fill>';
+  };
+  const line = '<border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border>';
+  const AL = {
+    head: '<alignment horizontal="center" vertical="center" wrapText="1"/>',
+    text: '<alignment vertical="top"/>',
+    num: '<alignment horizontal="right" vertical="top"/>',
+    center: '<alignment horizontal="center" vertical="top"/>'
+  };
+  const xf = function (numFmt, font, fill, align) {
+    return '<xf numFmtId="' + numFmt + '" fontId="' + font + '" fillId="' + fill + '" borderId="1" xfId="0"'
+      + (numFmt ? ' applyNumberFormat="1"' : '') + ' applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">'
+      + align + '</xf>';
+  };
+  const xfs = [
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+    xf(0, 1, 2, AL.head),    /* 1  header, 남색 */
+    xf(0, 1, 3, AL.head),    /* 2  header, 카드 파랑 */
+    xf(0, 1, 4, AL.head),    /* 3  header, 태국은행 핑크 */
+    xf(0, 1, 5, AL.head),    /* 4  header, 한국은행 초록 */
+    xf(0, 1, 6, AL.head),    /* 5  header, 위챗·알리 노랑 */
+    xf(0, 0, 0, AL.text),    /* 6  글자 */
+    xf(164, 0, 0, AL.num),   /* 7  금액 #,##0 */
+    xf(0, 0, 0, AL.center),  /* 8  순번 */
+    xf(0, 0, 7, AL.text),    /* 9  카드 글자 */
+    xf(164, 0, 7, AL.num),   /* 10 카드 금액 */
+    xf(0, 0, 8, AL.text),    /* 11 태국은행 글자 */
+    xf(164, 0, 8, AL.num),   /* 12 태국은행 금액 */
+    xf(0, 0, 9, AL.text),    /* 13 한국은행 글자 */
+    xf(164, 0, 9, AL.num),   /* 14 한국은행 금액 */
+    xf(0, 0, 10, AL.text),   /* 15 위챗·알리 글자 */
+    xf(164, 0, 10, AL.num),  /* 16 위챗·알리 금액 */
+    xf(0, 2, 11, AL.center), /* 17 합계 라벨 */
+    xf(0, 2, 11, AL.text),   /* 18 합계 글자 */
+    xf(164, 2, 11, AL.num),  /* 19 합계 금액 */
+    xf(164, 2, 12, AL.num),  /* 20 합계 카드 */
+    xf(164, 2, 13, AL.num),  /* 21 합계 태국은행 */
+    xf(164, 2, 14, AL.num),  /* 22 합계 한국은행 */
+    xf(164, 2, 15, AL.num)   /* 23 합계 위챗·알리 */
+  ];
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'
+    + '<fonts count="3">'
+    + '<font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+    + '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>'
+    + '<font><b/><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/><family val="2"/></font>'
+    + '</fonts>'
+    + '<fills count="16">'
+    + '<fill><patternFill patternType="none"/></fill>'
+    + '<fill><patternFill patternType="gray125"/></fill>'
+    + solid('FF1E293B') + solid('FF2563EB') + solid('FFDB2777') + solid('FF16A34A') + solid('FFCA8A04')
+    + solid('FFDBEAFE') + solid('FFFCE7F3') + solid('FFDCFCE7') + solid('FFFEF9C3')
+    + solid('FFE2E8F0') + solid('FFBFDBFE') + solid('FFF9A8D4') + solid('FFBBF7D0') + solid('FFFDE68A')
+    + '</fills>'
+    + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' + line + '</borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="' + xfs.length + '">' + xfs.join('') + '</cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+    + '</styleSheet>';
+}
+
+/* Builds the workbook and hands it to the browser as spa-orders-YYYY-MM-DD.xlsx */
+function exportXLSX(day) {
   const rows = S.orders.filter(function (o) { return !day || shiftDayOf(o) === day; });
-  const head = ['순번', '주문번호', '주문시각', '종료시각', '상태', '아가씨', '코스', '시간(분)', '총액', '정산액', '쿠폰', '실결제액', '현금', '카드', '태국은행', '한국은행', '위챗페이', '알리페이', '결제내역', '언어', '구역', '옵션', '추가옵션'];
-  const lines = [head.join(',')];
   const sum = { total: 0, settled: 0, coupon: 0, net: 0, cash: 0, card: 0, bank: 0, kbank: 0, wechat: 0, alipay: 0 };
   const paySum = function (o, method) {
     return (o.payments || []).filter(function (x) { return x.method === method; })
       .reduce(function (s, x) { return s + numOr(x.amount); }, 0);
   };
+  const body = [];
   rows.slice().sort(function (a, b) { return a.createdAt - b.createdAt; }).forEach(function (o, idx) {
     const sec = getSection(o.sectionId);
     const optTxt = (o.options || []).map(function (x) { return tr(x.name) + '+' + x.price; }).join(' / ');
@@ -6566,7 +6738,7 @@ function exportCSV(day) {
     sum.cash += cash; sum.card += card; sum.bank += bank; sum.kbank += kbank;
     sum.wechat += wechat; sum.alipay += alipay;
     if (settled !== '') sum.settled += numOr(settled);
-    lines.push([
+    body.push([
       idx + 1, orderNo(o), fmtDay(o.createdAt).slice(5) + ' ' + fmtClock(o.createdAt),
       o.status === 'active' ? '' : fmtClock(o.closedAt || orderEnd(o)),
       o.status === 'active' ? '진행중' : (o.status === 'early' ? '조기종료' : '완료'),
@@ -6575,20 +6747,87 @@ function exportCSV(day) {
       o.total, settled, coupon, net, cash, card, bank, kbank, wechat, alipay,
       payText(o), langLabel(o.lang), sec ? tr(sec.name) : '', optTxt,
       o.addon ? tr(o.addon.name) + '+' + o.addon.price : ''
-    ].map(csvCell).join(','));
+    ]);
   });
-  lines.push(['합계', rows.length + '건', '', '', '', '', '', '',
+  const totalRow = ['합계', body.length + '건', '', '', '', '', '', '',
     sum.total, sum.settled, sum.coupon, sum.net, sum.cash, sum.card, sum.bank, sum.kbank,
-    sum.wechat, sum.alipay,
-    '', '', '', '', ''].map(csvCell).join(','));
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    sum.wechat, sum.alipay, '', '', '', '', ''];
+
+  const last = 'W' + (body.length + 2);
+  const sx = [];
+  sx.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<dimension ref="A1:' + last + '"/>'
+    + '<sheetViews><sheetView tabSelected="1" workbookViewId="0">'
+    + '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+    + '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>'
+    + '<sheetFormatPr defaultRowHeight="17"/>'
+    + '<cols>' + XLSX_COLS.map(function (c, i) {
+      return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + c.w + '" customWidth="1"/>';
+    }).join('') + '</cols><sheetData>');
+  sx.push('<row r="1" ht="26" customHeight="1">' + XLSX_HEAD.map(function (h, i) {
+    const pay = XLSX_COLS[i].pay;
+    return xlsxCell(xlsxColName(i) + '1', h, pay ? XLSX_PAY_HEAD_XF[pay] : 1, false);
+  }).join('') + '</row>');
+  body.forEach(function (r, ri) {
+    const rn = ri + 2;
+    const cells = r.map(function (v, i) {
+      const col = XLSX_COLS[i];
+      const pay = col.pay;
+      if (i === 0) return xlsxCell(xlsxColName(i) + rn, v, 8, true);
+      if (pay) return xlsxCell(xlsxColName(i) + rn, v, XLSX_PAY_XF[pay][col.t === 'n' ? 1 : 0], col.t === 'n');
+      return xlsxCell(xlsxColName(i) + rn, v, col.t === 'n' ? 7 : 6, col.t === 'n');
+    });
+    sx.push('<row r="' + rn + '">' + cells.join('') + '</row>');
+  });
+  const trn = body.length + 2;
+  sx.push('<row r="' + trn + '" ht="20" customHeight="1">' + totalRow.map(function (v, i) {
+    const pay = XLSX_COLS[i].pay;
+    const ref = xlsxColName(i) + trn;
+    if (i === 0) return xlsxCell(ref, v, 17, false);
+    if (pay) return xlsxCell(ref, v, XLSX_PAY_TOTAL_XF[pay], true);
+    return xlsxCell(ref, v, i >= 8 && i <= 17 ? 19 : 18, i >= 8 && i <= 17);
+  }).join('') + '</row>');
+  sx.push('</sheetData><autoFilter ref="A1:' + last + '"/>'
+    + '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/></worksheet>');
+
+  const files = [
+    { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      + '<Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+      + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+      + '</Types>' },
+    { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+      + '</Relationships>' },
+    { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<workbookPr/><bookViews><workbookView activeTab="0"/></bookViews>'
+      + '<sheets><sheet name="주문" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+    { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+      + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+      + '</Relationships>' },
+    { name: 'xl/styles.xml', data: xlsxStyles() },
+    { name: 'xl/worksheets/sheet1.xml', data: sx.join('') }
+  ];
+  const blob = new Blob([xlsxZip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'spa-orders-' + (day || fmtDay(Date.now())) + '.csv';
+  a.download = 'spa-orders-' + (day || fmtDay(Date.now())) + '.xlsx';
   document.body.appendChild(a);
   a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
+
+/* The button used to download a text CSV; it keeps the name the saved screens
+   and the tests call, but the file it downloads is the Excel workbook. */
+function exportCSV(day) { return exportXLSX(day); }
 
 
 /* ==========================================================================
@@ -7148,7 +7387,7 @@ function adminDataHTML() {
       'Download all data as a file, or roll back from a backup file. Restoring overwrites the current data.')) + '</p>'
     + '<div class="row"><button class="btn" data-action="export-json">' + esc(al('JSON 백업 저장', 'Save JSON Backup')) + '</button>'
     + '<button class="btn" data-action="import-json">' + esc(al('JSON 복원', 'Restore JSON')) + '</button>'
-    + '<button class="btn" data-action="export-csv-day">' + esc(al('오늘 주문 CSV', "Today's CSV")) + '</button></div></div>'
+    + '<button class="btn" data-action="export-csv-day">' + esc(al('오늘 주문 엑셀(XLSX)', "Today's Excel (XLSX)")) + '</button></div></div>'
     + '<div class="data-box"><h4>' + esc(al('초기화', 'Reset All')) + '</h4><p>'
     + esc(al('코스·가격·아가씨·주문을 모두 처음 상태로 되돌립니다. 먼저 백업하세요.',
       'Resets courses, prices, staff and orders to the very first state. Back up first.')) + '</p>'
@@ -7531,8 +7770,8 @@ function confirmCloseBusinessDay() {
   const shiftRev = shiftOrders().filter(function (o) { return o.status !== 'active'; })
     .reduce(function (s, o) { return s + numOr(orderTotal(o)); }, 0);
   let msg = al(
-    '오늘 마감 매출(' + money(shiftRev) + ')과 완료·전체 건수가 0으로 초기화되고, 출근 중인 아가씨 ' + onCount + '명이 모두 퇴근 처리됩니다.\n(지난 주문 기록은 아래 날짜를 골라 CSV로 내려받을 수 있습니다.)',
-    'Shift revenue (' + money(shiftRev) + ') and the completed/all counts will reset to 0, and all ' + onCount + ' checked-in staff will be checked out.\n(Past orders can still be exported as CSV by picking a date.)'
+    '오늘 마감 매출(' + money(shiftRev) + ')과 완료·전체 건수가 0으로 초기화되고, 출근 중인 아가씨 ' + onCount + '명이 모두 퇴근 처리됩니다.\n(지난 주문 기록은 아래 날짜를 골라 엑셀(XLSX)로 내려받을 수 있습니다.)',
+    'Shift revenue (' + money(shiftRev) + ') and the completed/all counts will reset to 0, and all ' + onCount + ' checked-in staff will be checked out.\n(Past orders can still be exported as an Excel file (XLSX) by picking a date.)'
   );
   if (actCount > 0) {
     msg += '\n' + al('⚠ 현재 진행 중인 주문 ' + actCount + '건이 있습니다.', '⚠ ' + actCount + ' active order(s) still running.');
