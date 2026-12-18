@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="app-build" content="20261217153756">
+<meta name="app-build" content="20261218135245">
 <meta name="description" content="Spa course order &amp; staff timer POS — multilingual menu, girl selection, split payment, live timers">
 <title>A1 Spa · Course Order</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
@@ -5543,6 +5543,30 @@ function buildPay() {
   return html;
 }
 
+/* a coupon is a discount, not extra money: when the coupon goes up while the
+   other methods already cover the bill, take the added amount off them so the
+   bill still settles at zero instead of turning into change. Cash is cut
+   first, then the other methods in order, never below zero. Only what the
+   coupon itself added is taken — change the guest already had stays. */
+const COUPON_CUT_ORDER = ['cash', 'card', 'bank', 'kbank', 'wechat', 'alipay'];
+function couponApplyIncrease(delta) {
+  if (!(delta > 0)) return;
+  const over = draftPaid() - draftTotal();
+  if (over <= 0) return;
+  let take = Math.min(over, delta);
+  for (let i = 0; i < COUPON_CUT_ORDER.length && take > 0; i++) {
+    const m = COUPON_CUT_ORDER[i];
+    const have = numOr(D.payments[m]);
+    if (have <= 0) continue;
+    const cut = Math.min(have, take);
+    const left = have - cut;
+    D.payments[m] = left > 0 ? String(left) : '';
+    const inp = document.getElementById('pay_' + m);
+    if (inp) inp.value = D.payments[m];
+    take -= cut;
+  }
+}
+
 function updatePayState() {
   const total = draftTotal();
   const paid = draftPaid();
@@ -10153,9 +10177,12 @@ function onClick(e) {
     const m = fill.getAttribute('data-fill');
     const add = numOr(fill.getAttribute('data-add'), 0);
     if (add > 0) {
-      D.payments[m] = String(Math.max(0, numOr(D.payments[m]) + add));
+      const was = numOr(D.payments[m]);
+      const now = Math.max(0, was + add);
+      D.payments[m] = String(now);
       const inpAdd = document.getElementById('pay_' + m);
       if (inpAdd) inpAdd.value = D.payments[m];
+      if (m === 'coupon') couponApplyIncrease(now - was);
       updatePayState();
       return;
     }
@@ -10575,7 +10602,12 @@ function onInput(e) {
   if (el.hasAttribute('data-pay')) {
     const m = el.getAttribute('data-pay');
     const digits = String(el.value).replace(/[^\d]/g, '');
+    const was = numOr(D.payments[m]);
     D.payments[m] = digits;
+    if (m === 'coupon') {
+      const delta = numOr(digits) - was;
+      if (delta > 0) couponApplyIncrease(delta);
+    }
     updatePayState();
     return;
   }
